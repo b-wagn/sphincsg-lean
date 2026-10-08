@@ -37,7 +37,7 @@ variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [Grin
 
 /-- `PRF_msg(sk.prf, opt, m)` as a PRF with key `sk.prf` and input `(opt, m)`. -/
 def prfMsg [SampleableType core.SkPrf] :
-    PRFScheme core.SkPrf (core.Y × List Byte) core.W where
+    PRFScheme core.SkPrf (core.Opt × List Byte) core.W where
   keygen := $ᵗ core.SkPrf
   eval k x := core.prfW k x.1 x.2
 

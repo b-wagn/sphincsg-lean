@@ -50,14 +50,14 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
   [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
 
 /-- The function oracle of the PRF distinguisher: input `(Opt, m)`, output the seed `W`. -/
-abbrev prfSpec := (core.Y × List Byte) →ₒ core.W
+abbrev prfSpec := (core.Opt × List Byte) →ₒ core.W
 
 /-- The world of the PRF distinguisher: the scheme's oracles plus the function oracle. -/
 abbrev prfWorldSpec := romSpec core + prfSpec core
 
 /-- Seed derivation through the function oracle: `W ← F(Opt, m)` with a fresh `Opt`. -/
 def seedOracle (msg : List Byte) : OracleComp (prfWorldSpec core) core.W := do
-  let Opt ← embed core (prfSpec core) ($ᵗ core.Y)
+  let Opt ← embed core (prfSpec core) ($ᵗ core.Opt)
   liftM ((romSpec core + prfSpec core).query (.inr (Opt, msg)))
 
 /-- Run a program of the forgery game's world (scheme oracles plus hardware oracles) inside a
@@ -92,20 +92,20 @@ def prfWorldGame (adv : WSHS.UnforgeableAdversary
 sampling and function queries. -/
 def prfSimImpl :
     QueryImpl (prfWorldSpec core)
-      (StateT (hashSpec core).QueryCache (OracleComp (PRFScheme.PRFOracleSpec (core.Y × List Byte)
+      (StateT (hashSpec core).QueryCache (OracleComp (PRFScheme.PRFOracleSpec (core.Opt × List Byte)
         core.W)))
   | .inl (.inl n) => StateT.lift
-      (liftM ((PRFScheme.PRFOracleSpec (core.Y × List Byte) core.W).query (.inl n)))
+      (liftM ((PRFScheme.PRFOracleSpec (core.Opt × List Byte) core.W).query (.inl n)))
   | .inl (.inr h) => StateT.mk fun cache =>
       liftComp (((hashSpec core).randomOracle h).run cache)
-        (PRFScheme.PRFOracleSpec (core.Y × List Byte) core.W)
+        (PRFScheme.PRFOracleSpec (core.Opt × List Byte) core.W)
   | .inr d => StateT.lift
-      (liftM ((PRFScheme.PRFOracleSpec (core.Y × List Byte) core.W).query (.inr d)))
+      (liftM ((PRFScheme.PRFOracleSpec (core.Opt × List Byte) core.W).query (.inr d)))
 
 /-- **Reduction B₁**: the PRF distinguisher. -/
 def prfReduction (adv : WSHS.UnforgeableAdversary
     (scheme (gp := gp) core (m := OracleComp (romSpec core)))) :
-    PRFScheme.PRFAdversary (core.Y × List Byte) core.W :=
+    PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=
   (simulateQ (prfSimImpl core) (prfWorldGame core adv)).run' ∅
 
 end prf
@@ -139,7 +139,7 @@ def fhBoot : OracleComp (fhWorldSpec core) (HwState gp core) := do
 fresh seeds). The dead sample standing in for `Opt` keeps the simulation of the joint game
 syntactically exact. -/
 def fhSeed : OracleComp (fhWorldSpec core) core.W := do
-  let _Opt ← embed core (ForsHt.oracleSpec core) ($ᵗ core.Y)
+  let _Opt ← embed core (ForsHt.oracleSpec core) ($ᵗ core.Opt)
   embed core (ForsHt.oracleSpec core) ($ᵗ core.W)
 
 /-- Simulate the hardware oracles without the secret key: `HtSign` for pre-signatures and

@@ -186,10 +186,10 @@ theorem K_run (pk : PublicKeyCore core) (sk : SecretKeyCore core)
       (fun p : (_ × JState gp core) × (hashSpec core).QueryCache => (p.1.1, (p.1.2, p.2))) <$>
         (simulateQ (Hrom core) ((jHandlerW core pk sk t).run s)).run c := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- The invariant ignores the seed table. -/
 theorem Inv.seedUpd {pk : PublicKeyCore core} {s : JState gp core} {c : (hashSpec core).QueryCache}
-    (h : Inv core pk s c) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+    (h : Inv core pk s c) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     Inv core pk (seedUpd core s Opt msg W) c :=
   ⟨⟨by simpa using h.records, by simpa using h.cache⟩, by simpa using h.hst_ht⟩
 

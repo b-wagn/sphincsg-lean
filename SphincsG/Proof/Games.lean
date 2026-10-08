@@ -38,7 +38,7 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
   [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
 
 /-- The random function replacing `PRF_msg` after the PRF hop, as a lazily sampled table. -/
-abbrev SeedTable := ((core.Y × List Byte) →ₒ core.W).QueryCache
+abbrev SeedTable := ((core.Opt × List Byte) →ₒ core.W).QueryCache
 
 /-- The state of the joint game. -/
 structure JState (gp : ValidatedParams) (core : CorePrimitives gp.params.toParams) [GrindSeed core] where
@@ -59,38 +59,38 @@ structure JState (gp : ValidatedParams) (core : CorePrimitives gp.params.toParam
 noncomputable def jInit : JState gp core := ⟨dummyHst core, [], ∅, [], [], []⟩
 
 /-- Derive the seed `W := f(Opt, m)` from the table in the joint state. -/
-def jSeed (Opt : core.Y) (msg : List Byte) :
+def jSeed (Opt : core.Opt) (msg : List Byte) :
     StateT (JState gp core) (OracleComp (romSpec core)) core.W :=
   StateT.mk fun s => do
-    let (W, f') ← (liftM ((((core.Y × List Byte) →ₒ core.W).randomOracle (Opt, msg)).run s.f) :
+    let (W, f') ← (liftM ((((core.Opt × List Byte) →ₒ core.W).randomOracle (Opt, msg)).run s.f) :
       OracleComp (romSpec core) (core.W × SeedTable core))
     return (W, { s with f := f' })
 
 /-- The grind seed of the fresh-seed world: a fresh uniform `W`, recorded in the table at
 `(Opt, m)` if that key is unused (bookkeeping only; the table is never read). On a fresh key this
 is exactly `jSeed`, which is what the seed switch (`Proof/SeedSwitch.lean`) exploits. -/
-def seedUpd (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) : JState gp core :=
+def seedUpd (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) : JState gp core :=
   match s.f (Opt, msg) with
   | some _ => s
   | none => { s with f := s.f.cacheQuery (Opt, msg) W }
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma seedUpd_hst (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma seedUpd_hst (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     (seedUpd core s Opt msg W).hst = s.hst := by unfold seedUpd; split <;> rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma seedUpd_Q (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma seedUpd_Q (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     (seedUpd core s Opt msg W).Q = s.Q := by unfold seedUpd; split <;> rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma seedUpd_Qi (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma seedUpd_Qi (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     (seedUpd core s Opt msg W).Qi = s.Qi := by unfold seedUpd; split <;> rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma seedUpd_ht (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma seedUpd_ht (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     (seedUpd core s Opt msg W).ht = s.ht := by unfold seedUpd; split <;> rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma seedUpd_fs (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma seedUpd_fs (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     (seedUpd core s Opt msg W).fs = s.fs := by unfold seedUpd; split <;> rfl
 
-def jSeedW (Opt : core.Y) (msg : List Byte) :
+def jSeedW (Opt : core.Opt) (msg : List Byte) :
     StateT (JState gp core) (OracleComp (romSpec core)) core.W :=
   StateT.mk fun s => do
     let W ← ($ᵗ core.W : OracleComp (romSpec core) core.W)
@@ -98,7 +98,7 @@ def jSeedW (Opt : core.Y) (msg : List Byte) :
 
 /-- The joint handler with a parametric seed derivation: the scheme's hardware oracles after the
 PRF hop, with bookkeeping. -/
-def jImplWith (seed : core.Y → List Byte → StateT (JState gp core) (OracleComp (romSpec core)) core.W)
+def jImplWith (seed : core.Opt → List Byte → StateT (JState gp core) (OracleComp (romSpec core)) core.W)
     (pk : PublicKeyCore core) (sk : SecretKeyCore core) :
     QueryImpl (hwSpec' core) (StateT (JState gp core) (OracleComp (romSpec core)))
   | .inl () => do
@@ -111,7 +111,7 @@ def jImplWith (seed : core.Y → List Byte → StateT (JState gp core) (OracleCo
       modify fun s => { s with hst := hst }
       return hst
   | .inr msg => do
-      let Opt ← StateT.lift ($ᵗ core.Y)
+      let Opt ← StateT.lift ($ᵗ core.Opt)
       let W ← seed Opt msg
       let s ← get
       let hit ← StateT.lift (grind core pk s.hst msg W)

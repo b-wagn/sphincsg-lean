@@ -76,7 +76,7 @@ theorem forgeAdvantage_le_sum (adv : WSHS.UnforgeableAdversary (romScheme core))
     (q : QueryBudget) (hq : adv.WithinBudget q) :
     WSHS.forgeAdvantage (runtime core) adv ≤
       (prfMsg core).prfAdvantage (prfReduction core adv) +
-      (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Y : ℝ≥0∞) +
+      (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) +
       ITSRGRC.advantage (runtime core) (itsrReduction core adv) +
       ForsHt.advantage core (runtime core) (forsHtReduction core adv) := by
   unfold PRFScheme.prfAdvantage

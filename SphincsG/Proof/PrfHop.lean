@@ -38,14 +38,14 @@ noncomputable abbrev Hrom :
 def collapse (k : core.SkPrf) :
     QueryImpl (romSpec core + prfSpec core) (OracleComp (romSpec core)) :=
   HAdd.hAdd (QueryImpl.id' (romSpec core))
-    (fun d : core.Y × List Byte => (pure (core.prfW k d.1 d.2) : OracleComp (romSpec core) core.W))
+    (fun d : core.Opt × List Byte => (pure (core.prfW k d.1 d.2) : OracleComp (romSpec core) core.W))
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma collapse_inl (k : core.SkPrf) (t : (romSpec core).Domain) :
     collapse core k (.inl t) = QueryImpl.id' (romSpec core) t := rfl
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma collapse_inr (k : core.SkPrf) (d : core.Y × List Byte) :
+@[simp] lemma collapse_inr (k : core.SkPrf) (d : core.Opt × List Byte) :
     collapse core k (.inr d) = pure (core.prfW k d.1 d.2) := rfl
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -76,23 +76,23 @@ def schemeWithKey (k : core.SkPrf) :
   signAndUpdate := signAndUpdate core
   verify := verify core
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma schemeWithKey_keygen (k : core.SkPrf) :
     (schemeWithKey core k).keygen = keygenWithKey core k := rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma schemeWithKey_boot (k : core.SkPrf) (sk : SecretKeyCore core) :
     (schemeWithKey core k).boot sk = boot core sk := rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma schemeWithKey_verify (k : core.SkPrf) (pk : PublicKeyCore core) (msg : List Byte)
     (σ : SignatureCore gp.params.toParams core) :
     (schemeWithKey core k).verify pk msg σ = verify core pk msg σ := rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma schemeOracleSeed_keygen :
     (schemeOracleSeed core).keygen = embed core (prfSpec core) (keygen core) := rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma schemeOracleSeed_boot (sk : SecretKeyCore core) :
     (schemeOracleSeed core).boot sk = embed core (prfSpec core) (boot core sk) := rfl
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma schemeOracleSeed_verify (pk : PublicKeyCore core) (msg : List Byte)
     (σ : SignatureCore gp.params.toParams core) :
     (schemeOracleSeed core).verify pk msg σ = embed core (prfSpec core) (verify core pk msg σ) :=
@@ -154,7 +154,7 @@ theorem embedHw_eq {κ : Type} (X : OracleSpec κ) {α : Type}
     (oa : OracleComp (romSpec core + hwSpec' core) α) :
     embedHw core X oa = simulateQ (hwMap core X) oa := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- Collapsing the function oracle in B₁'s hardware handler gives the keyed scheme's hardware
 handler. -/
 theorem collapsedHw_eq (k : core.SkPrf) (a : core.SkSeed) (b : core.SkPrf) (c : core.PkSeed)
@@ -184,7 +184,7 @@ theorem collapsedHw_eq (k : core.SkPrf) (a : core.SkSeed) (b : core.SkPrf) (c : 
     refine bind_congr fun r => ?_
     rcases r with _ | ⟨σ, hst'⟩ <;> simp
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- **R2.** B₁'s game with the function oracle answered by `PRF_msg(k, ·)` is the forgery game
 of the keyed scheme. -/
 theorem collapse_prfWorldGame (k : core.SkPrf)

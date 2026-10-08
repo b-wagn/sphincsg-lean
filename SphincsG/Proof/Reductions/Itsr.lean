@@ -51,7 +51,7 @@ def itsrTranslate (pk : PublicKeyCore core) (sk : SecretKeyCore core) :
       let hst ← get
       -- a dead sample standing in for the signer's `Opt`; it keeps the simulation of the
       -- fresh-seed joint game syntactically exact
-      let _Opt ← StateT.lift (embed core (itsrOracleSpec core) ($ᵗ core.Y))
+      let _Opt ← StateT.lift (embed core (itsrOracleSpec core) ($ᵗ core.Opt))
       let hit ← StateT.lift (liftM ((romSpec core + itsrOracleSpec core).query
         (.inr (.inr (pk.pkSeed, pk.pkRoot, msg)))))
       match hit with

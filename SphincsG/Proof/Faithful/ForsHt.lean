@@ -26,8 +26,8 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 def projF (s : JState gp core) : FhState core × ForsHt.Log gp core :=
   (s.hst, (s.ht, s.fs))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma projF_seedUpd (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma projF_seedUpd (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     projF core (seedUpd core s Opt msg W) = projF core s := by simp [projF]
 
 /-- The composed, flattened handler: `B₃`'s translation under the FORS-HT oracles. -/
@@ -64,7 +64,7 @@ theorem jBootFold_run_exact (sk : SecretKeyCore core) :
       simp only [bind_map_left]
       rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] [SampleableType core.Y] in
 /-- Ambient queries pass through on both sides. -/
 theorem fh_step_amb (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core).Domain) (s : JState gp core) :
@@ -77,7 +77,7 @@ theorem fh_step_amb (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     QueryImpl.id'_apply, liftM_run_StateT', StateT.run_bind, StateT.run_pure]
   simp [projF]
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] [SampleableType core.Y] in
 /-- The `Boot` step. -/
 theorem fh_step_boot (pk : PublicKeyCore core) (sk : SecretKeyCore core) (s : JState gp core) :
     Prod.map id (projF core) <$> (jHandlerW core pk sk (.inr (.inl ()))).run s =
@@ -94,7 +94,7 @@ theorem fh_step_boot (pk : PublicKeyCore core) (sk : SecretKeyCore core) (s : JS
   simp only [bind_map_left]
   rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] [DecidableEq core.Y] in
 /-- The `SigUpd` step. -/
 theorem fh_step_sig (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg : List Byte)
     (s : JState gp core) :
@@ -120,7 +120,7 @@ theorem fh_step_sig (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg : L
     refine bind_congr fun σHT' => ?_
     simp [projF]
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] [DecidableEq core.Y] in
 /-- All queries project. -/
 theorem fh_step (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core + hwSpec' core).Domain) (s : JState gp core) :

@@ -18,7 +18,7 @@ are new:
 * `boot` samples `B` uniformly random FORS instances `I ∈ {0,1}^h` (a bottom-layer tree index
   together with a leaf index) and pre-signs each FORS public key with the hypertree
   (`SampleAndPrepare`).
-* `signAndUpdate` derives a grind seed `W := PRF_msg(sk.prf, Opt, m)` with fresh `Opt`, and
+* `signAndUpdate` derives a grind seed `W := PRF_msg(sk.prf, Opt, m)` with a fresh nonce `Opt ∈ 𝒪`, and
   grinds: for `ctr = 0, 1, …, L - 1` it sets `R := H^grind(W, ctr)`, computes the FORS instance
   selected by `H_msg(R, pk, m)`, and stops at the first `ctr` whose instance is in the prepared
   list. It then signs the digest with that FORS instance, reuses the prepared hypertree
@@ -173,9 +173,9 @@ def signAndUpdateWith (seed : List Byte → m core.W) (sk : SecretKeyCore core)
   let W ← seed msg
   signFromSeed core sk hst msg W
 
-/-- The scheme's seed derivation: `W := PRF_msg(sk.prf, Opt, m)` with a fresh randomizer `Opt`. -/
+/-- The scheme's seed derivation: `W := PRF_msg(sk.prf, Opt, m)` with a fresh nonce `Opt ∈ 𝒪`. -/
 def seedPrf (sk : SecretKeyCore core) (msg : List Byte) : m core.W := do
-  let Opt ← $ᵗ core.Y
+  let Opt ← $ᵗ core.Opt
   return core.prfW sk.skPrf Opt msg
 
 /-- `SignAndUpdate(sk, hst, m)`. -/

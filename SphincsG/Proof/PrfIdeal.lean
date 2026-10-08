@@ -25,9 +25,9 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 
 /-- The ideal function-oracle handler of the PRF game. -/
 noncomputable abbrev prfIdeal :
-    QueryImpl (PRFScheme.PRFOracleSpec (core.Y × List Byte) core.W)
+    QueryImpl (PRFScheme.PRFOracleSpec (core.Opt × List Byte) core.W)
       (StateT (SeedTable core) ProbComp) :=
-  PRFScheme.prfIdealQueryImpl (D := core.Y × List Byte) (R := core.W)
+  PRFScheme.prfIdealQueryImpl (D := core.Opt × List Byte) (R := core.W)
 
 /-- B₁'s ideal-world handler on the pair of caches. -/
 noncomputable abbrev Hideal :
@@ -55,10 +55,10 @@ theorem Hideal_inl (t : (romSpec core).Domain) (c : (hashSpec core).QueryCache)
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
 /-- On the function oracle, `Hideal` is the lazy seed table, the hash cache untouched. -/
-theorem Hideal_inr (d : core.Y × List Byte) (c : (hashSpec core).QueryCache)
+theorem Hideal_inr (d : core.Opt × List Byte) (c : (hashSpec core).QueryCache)
     (f : SeedTable core) :
     (Hideal core (.inr d)).run (c, f) =
-      (fun p => (p.1, (c, p.2))) <$> (((core.Y × List Byte) →ₒ core.W).randomOracle d).run f := by
+      (fun p => (p.1, (c, p.2))) <$> (((core.Opt × List Byte) →ₒ core.W).randomOracle d).run f := by
   simp only [Hideal, QueryImpl.flattenStateT, StateT.run_mk, composeStateT_run, prfSimImpl,
     StateT.run_lift, simulateQ_bind, simulateQ_spec_query, simulateQ_pure, prfIdeal,
     PRFScheme.prfIdealQueryImpl_apply_inr, StateT.run_bind, StateT.run_pure,map_bind, map_pure]
@@ -76,7 +76,7 @@ def tableAmb : QueryImpl (romSpec core) (StateT (SeedTable core) (OracleComp (ro
 def tableOracle :
     QueryImpl (prfSpec core) (StateT (SeedTable core) (OracleComp (romSpec core))) :=
   fun d => StateT.mk fun f =>
-    (liftM ((((core.Y × List Byte) →ₒ core.W).randomOracle d).run f) :
+    (liftM ((((core.Opt × List Byte) →ₒ core.W).randomOracle d).run f) :
       OracleComp (romSpec core) (core.W × SeedTable core))
 
 /-- The ideal function oracle as an explicit state in the scheme's world. -/
@@ -84,7 +84,7 @@ def tableImpl :
     QueryImpl (prfWorldSpec core) (StateT (SeedTable core) (OracleComp (romSpec core))) :=
   HAdd.hAdd (tableAmb core) (tableOracle core)
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 @[simp] lemma tableImpl_inl (t : (romSpec core).Domain) :
     tableImpl core (.inl t) = tableAmb core t := rfl
 
@@ -93,8 +93,8 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [
     (tableAmb core t).run f =
       (liftM ((romSpec core).query t) : OracleComp (romSpec core) _) >>= fun a => pure (a, f) := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma tableImpl_inr (d : core.Y × List Byte) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma tableImpl_inr (d : core.Opt × List Byte) :
     tableImpl core (.inr d) = tableOracle core d := rfl
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -109,7 +109,7 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [
         id_map, StateT.run_bind, tableAmb, StateT.run_lift, bind_assoc, pure_bind, map_bind]
       exact bind_congr fun x => ih x
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- A scheme program embedded in the PRF world runs unchanged, the table untouched. -/
 @[simp] theorem simulateQ_tableImpl_embed (α : Type) (x : OracleComp (romSpec core) α) :
     simulateQ (tableImpl core) (embed core (prfSpec core) x) = simulateQ (tableAmb core) x := by
@@ -170,14 +170,14 @@ abbrev prfHwHandler (sk : SecretKeyCore core) :
         (OracleComp (prfWorldSpec core))) :=
   (prfWorldSpec core).passthrough + WSHS.hwOracles (schemeOracleSeed core) sk
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma prfHwHandler_inl_run (sk : SecretKeyCore core) (t : (prfWorldSpec core).Domain)
     (st : WSHS.HwOracleState (List Byte) (HwState gp core) (SignatureCore gp.params.toParams core)) :
     (prfHwHandler core sk (.inl t)).run st =
       (liftM ((prfWorldSpec core).query t) : OracleComp (prfWorldSpec core) _) >>=
         fun a => pure (a, st) := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma prfHwHandler_inr (sk : SecretKeyCore core) (t : (hwSpec' core).Domain) :
     prfHwHandler core sk (.inr t) = WSHS.hwOracles (schemeOracleSeed core) sk t := rfl
 
@@ -211,7 +211,7 @@ theorem jBootFold_run_P (sk : SecretKeyCore core)
   · simp [StateT.run_bind, StateT.run_lift, StateT.run_modify, projP]
   · exact ofFnM_lift_run _ _
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- Ambient queries pass through on both sides. -/
 theorem p_step_amb (sk : SecretKeyCore core) (t : (romSpec core).Domain) (s : JState gp core) :
     Prod.map id (projP core) <$> (jHandler core (SecretKeyCore.pk core sk) sk (.inl t)).run s =
@@ -234,7 +234,7 @@ def pBootK (Is : Vector (ForsInstance gp.params.toParams) gp.params.B)
         SeedTable core) :=
   pure (Vector.ofFn fun i => ⟨Is[i], σs[i]⟩, ((Vector.ofFn fun i => ⟨Is[i], σs[i]⟩, p.1.2), p.2))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The `Boot` step. -/
 theorem p_step_boot (sk : SecretKeyCore core) (s : JState gp core) :
     Prod.map id (projP core) <$>
@@ -259,7 +259,7 @@ theorem p_step_boot (sk : SecretKeyCore core) (s : JState gp core) :
   rw [bind_of_map_eq (jBootFold_run_P core sk Is s)]
   simp [pBootK, projP]
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The `SigUpd` step. -/
 theorem p_step_sig (sk : SecretKeyCore core) (msg : List Byte) (s : JState gp core) :
     Prod.map id (projP core) <$>
@@ -284,7 +284,7 @@ theorem p_step_sig (sk : SecretKeyCore core) (msg : List Byte) (s : JState gp co
     refine bind_congr fun σHT' => ?_
     simp [projP]
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- All queries project. -/
 theorem p_step (sk : SecretKeyCore core) (t : (romSpec core + hwSpec' core).Domain)
     (s : JState gp core) :

@@ -75,19 +75,19 @@ abbrev IsBootQ : (romSpec core + hwSpec' core).Domain → Prop := (· matches .i
 /-- `SigUpd` queries of a forgery adversary. -/
 abbrev IsSigQ : (romSpec core + hwSpec' core).Domain → Prop := (· matches .inr (.inr _))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 theorem adv_boot_bound (adv : WSHS.UnforgeableAdversary (romScheme core)) (q : QueryBudget)
     (hq : adv.WithinBudget q) (pk : PublicKeyCore core) (hst : HwState gp core) :
     IsQueryBoundP (adv.main pk hst) (IsBootQ core) q.boot :=
   (isQueryBoundP_congr_pred fun t => by rcases t with t | ⟨⟩ | m <;> simp).1 (hq.1 pk hst).1
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 theorem adv_sig_bound (adv : WSHS.UnforgeableAdversary (romScheme core)) (q : QueryBudget)
     (hq : adv.WithinBudget q) (pk : PublicKeyCore core) (hst : HwState gp core) :
     IsQueryBoundP (adv.main pk hst) (IsSigQ core) q.sigUpd :=
   (isQueryBoundP_congr_pred fun t => by rcases t with t | ⟨⟩ | m <;> simp).1 (hq.1 pk hst).2
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The initial `Boot` followed by the adversary: one more `Boot` than the adversary. -/
 theorem withBoot_boot_bound (adv : WSHS.UnforgeableAdversary (romScheme core))
     (pk : PublicKeyCore core) (q : QueryBudget) (hq : adv.WithinBudget q) :
@@ -96,7 +96,7 @@ theorem withBoot_boot_bound (adv : WSHS.UnforgeableAdversary (romScheme core))
   rw [isQueryBoundP_query_bind_iff]
   exact ⟨Or.inr (Nat.succ_pos _), fun hst₀ => by simpa using adv_boot_bound core adv q hq pk hst₀⟩
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The initial `Boot` is not a signing query. -/
 theorem withBoot_sig_bound (adv : WSHS.UnforgeableAdversary (romScheme core))
     (pk : PublicKeyCore core) (q : QueryBudget) (hq : adv.WithinBudget q) :
@@ -105,7 +105,7 @@ theorem withBoot_sig_bound (adv : WSHS.UnforgeableAdversary (romScheme core))
   rw [isQueryBoundP_query_bind_iff]
   exact ⟨Or.inl (by simp), fun hst₀ => by simpa using adv_sig_bound core adv q hq pk hst₀⟩
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The initial `Boot` is not a hash query. -/
 theorem withBoot_hash_bound (adv : WSHS.UnforgeableAdversary (romScheme core))
     (pk : PublicKeyCore core) (P : (romSpec core + hwSpec' core).Domain → Prop) [DecidablePred P]
@@ -121,7 +121,7 @@ theorem withBoot_hash_bound (adv : WSHS.UnforgeableAdversary (romScheme core))
 abbrev IsFnQuery : (prfWorldSpec core).Domain → Prop := (· matches .inr _)
 
 /-- The function-query index of the PRF oracle specification. -/
-abbrev IsPrfFnQuery : (PRFScheme.PRFOracleSpec (core.Y × List Byte) core.W).Domain → Prop :=
+abbrev IsPrfFnQuery : (PRFScheme.PRFOracleSpec (core.Opt × List Byte) core.W).Domain → Prop :=
   (· matches .inr _)
 
 /-- Queries of the PRF world game that cost one function query: signing queries and direct
@@ -129,7 +129,7 @@ function queries (the latter are never made by an embedded forgery adversary). -
 abbrev IsFnOrSigQ : (prfWorldSpec core + hwSpec' core).Domain → Prop :=
   fun t => (t matches .inr (.inr _)) ∨ (t matches .inl (.inr _))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The oracle-seeded scheme's hardware handler makes one function query per signing query. -/
 theorem prfWorld_hw_step (sk : SecretKeyCore core) (t : (prfWorldSpec core + hwSpec' core).Domain)
     (s : WSHS.HwOracleState (List Byte) (HwState gp core) (SignatureCore gp.params.toParams core)) :
@@ -160,7 +160,7 @@ theorem prfWorld_hw_step (sk : SecretKeyCore core) (t : (prfWorldSpec core + hwS
     refine isQueryBoundP_bind_zero (embed_zero_of_inl core _ _ (fun _ h => nomatch h) _) fun r => ?_
     rcases r with _ | ⟨σ, hst'⟩ <;> simp
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The PRF world game makes at most `q_S` function queries. -/
 theorem prfWorldGame_fnBound (adv : WSHS.UnforgeableAdversary (romScheme core))
     (q : QueryBudget) (hq : adv.WithinBudget q) :
@@ -223,12 +223,12 @@ abbrev itsrHandler (pk : PublicKeyCore core) (sk : SecretKeyCore core) :
       (StateT (HwState gp core) (OracleComp (itsrWorldSpec core))) :=
   ambientImpl core (itsrOracleSpec core) (σ := HwState gp core) + itsrTranslate core pk sk
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma itsrHandler_inl (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core).Domain) :
     itsrHandler core pk sk (.inl t) = ambientImpl core (itsrOracleSpec core) t := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma itsrHandler_inr (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (hwSpec' core).Domain) : itsrHandler core pk sk (.inr t) = itsrTranslate core pk sk t := rfl
 
@@ -238,7 +238,7 @@ abbrev IsResetQ : (itsrWorldSpec core).Domain → Prop := (· matches .inr (.inl
 /-- `Target` queries. -/
 abbrev IsTargetQ : (itsrWorldSpec core).Domain → Prop := (· matches .inr (.inr _))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 theorem itsr_step_reset (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core + hwSpec' core).Domain) (s : HwState gp core) :
     IsQueryBoundP ((itsrHandler core pk sk t).run s) (IsResetQ core)
@@ -268,7 +268,7 @@ theorem itsr_step_reset (pk : PublicKeyCore core) (sk : SecretKeyCore core)
           (embed_zero_of_inl core _ (IsResetQ core) (fun _ h => nomatch h) _) fun _ =>
             isQueryBoundP_pure _ _ _
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 theorem itsr_step_target (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core + hwSpec' core).Domain) (s : HwState gp core) :
     IsQueryBoundP ((itsrHandler core pk sk t).run s) (IsTargetQ core)
@@ -300,7 +300,7 @@ theorem itsr_step_target (pk : PublicKeyCore core) (sk : SecretKeyCore core)
             (embed_zero_of_inl core _ (IsTargetQ core) (fun _ h => nomatch h) _) fun _ =>
               isQueryBoundP_pure _ _ _
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- B₂'s handler forwards hash queries one-to-one and adds none of its own, for any family of
 hash predicates (indexed by the game-oracle index type) that is false on game oracles, uniform
 sampling and `thash`: this covers `H_msg` and `H^grind`. -/
@@ -418,11 +418,11 @@ abbrev fhHandler (pk : PublicKeyCore core) :
     QueryImpl (romSpec core + hwSpec' core) (StateT (FhState core) (OracleComp (fhWorldSpec core))) :=
   HAdd.hAdd (ambientImpl core (ForsHt.oracleSpec core) (σ := FhState core)) (fhTranslate core pk)
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma fhHandler_inl (pk : PublicKeyCore core) (t : (romSpec core).Domain) :
     fhHandler core pk (.inl t) = ambientImpl core (ForsHt.oracleSpec core) t := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 @[simp] lemma fhHandler_inr (pk : PublicKeyCore core) (t : (hwSpec' core).Domain) :
     fhHandler core pk (.inr t) = fhTranslate core pk t := rfl
 
@@ -432,7 +432,7 @@ abbrev IsHtQ : (fhWorldSpec core).Domain → Prop := (· matches .inr (.inl _))
 /-- `ForsSign` queries. -/
 abbrev IsForsQ : (fhWorldSpec core).Domain → Prop := (· matches .inr (.inr _))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 theorem fh_step_ht (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' core).Domain)
     (s : FhState core) :
     IsQueryBoundP ((fhHandler core pk t).run s) (IsHtQ core)
@@ -469,7 +469,7 @@ theorem fh_step_ht (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' core).
         (by rw [isQueryBoundP_query_iff]; exact fun _ => one_pos) fun σ _ => ?_
       exact isQueryBoundP_pure _ _ _
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 theorem fh_step_fors (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' core).Domain)
     (s : FhState core) :
     IsQueryBoundP ((fhHandler core pk t).run s) (IsForsQ core) (if IsSigQ core t then 1 else 0) := by
@@ -505,7 +505,7 @@ theorem fh_step_fors (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' core
         (by rw [isQueryBoundP_query_iff]; exact fun h => nomatch h) fun σ =>
           isQueryBoundP_pure _ _ _
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- B₃'s handler forwards `T_ℓ` queries one-to-one and makes none of its own. -/
 theorem fh_step_thash (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' core).Domain)
     (s : FhState core) :

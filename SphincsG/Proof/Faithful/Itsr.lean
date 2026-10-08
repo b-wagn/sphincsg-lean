@@ -35,8 +35,8 @@ abbrev ItsrState :=
 def projI (s : JState gp core) : HwState gp core × ItsrState core :=
   (s.hst, (s.hst.map Prepared.inst, s.Qi))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-@[simp] lemma projI_seedUpd (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
+@[simp] lemma projI_seedUpd (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     projI core (seedUpd core s Opt msg W) = projI core s := by simp [projI]
 
 /-- The game oracles of the instantiated ITSR-GRC game. -/
@@ -80,7 +80,7 @@ theorem grindLoop_run_eq (pk : PublicKeyCore core) (hst : HwState gp core) (msg 
       · have h' : hst.findSlot (splitDigest gp.params.toParams digest).forsInstance = some i := h
         simp [h']
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- Ambient queries pass through on both sides. -/
 theorem itsr_step_amb (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core).Domain) (s : JState gp core) :
@@ -104,7 +104,7 @@ def bootK (Is : Vector (ForsInstance gp.params.toParams) gp.params.B)
   pure ((Vector.ofFn fun i => (⟨Is[i], σs[i]⟩ : Prepared gp core)),
     ((Vector.ofFn fun i => (⟨Is[i], σs[i]⟩ : Prepared gp core)), (Is, p.2.2.2.1)))
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- The `Boot` step: `Reset` followed by pre-signing, for any current hardware states. -/
 theorem itsr_step_boot (pk : PublicKeyCore core) (sk : SecretKeyCore core) (s : JState gp core)
     (hst' : HwState gp core) (Prep' : ITSRGRC.Prepared (ForsInstance gp.params.toParams) gp.params.B) :
@@ -132,7 +132,7 @@ theorem itsr_step_boot (pk : PublicKeyCore core) (sk : SecretKeyCore core) (s : 
   rw [bind_of_map_eq (jBootFold_run core sk Is s), bind_map_left]
   simp [bootK, projHt]
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- The `SigUpd` step. -/
 theorem itsr_step_sig (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg : List Byte)
     (s : JState gp core) :
@@ -159,7 +159,7 @@ theorem itsr_step_sig (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg :
     refine bind_congr fun σHT' => ?_
     simp [projI, Vector.map_set]
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- All queries project. -/
 theorem itsr_step (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (romSpec core + hwSpec' core).Domain) (s : JState gp core) :
@@ -181,7 +181,7 @@ def jBootWith (sk : SecretKeyCore core) (Is : Vector (ForsInstance gp.params.toP
   modify fun s => { s with hst := hst }
   return hst
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] [SampleableType core.Y] in
 theorem jImpl_boot (pk : PublicKeyCore core) (sk : SecretKeyCore core) :
     jImplW core pk sk (.inl ()) = (do
       let Is ← StateT.lift ($ᵗ Vector (ForsInstance gp.params.toParams) gp.params.B)
@@ -280,7 +280,7 @@ noncomputable def jointBody (adv : WSHS.UnforgeableAdversary (romScheme core))
     (splitDigest gp.params.toParams digest).md r.1.2.fors r.1.2.hypertree
   return (winBits core pksk.1 r.2 r.1.1 r.1.2 digest v).2.1
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] [SampleableType core.Y] in
 @[simp] lemma jHandlerW_inr (pk : PublicKeyCore core) (sk : SecretKeyCore core)
     (t : (hwSpec' core).Domain) : jHandlerW core pk sk (.inr t) = jImplW core pk sk t := rfl
 

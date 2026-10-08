@@ -19,7 +19,7 @@ For every adversary `A` against `SphincsG.scheme` within a query budget `q` (at 
 boot queries, `q.sigUpd` signing queries, and `q.hmsg`, `q.grind`, `q.thash` queries to the
 random oracles `H_msg`, `H^grind`, `T_ℓ`; uniform sampling is free),
 
-  Adv^forge(A) ≤ Adv^PRF_msg(B₁(A)) + C(q_S,2)/|Y| + romTerm(gp, |Y|, q) + Adv^ForsHt(B₃(A)),
+  Adv^forge(A) ≤ Adv^PRF_msg(B₁(A)) + C(q_S,2)/|𝒪| + romTerm(gp, |Y|, |𝒲|, q) + Adv^ForsHt(B₃(A)),
 
 together with the query bounds of `B₁(A)` and `B₃(A)` (`q_S` function queries; `B(q_B+1)+q_S`
 `HtSign`, `q_S` `ForsSign`, `q_T` `T_ℓ` queries).
@@ -158,18 +158,19 @@ initial prepared list. -/
 
 /-- **Theorem A (main theorem), as a proposition.** For every adversary within the budget `q`,
 
-  Adv^forge(A) ≤ Adv^PRF_msg(B₁(A)) + C(q_S, 2)/|Y| + romTerm(gp, |Y|, |𝒲|, q) + Adv^ForsHt(B₃(A)),
+  Adv^forge(A) ≤ Adv^PRF_msg(B₁(A)) + C(q_S, 2)/|𝒪| + romTerm(gp, |Y|, |𝒲|, q) + Adv^ForsHt(B₃(A)),
 
 where `B₁(A)` makes at most `q_S` function queries and `B₃(A)` at most `B(q_B+1)+q_S` `HtSign`,
-`q_S` `ForsSign` and `q_T` `T_ℓ` queries. The term `C(q_S, 2) / |Y|` is the probability that two
-signing queries sample the same `Opt` (after which the grind seeds are no longer independent).
+`q_S` `ForsSign` and `q_T` `T_ℓ` queries. The term `C(q_S, 2) / |𝒪|` is the probability that two
+signing queries sample the same nonce `Opt ∈ 𝒪 = core.Opt` (after which the grind seeds are no longer
+independent); the nonce never leaves the signer, so `𝒪` can be larger than `Y`.
 Proved in `SphincsG.Proof.Main` (`forgeAdvantage_le`, `security`). -/
 def SecurityStatement : Prop :=
   ∀ (adv : WSHS.UnforgeableAdversary (romScheme core)) (q : QueryBudget),
     adv.WithinBudget q →
     WSHS.forgeAdvantage (runtime core) adv ≤
       (prfMsg core).prfAdvantage (prfReduction core adv) +
-      (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Y : ℝ≥0∞) +
+      (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) +
       romTerm gp (Nat.card core.Y) (Nat.card core.W) q +
       ForsHt.advantage core (runtime core) (forsHtReduction core adv) ∧
     (prfReduction core adv).IsQueryBoundP (· matches .inr _) q.sigUpd ∧

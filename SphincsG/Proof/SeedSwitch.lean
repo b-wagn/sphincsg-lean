@@ -75,7 +75,7 @@ noncomputable def tableSize (s : JState gp core × (hashSpec core).QueryCache) :
   ((Set.encard {k | s.1.f k ≠ none} : ℕ∞) : ℝ≥0∞)
 
 /-- The per-collision probability `1 / |Y|`. -/
-noncomputable def collProb : ℝ≥0∞ := (Nat.card core.Y : ℝ≥0∞)⁻¹
+noncomputable def collProb : ℝ≥0∞ := (Nat.card core.Opt : ℝ≥0∞)⁻¹
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
 /-- Queries other than `SigUpd` are handled identically in both worlds. -/
@@ -91,11 +91,11 @@ theorem KF_eq_K_of_not_sig (pk : PublicKeyCore core) (sk : SecretKeyCore core)
 
 /-! ### The seed step -/
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- The table after one random-oracle query: unchanged, or extended at the queried key. -/
-theorem randomOracle_run_support_f {k : (core.Y × List Byte)} {f : SeedTable core}
+theorem randomOracle_run_support_f {k : (core.Opt × List Byte)} {f : SeedTable core}
     {z : core.W × SeedTable core}
-    (hz : z ∈ support ((((core.Y × List Byte) →ₒ core.W).randomOracle k).run f)) :
+    (hz : z ∈ support ((((core.Opt × List Byte) →ₒ core.W).randomOracle k).run f)) :
     z.2 = f ∨ z.2 = f.cacheQuery k z.1 := by
   rw [randomOracle.run_eq] at hz
   split at hz
@@ -107,9 +107,9 @@ theorem randomOracle_run_support_f {k : (core.Y × List Byte)} {f : SeedTable co
     subst hz
     exact Or.inr rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- A table extended at one key has at most one more used key. -/
-theorem encard_cacheQuery_le (f : SeedTable core) (k : core.Y × List Byte) (W : core.W) :
+theorem encard_cacheQuery_le (f : SeedTable core) (k : core.Opt × List Byte) (W : core.W) :
     Set.encard {k' | (f.cacheQuery k W) k' ≠ none} ≤ Set.encard {k' | f k' ≠ none} + 1 := by
   refine (Set.encard_le_encard (t := insert k {k' | f k' ≠ none}) ?_).trans
     (Set.encard_insert_le _ _)
@@ -119,9 +119,9 @@ theorem encard_cacheQuery_le (f : SeedTable core) (k : core.Y × List Byte) (W :
   · right
     simpa [Set.mem_setOf_eq, QueryCache.cacheQuery_of_ne f W hkk] using hk'
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- The table of the fresh-seed world grows by at most one key per signing query. -/
-theorem seedUpd_encard_le (s : JState gp core) (Opt : core.Y) (msg : List Byte) (W : core.W) :
+theorem seedUpd_encard_le (s : JState gp core) (Opt : core.Opt) (msg : List Byte) (W : core.W) :
     Set.encard {k | (seedUpd core s Opt msg W).f k ≠ none} ≤ Set.encard {k | s.f k ≠ none} + 1 := by
   unfold seedUpd
   split
@@ -255,7 +255,7 @@ theorem sig_step_tv (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg : L
     simp only [jSeed, jSeedW, StateT.run_mk, simulateQ_bind, StateT.run_bind,
       OracleSpec.simulateQ_romImpl_liftM_run, randomOracle.run_eq, hOpt, bind_map_left,bind_assoc, pure_bind, simulateQ_pure, StateT.run_pure, seedUpd]
   · classical
-    let : Fintype core.Y := Fintype.ofFinite core.Y
+    let : Fintype core.Opt := Fintype.ofFinite core.Opt
     rw [probEvent_uniformSample, div_eq_mul_inv, collProb, Nat.card_eq_fintype_card]
     gcongr
     unfold tableSize
@@ -263,9 +263,9 @@ theorem sig_step_tv (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg : L
     rw [← ENat.toENNReal_coe]
     refine ENat.toENNReal_le.mpr ?_
     rw [← Set.encard_coe_eq_coe_finsetCard]
-    calc Set.encard (↑(Finset.univ.filter fun Opt => s.f (Opt, msg) ≠ none) : Set core.Y)
+    calc Set.encard (↑(Finset.univ.filter fun Opt => s.f (Opt, msg) ≠ none) : Set core.Opt)
         = Set.encard ((fun o => (o, msg)) ''
-            (↑(Finset.univ.filter fun Opt => s.f (Opt, msg) ≠ none) : Set core.Y)) :=
+            (↑(Finset.univ.filter fun Opt => s.f (Opt, msg) ≠ none) : Set core.Opt)) :=
           (Set.InjOn.encard_image fun x _ y _ h => (Prod.mk.inj h).1).symm
       _ ≤ Set.encard {k | s.f k ≠ none} := by
           refine Set.encard_le_encard ?_
@@ -364,7 +364,7 @@ theorem seedSwitch (adv : WSHS.UnforgeableAdversary (romScheme core)) (q : Query
     (hq : adv.WithinBudget q) :
     (runtime core).evalDist (jointExperiment core adv) {b | b.1 = true} ≤
       (runtime core).evalDist (jointExperimentW core adv) {b | b.1 = true} +
-        (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Y : ℝ≥0∞) := by
+        (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) := by
   unfold runtime
   rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
   have hset : ({b | b.1 = true} : Set (Bool × Bool × Bool)) =
