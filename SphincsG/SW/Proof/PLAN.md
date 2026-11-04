@@ -281,36 +281,51 @@ Bound.lean      (I) `Ψ_init_expect ≤ itsrgrcsBound`, budgets (`Finish` costs 
 ```
 `Main.lean` then gets `forgeAdvantage_le_rom'` without the hypothesis.
 
-## 7.4 Progress (2026-11-04) — game reformulation DONE, supermartingale OPEN
+## 7.4 Progress (2026-11-04) — hop 5 DONE: `itsrgrcs_rom_bound : ItsrgrcsRomBound core`
 
-Built and green (full `lake build`, no `sorry`, axioms `propext`/`Classical.choice`/`Quot.sound`),
-all under `SW/Proof/ItsrRom/`:
+Built and green (full `lake build`, no `sorry`, axioms `propext`/`Classical.choice`/`Quot.sound`,
+warning-free), all under `SW/Proof/ItsrRom/`; `Main.lean`'s `forgeAdvantage_le_rom` no longer
+takes the hypothesis.
 
 * **`Eager.lean`** — the eager game. `eagerExperiment` grinds (hash-only `SW.grind`) at `Start`
   and commits the stored hit at `Finish`. `experiment_eq_eager`: the ITSR-GRCS game and the eager
-  game have the same output distribution under the ROM runtime. Proof = dead-grind invisibility
-  (`evalDist_run'_dead_prefix` lifted per step by `evalDist_simulateQ_run'_eq_of_step`) then a
-  program projection with the replay invariant `EInv` (`evalDist_simulateQ_run_eq_of_step_inv`).
-  This is the novel step (the manuscript's "account for an open session as if its hit were
-  recorded"); it is what makes the hidden-key analysis inapplicable and the `F` factor appear.
-* **`Game.lean`** — the flagged handler `KG` over `GState` (prepared list, real transcript, cache,
-  known-seed flag, **ghost** list, open session with stored hit). `gLoop` is the hash-only loop;
-  `gReset` turns a pending hit into a ghost; `gStart` sets the flag on a known seed; `gFinish`
-  commits. `extG`/`initG`/`WinsAtG` as in HW `Rom/Game.lean`.
-* **`GameProj.lean`** — `gLoop_run` (the loop changes only the cache, runs as `grindFrom`),
-  `KG_proj` (dropping flag+ghosts recovers the eager handler `eK`), and **`advantage_eq`**: the
-  ITSR-GRCS advantage is `∑' Prep₀, Pr[Prep₀] · Pr[WinsAtG | (simulateQ KG (extG …)).run (initG …)]`.
-  This is the supermartingale-ready form (HW `advantage_eq` analogue).
-* **`Potential.lean`** — the ghost potential `Ψ` and `Ψ₀`: the HW `candSumT`/`avgA` at the
-  all-view `mk P (Q++G) c`, plus each ghost's own term `ghostT` (HW `candT` at `Qminus`), plus the
-  reserve `res` = `bS(seeds+bG)/|𝒲| + C(bS,2)/|𝒲|`. `Ψ` averages over the replacement instance on
-  an open session with a stored hit (so `Finish` is a martingale step by definition). Unfolding
-  lemmas `Ψ_flag`/`Ψ_of_closed`/`Ψ_of_miss`/`Ψ_of_hit`/`Ψ₀_of_finite`/`Ψ₀_of_infinite` are proved.
+  game have the same output distribution under the ROM runtime (dead-grind invisibility, then a
+  program projection with the replay invariant `EInv`).
+* **`Game.lean`** / **`GameProj.lean`** — the flagged handler `KG` over `GState` (prepared list,
+  real transcript, cache, known-seed flag, ghost list, open session with stored hit);
+  `gLoop_run`, `KG_proj`, and `advantage_eq` (the supermartingale-ready form).
+* **`Potential.lean`** — the ghost potential `pot`. `pot₀ b P Q G c` = HW `candSumT`/`avgA` at
+  the all-view `mk P (Q ++ G) c` + the own terms of the **ghost pairs** (`ghostPairs Q G` =
+  pairs of `G` not pairs of `Q`, each counted once; own term = HW `candT` at `Qminus`, the
+  all-view minus every target of that pair) + the reserve `res` = `bS(seeds+bG)/|𝒲| +
+  C(bS,2)/|𝒲|`. `pot₁` averages over the refill on a hit session; `pot` is `1` when flagged and
+  `⊤` when the invariant `Good` (every target of `Q ++ G ++ stored hit` is cached with its
+  digest) fails, so invariant-violating states need no step argument. Also: membership-only
+  congruence of all pieces in the transcript (`candT_congr_mem`, …), `pot_mono`,
+  `one_le_pot_of_wins` (a winning pair is a ghost pair with own term ≥ 1, or a candidate).
+* **`Ghost.lean`** — per-candidate versions of the HW bounds at an arbitrary `FState`: Pascal
+  step (`sum_pLeaf_candTx`, `sum_qInst_ghostB_le`), hit martingale (`sum_candT_gCh`), refill
+  (`candT_set_le`, `sum_qInst_instA_set`, `sum_instAx_set_le`), landing (`candT_hl_le`,
+  `instA_hl_le`, per-candidate increase `Dc`), `landing_main_ghost_le` (HW `landing_hit_le` with
+  the recorded candidate's term kept: it becomes the ghost's term), `main_add_instA_le_innerB`
+  (the HW slack pays a fresh hit's new ghost), `ghost_binomial`, `sum_landing_le`.
+* **`Steps.lean`** — costs (`Finish` free), run shapes, `KG_flag`, `Good` preservation,
+  `step_of_good` (reduces every step to unflagged good states), and the steps unif / hash-other /
+  grind / hmsg / reset / finish via `pot₀_cacheQuery_other`, `pot₀_cacheQuery_grind_le`,
+  `pot₀_hmsg_le`, `pot₀_reset_le`, `pot₀_finish_le` (committing only drops the ghost's own term).
+* **`Hit.lean`** — inner potentials `potIn`/`Υ`/`DG`, and the potential after a stored hit:
+  `pot₀_hit_le`/`sum_hitG_le` (fresh hit = HW `hitVal` + new ghost `instAx` + old ghosts `gCh`),
+  `pot₀_landing_le` (by cases on whether the landing pair is already recorded).
+* **`Start.lean`** — `gAfterR_le` (one attempt: fresh miss = HW `newCand_le` + ghost Pascal; fresh
+  hit and landing via `Hit.lean`), `Υ_add_le` (binomial
+  inequality incl. ghosts), `gLoop_bound`, `step_start` (known-seed prob. `seeds/|𝒲|` paid by the
+  reserve, the loop's new known seed by the `C(bS,2)` drop; infinite-entries case via
+  `gLoop_post_good`), `step_all`.
+* **`Bound.lean`** — `pot_init`, `pot_init_expect ≤ itsrgrcsBound`, `extG_support_cache`,
+  `extG_withinBudget` (budget `(qH+1, qG, q₁, q₂)`), **`itsrgrcs_rom_bound`**.
 
-**OPEN (the supermartingale core, not started):** `Steps.lean` (per-query step inequalities for
-`Ψ` via HW `probEvent_le_potential_budget`; the hard steps are `Start` = the grinding loop with
-the hit averaged not committed, and `Finish`/`Reset` on ghosts), `Ghost.lean` (per-candidate
-ghost-term lemmas), `Bound.lean` (`Ψ_init ≤ itsrgrcsBound`, `Finish` costs 0, and the final
-`itsrgrcs_rom_bound : ItsrgrcsRomBound core`). Completing these discharges the hypothesis of
-`forgeAdvantage_le_rom`. This is the bulk of the work (mirrors ~4000 lines of HW `Rom/`), and the
-ghost potential's supermartingale property is unverified pending those step proofs.
+Design notes that mattered: ghost own terms must be summed over the *set* of ghost pairs not in
+`Q` (a second ghost of the same pair, or a ghost of a real-target pair, adds nothing — otherwise a
+landing on a ghost/real pair would add an unpaid term); the `Good` invariant with `⊤` avoids a
+custom potential engine; `mk` is an `abbrev` so HW lemmas about `{s with …}` states rewrite at
+derived states.

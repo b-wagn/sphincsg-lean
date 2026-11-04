@@ -1,5 +1,6 @@
 import SphincsG.SW.Proof.Decomposition
 import SphincsG.SW.Proof.QueryBounds.Reductions
+import SphincsG.SW.Proof.ItsrRom.Bound
 
 /-!
 # The main theorem (software-assisted)
@@ -9,7 +10,8 @@ The security statement `SecurityStatementSW` holds: the decomposition `forgeAdva
 reductions' query bounds (`Proof/QueryBounds/Reductions.lean`).
 
 The random-oracle corollary `forgeAdvantage_le_rom` replaces the ITSR-GRCS summand by the
-conjectured closed form `itsrgrcsBound`, under the explicit hypothesis `ItsrgrcsRomBound`.
+closed form `itsrgrcsBound`, using the random-oracle bound on ITSR-GRCS
+(`SphincsG.SW.ItsrRom.itsrgrcs_rom_bound`, `Proof/ItsrRom/`).
 -/
 
 open OracleComp OracleSpec SLHDSA ENNReal
@@ -37,10 +39,10 @@ theorem security [Nonempty Pf] (arg : NIArg (OracleComp (romSpec core)) (GrindSt
     forsHtReductionSW_queryBound core arg adv q hq,
     forsHtReductionSW_thashQueryBound core arg adv q hq⟩
 
-/-- **The random-oracle corollary**, under the conjectured ITSR-GRCS bound: the forgery advantage
-is at most the soundness advantage of `S`, the PRF advantage of `B₁`, the nonce-collision term,
-the closed-form ITSR-GRCS term at `B₂`'s budget, and the FORS-HT advantage of `B₃`. -/
-theorem forgeAdvantage_le_rom [Nonempty Pf] (hrom : ItsrgrcsRomBound core)
+/-- **The random-oracle corollary**: the forgery advantage is at most the soundness advantage of
+`S`, the PRF advantage of `B₁`, the nonce-collision term, the closed-form ITSR-GRCS term at
+`B₂`'s budget (`itsrgrcs_rom_bound`), and the FORS-HT advantage of `B₃`. -/
+theorem forgeAdvantage_le_rom [Nonempty Pf]
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (q : QueryBudgetSW)
     (hq : adv.WithinBudgetSW arg q) :
@@ -52,8 +54,8 @@ theorem forgeAdvantage_le_rom [Nonempty Pf] (hrom : ItsrgrcsRomBound core)
         (Nat.card core.Y) (Nat.card core.W) +
       ForsHt.advantage core (runtime core) (forsHtReductionSW core arg adv) :=
   (forgeAdvantage_le_sum core arg adv q hq).trans
-    (add_le_add (add_le_add le_rfl (hrom (itsrsReductionSW core arg adv) q.boot q.sig0 q.sig1
-      q.hmsg q.grind (itsrsReductionSW_queryBound core arg adv q hq)
+    (add_le_add (add_le_add le_rfl (ItsrRom.itsrgrcs_rom_bound core (itsrsReductionSW core arg adv)
+      q.boot q.sig0 q.sig1 q.hmsg q.grind (itsrsReductionSW_queryBound core arg adv q hq)
       (itsrsReductionSW_hmsgQueryBound core arg adv q hq)
       (itsrsReductionSW_grindQueryBound core arg adv q hq))) le_rfl)
 

@@ -10,8 +10,8 @@ import SphincsG.HW.Statements.Assumptions.PrfMsg
 The decomposition theorem for the software-assisted SPHINCS-G scheme, as a proposition
 (`SecurityStatementSW`). Unlike the hardware-only statement, the ITSR term is kept as the
 *assumption* `Adv^ITSR-GRCS(B₂(A))`: the closed-form random-oracle bound is plugged in separately
-(`Proof/Main.lean`, via the stub `itsrgrcs_rom_bound`), so the two idealizations stay in different
-steps (decided 2026-10-29).
+(`Proof/Main.lean`, via `Proof/ItsrRom/Bound.lean`'s `itsrgrcs_rom_bound`), so the two
+idealizations stay in different steps (decided 2026-10-29).
 
 For every argument system `arg` and every forgery adversary `A` within a budget `q` (`q.boot`
 boots, `q.sig0` first moves, `q.sig1` second moves, `q.hmsg`/`q.grind`/`q.thash` random-oracle
@@ -92,16 +92,17 @@ def SecurityStatementSW [Nonempty Pf]
 
 end statements
 
-/-! ### The conjectured random-oracle bound on ITSR-GRCS
+/-! ### The random-oracle bound on ITSR-GRCS
 
-The random-oracle bound on ITSR-GRCS is not proved in this development. Its conjectured form
-(manuscript, Conjecture on ITSR-GRCS) is the first ITSR-GRC bound: `F · LCov` with
-`F = q_H + 1 + L q₂` candidates, plus the seed terms `C(q₂, 2)/|𝒲| + q₂ q_G/|𝒲|`. The hidden-key
-analysis of ITSR-GRC does not apply, since the seed `W` is handed to the adversary by `Start`.
-The main theorem's random-oracle corollary takes this bound as an explicit hypothesis
-(`ItsrgrcsRomBound`), so that nothing in the development is assumed silently. -/
+The random-oracle bound on ITSR-GRCS (manuscript, Conjecture on ITSR-GRCS) is the first ITSR-GRC
+bound: `F · LCov` with `F = q_H + 1 + L q₂` candidates, plus the seed terms
+`C(q₂, 2)/|𝒲| + q₂ q_G/|𝒲|`. The hidden-key analysis of ITSR-GRC does not apply, since the seed
+`W` is handed to the adversary by `Start`; the bound is proved in `Proof/ItsrRom/`
+(`itsrgrcs_rom_bound : ItsrgrcsRomBound core`) by an eager-game reduction and a ghost potential.
+It is stated here as a proposition so that the decomposition and the random-oracle bound remain
+separate steps. -/
 
-/-- The conjectured ITSR-GRCS bound in the random-oracle model (closed form). -/
+/-- The ITSR-GRCS bound in the random-oracle model (closed form). -/
 noncomputable def itsrgrcsBound (p : SLHDSA.Params) (B L q₁ q₂ qH qG : ℕ) (cardY cardW : ℕ) :
     ℝ≥0∞ :=
   (candCount L q₂ qH : ℝ≥0∞) *
@@ -115,9 +116,9 @@ section conjecture
 variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
   [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
 
-/-- **The conjectured random-oracle bound on ITSR-GRCS**, as a proposition: every adversary
-within the budget `(q₁, q₂, q₃, q_H, q_G)` has advantage at most `itsrgrcsBound` (the bound does
-not depend on the number `q₃` of `Finish` queries). -/
+/-- **The random-oracle bound on ITSR-GRCS**, as a proposition: every adversary within the
+budget `(q₁, q₂, q₃, q_H, q_G)` has advantage at most `itsrgrcsBound` (the bound does not depend
+on the number `q₃` of `Finish` queries). Proved in `Proof/ItsrRom/Bound.lean`. -/
 def ItsrgrcsRomBound : Prop :=
   ∀ (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params.B gp.params.L) (q₁ q₂ q₃ qH qG : ℕ),
     adv.QueryBound q₁ q₂ q₃ → SW.ITSR.HmsgQueryBound adv qH → SW.ITSR.GrindQueryBound adv qG →

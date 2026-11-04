@@ -90,3 +90,8 @@ import SphincsG.SW.Proof.ItsrRom.Eager
 import SphincsG.SW.Proof.ItsrRom.Game
 import SphincsG.SW.Proof.ItsrRom.GameProj
 import SphincsG.SW.Proof.ItsrRom.Potential
+import SphincsG.SW.Proof.ItsrRom.Ghost
+import SphincsG.SW.Proof.ItsrRom.Steps
+import SphincsG.SW.Proof.ItsrRom.Hit
+import SphincsG.SW.Proof.ItsrRom.Start
+import SphincsG.SW.Proof.ItsrRom.Bound

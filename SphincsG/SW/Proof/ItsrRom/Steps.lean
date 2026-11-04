@@ -47,9 +47,11 @@ abbrev IsStartQ : (advSpec gp core).Domain → Prop := fun t => t matches .inr (
 abbrev cost (t : (advSpec gp core).Domain) : Budget :=
   queryCost (IsHmsgQuery core) (IsGrindQuery core) (IsResetQ core) (IsStartQ core) t
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma cost_unif (n : ℕ) : cost core (.inl (.inl n)) = 0 := by
   simp [cost, queryCost, IsHmsgQuery, IsGrindQuery]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 lemma cost_hash_other (t : (hashSpec core).Domain) (h1 : NotHmsg core t) (h2 : NotGrind core t) :
     cost core (.inl (.inr t)) = 0 := by
   rcases t with (⟨pk, a, xs⟩ | ⟨R, pk, r, m⟩) | ⟨W, ctr⟩
@@ -57,20 +59,25 @@ lemma cost_hash_other (t : (hashSpec core).Domain) (h1 : NotHmsg core t) (h2 : N
   · exact absurd rfl (h1 R (pk, r, m))
   · exact absurd rfl (h2 W ctr)
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma cost_hmsg (R : core.Y) (M : HmsgInput core) :
     cost core (.inl (.inr (hIdx core R M))) = (1, 0, 0, 0) := by
   simp [cost, queryCost, IsHmsgQuery, IsGrindQuery, hIdx]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma cost_grind (W : core.W) (ctr : ℕ) :
     cost core (.inl (.inr (gIdx core W ctr))) = (0, 1, 0, 0) := by
   simp [cost, queryCost, IsHmsgQuery, IsGrindQuery, gIdx]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma cost_reset : cost core (.inr (.inl ())) = (0, 0, 1, 0) := by
   simp [cost, queryCost, IsHmsgQuery, IsGrindQuery]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma cost_start (M : HmsgInput core) : cost core (.inr (.inr (.inl M))) = (0, 0, 0, 1) := by
   simp [cost, queryCost, IsHmsgQuery, IsGrindQuery]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 @[simp] lemma cost_finish : cost core (.inr (.inr (.inr ()))) = 0 := by
   simp [cost, queryCost, IsHmsgQuery, IsGrindQuery]
 
@@ -96,6 +103,7 @@ theorem gLoop_support (M : HmsgInput core) (W : core.W) (fuel ctr : ℕ) (g : GS
   obtain ⟨p, hp, rfl⟩ := hz
   exact ⟨p.2, rfl, cache_le_of_mem core hp⟩
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gReset_run (g : GState core) :
     (gReset core).run g = ($ᵗ Prep gp : ProbComp _) >>= fun P =>
       pure (P, { g with Prep := P, ghosts := g.ghosts ++ sessGhost core g.sess, sess := none }) := by
@@ -119,15 +127,18 @@ theorem gStart_run_closed (M : HmsgInput core) (g : GState core) (hs : g.sess = 
   · simp [gFlag, StateT.run_bind, StateT.run_modify]
   · simp [StateT.run_bind, StateT.run_modify]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gFinish_run_none (g : GState core) (hs : g.sess = none) :
     (gFinish core).run g = pure (none, g) := by
   simp [gFinish, StateT.run_bind, StateT.run_get, hs]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gFinish_run_miss (g : GState core) {M : HmsgInput core} {W : core.W}
     (hs : g.sess = some (M, W, none)) :
     (gFinish core).run g = pure (none, { g with sess := none }) := by
   simp [gFinish, StateT.run_bind, StateT.run_get, StateT.run_set, hs]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gFinish_run_hit (g : GState core) {M : HmsgInput core} {W : core.W} {ctr : ℕ}
     {i : Fin gp.params.B} {R : core.Y} {y : Dig gp} (hs : g.sess = some (M, W, some (ctr, i, R, y))) :
     (gFinish core).run g = ($ᵗ Inst gp : ProbComp _) >>= fun I' =>
@@ -185,24 +196,29 @@ theorem step_of_good (t : (advSpec gp core).Domain) (b : Budget) (g : GState cor
     · exact h hf' hg
     · rw [pot_of_bad core _ hf' hg]; exact le_top
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem good_cache {g : GState core} (hg : Good core g) {c' : Cache core} (hc : g.cache ≤ c') :
     Good core { g with cache := c' } :=
   Cached.mono core hc hg
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem good_reset {g : GState core} (hg : Good core g) (P : Prep gp) :
     Good core { g with Prep := P, ghosts := g.ghosts ++ sessGhost core g.sess, sess := none } := by
   refine cached_of_mem_iff core (fun t => ?_) hg
   simp [sessGhost, List.mem_append]
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem cached_of_subset {c : Cache core} {Q Q' : Trans gp core} (h : ∀ t ∈ Q', t ∈ Q)
     (hQ : Cached core c Q) : Cached core c Q' :=
   fun t ht => hQ t (h t ht)
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem good_closeSess {g : GState core} (hg : Good core g) : Good core { g with sess := none } := by
   refine cached_of_subset core (fun t ht => ?_) hg
-  simp only [sessGhost, List.append_nil, List.mem_append] at ht
-  simp [List.mem_append, ht]
+  simp only [sessGhost, List.append_nil, List.mem_append] at ht ⊢
+  tauto
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem good_commit {g : GState core} (hg : Good core g) {M : HmsgInput core} {W : core.W} {ctr : ℕ}
     {i : Fin gp.params.B} {R : core.Y} {y : Dig gp} (hs : g.sess = some (M, W, some (ctr, i, R, y)))
     (I' : Inst gp) :
@@ -213,6 +229,7 @@ theorem good_commit {g : GState core} (hg : Good core g) {M : HmsgInput core} {W
 
 /-! ### Cache-only steps of `pot₀` -/
 
+omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem coreE_congr_cache (P : Prep gp) (Q G : Trans gp core) {c c' : Cache core}
     (hc : ∀ R M, c' (hIdx core R M) = c (hIdx core R M)) (E : Finset (core.Y × HmsgInput core))
     (w : ℝ≥0∞) (n F : ℕ) : coreE core P Q G c' E w n F = coreE core P Q G c E w n F := by
@@ -224,6 +241,7 @@ theorem coreE_congr_cache (P : Prep gp) (Q G : Trans gp core) {c c' : Cache core
     Finset.sum_congr rfl fun p _ => candT_congr core (s := mk core P (Qminus core (Q ++ G) p) c)
       (s' := mk core P (Qminus core (Q ++ G) p) c') rfl rfl hc E w n F p]
 
+omit [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- The potential ignores cache entries other than `H_msg` and `H^grind`. -/
 theorem pot₀_cacheQuery_other (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cache core)
     {t : (hashSpec core).Domain} (u : (hashSpec core).Range t) (h1 : NotHmsg core t)
@@ -240,6 +258,7 @@ theorem pot₀_cacheQuery_other (b : Budget) (P : Prep gp) (Q G : Trans gp core)
       (fun h => hfin ((finite_cacheQuery_of_notHmsg core (c := c) u h1).1 h)),
       pot₀_of_infinite core b P Q G hfin]
 
+omit [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem res_grind_le (b : Budget) (c : Cache core) (W : core.W) (ctr : ℕ) (R : core.Y) :
     res core b (c.cacheQuery (gIdx core W ctr) R) ≤ res core (b + (0, 1, 0, 0)) c := by
   obtain ⟨b1, b2, b3, b4⟩ := b
@@ -250,6 +269,7 @@ theorem res_grind_le (b : Budget) (c : Cache core) (W : core.W) (ctr : ℕ) (R :
         exact seeds_cacheQuery_grind_le core _ W ctr R
     _ = seeds core c + (b2 + 1) := by ring
 
+omit [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- `H^grind` queries: at most one new known seed. -/
 theorem pot₀_cacheQuery_grind_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cache core)
     (W : core.W) (ctr : ℕ) (R : core.Y) :
@@ -269,33 +289,42 @@ theorem pot₀_cacheQuery_grind_le (b : Budget) (P : Prep gp) (Q G : Trans gp co
 
 /-! ### A fresh `H_msg` digest -/
 
+omit [SampleableType (Bytes gp.params.m)] in
 theorem sum_digest_finset_sum {ι : Type} (T : Finset ι)
     (X : Inst gp → (Fin gp.params.toParams.k → LeafIdx gp) → ι → ℝ≥0∞) :
     ∑ I₀ : Inst gp, ∑ ℓ : Fin gp.params.toParams.k → LeafIdx gp,
         qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * ∑ p ∈ T, X I₀ ℓ p =
       ∑ p ∈ T, ∑ I₀ : Inst gp, qInst gp * ∑ ℓ : Fin gp.params.toParams.k → LeafIdx gp,
         (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * X I₀ ℓ p := by
-  simp only [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun I₀ _ => ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun ℓ _ => by ring
+  calc ∑ I₀ : Inst gp, ∑ ℓ : Fin gp.params.toParams.k → LeafIdx gp,
+        qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * ∑ p ∈ T, X I₀ ℓ p
+      = ∑ I₀ : Inst gp, ∑ p ∈ T, ∑ ℓ : Fin gp.params.toParams.k → LeafIdx gp,
+          qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * X I₀ ℓ p :=
+        Finset.sum_congr rfl fun I₀ _ => by
+          simp only [Finset.mul_sum]
+          exact Finset.sum_comm
+    _ = ∑ p ∈ T, ∑ I₀ : Inst gp, ∑ ℓ : Fin gp.params.toParams.k → LeafIdx gp,
+          qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * X I₀ ℓ p := Finset.sum_comm
+    _ = _ := Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun I₀ _ => by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun ℓ _ => by ring
 
+omit [SampleableType (Bytes gp.params.m)] in
 theorem sum_digest_const (x : ℝ≥0∞) :
     ∑ _I₀ : Inst gp, ∑ _ℓ : Fin gp.params.toParams.k → LeafIdx gp,
         qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * x = x := by
-  have h : ∀ I₀ : Inst gp, ∑ _ℓ : Fin gp.params.toParams.k → LeafIdx gp,
+  have h : ∑ _ℓ : Fin gp.params.toParams.k → LeafIdx gp,
       qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * x = qInst gp * x := by
-    intro I₀
-    simp_rw [mul_assoc]
-    rw [← Finset.mul_sum, sum_pLeaf_const]
+    rw [← Finset.sum_mul, ← Finset.mul_sum, sum_prod_pLeaf, mul_one]
   simp_rw [h]
   exact sum_qInst_const x
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem res_add_hmsg (b : Budget) (c : Cache core) : res core (b + (1, 0, 0, 0)) c = res core b c := by
   obtain ⟨b1, b2, b3, b4⟩ := b
   simp [res, Budget.grind, Budget.target]
 
+omit [SampleableType core.Y] in
 /-- **`H_msg` queries**, for every ghost list whose pairs are cached. -/
 theorem pot₀_hmsg_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cache core) (R : core.Y)
     (M : HmsgInput core) (hRM : c (hIdx core R M) = none) (hG : Cached core c G) :
@@ -315,10 +344,11 @@ theorem pot₀_hmsg_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cac
       rw [hEdef, Set.Finite.mem_toFinset]
       exact mem_hmsgSet_of_mem_pairs core hG (Finset.mem_sdiff.1 hp).1
     -- the pointwise bound
+    let Gg : Inst gp → (Fin gp.params.toParams.k → LeafIdx gp) → ℝ≥0∞ := fun I₀ ℓ =>
+      ∑ p ∈ ghostPairs core Q G, (candT core (mk core P (Qminus core (Q ++ G) p) c) E w n F p +
+        candTx core (mk core P (Qminus core (Q ++ G) p) c) E w n F I₀ ℓ p)
     let Gf : Inst gp → (Fin gp.params.toParams.k → LeafIdx gp) → ℝ≥0∞ := fun I₀ ℓ =>
-      newCandBound core s E w n F I₀ ℓ +
-        ∑ p ∈ ghostPairs core Q G, (candT core (mk core P (Qminus core (Q ++ G) p) c) E w n F p +
-          candTx core (mk core P (Qminus core (Q ++ G) p) c) E w n F I₀ ℓ p)
+      newCandBound core s E w n F I₀ ℓ + Gg I₀ ℓ
     have hpt : ∀ y : Dig gp, pot₀ core b P Q G (c.cacheQuery (hIdx core R M) y) ≤
         Gf (instOf y) (leafVec y) + res core b c := by
       intro y
@@ -334,18 +364,21 @@ theorem pot₀_hmsg_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cac
         exact candT_cq_le core (mk core P (Qminus core (Q ++ G) p) c) R M y hE w n F (hGP p hp)
     refine (expect_mono fun y _ => hpt y).trans ?_
     rw [expect_add]
-    refine (add_le_add le_rfl (expect_const_le _ _)).trans ?_
+    refine le_trans (add_le_add (le_refl (expect ($ᵗ Dig gp) fun y => Gf (instOf y) (leafVec y)))
+      (expect_const_le _ (res core b c))) ?_
     rw [expect_uniform, sum_uniform_digest]
     simp only [Gf, mul_add, Finset.sum_add_distrib]
+    simp only [Gg]
     rw [sum_digest_finset_sum]
     rw [pot₀_of_finite core _ P Q G hfin, wgt_add_hmsg, nDraws_add_hmsg, Fcnt_add_hmsg, res_add_hmsg]
+    unfold coreE
     refine add_le_add (add_le_add ?_ ?_) le_rfl
     · have := sum_newCandBound core s (E := E) w n F
       unfold mainE
       push_cast
       exact this
     · unfold ghostSum ghostT
-      refine Finset.sum_le_sum fun p _ => ?_
+      refine Finset.sum_le_sum (s := ghostPairs core Q G) fun p _ => ?_
       simp_rw [sum_pLeaf_candTx]
       exact sum_qInst_ghostB_le core _ E w n F p
   · have : ∀ y : Dig gp, pot₀ core b P Q G (c.cacheQuery (hIdx core R M) y) = 1 := fun y =>
@@ -356,6 +389,7 @@ theorem pot₀_hmsg_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cac
 
 /-! ### `Reset` -/
 
+omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem expect_candT_prepared (Q' : Trans gp core) (c : Cache core)
     (E : Finset (core.Y × HmsgInput core)) (w : ℝ≥0∞) (n F : ℕ) (RM : core.Y × HmsgInput core)
     (P' : Prep gp) :
@@ -383,6 +417,7 @@ theorem expect_candT_prepared (Q' : Trans gp core) (c : Cache core)
       refine expect_le_of_le fun P _ => ?_
       rw [gC_of_some core (mk core P Q' c) w n F RM hy S, if_neg hfr]
 
+omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem expect_instA_prepared (Q' : Trans gp core) (c : Cache core)
     (E : Finset (core.Y × HmsgInput core)) (w : ℝ≥0∞) (n F : ℕ) (I : Inst gp) (P' : Prep gp) :
     expect ($ᵗ Prep gp) (fun P => instA core (mk core P Q' c) E w n F I) ≤
@@ -396,10 +431,12 @@ theorem expect_instA_prepared (Q' : Trans gp core) (c : Cache core)
   rw [h1, expect_mul_left]
   exact mul_le_mul_of_nonneg_left (expect_Fterm_prepared (gp := gp) _ _ _ _ _ _) zero_le
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem res_add_reset (b : Budget) (c : Cache core) : res core (b + (0, 0, 1, 0)) c = res core b c := by
   obtain ⟨b1, b2, b3, b4⟩ := b
   simp [res, Budget.grind, Budget.target]
 
+omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- **`Reset`**: the expected potential at a fresh prepared list is below the potential at any
 prepared list, with `B` presence draws consumed. -/
 theorem pot₀_reset_le (b : Budget) (Q G : Trans gp core) (c : Cache core) (P' : Prep gp) :
@@ -425,6 +462,7 @@ theorem pot₀_reset_le (b : Budget) (Q G : Trans gp core) (c : Cache core) (P' 
 
 /-! ### `Finish` -/
 
+omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- Committing a ghost only removes its own term. -/
 theorem pot₀_finish_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cache core)
     (t : Tgt gp core) : pot₀ core b P (Q ++ [t]) G c ≤ pot₀ core b P Q (G ++ [t]) c := by
@@ -462,6 +500,7 @@ theorem expect_gStep_le (t : (hashSpec core).Domain) (g : GState core) (f : GSta
   · simp only [expect_pure]
     exact hsome u h
 
+omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- The potential of a cache-only successor, from a pointwise bound on `pot₀`. -/
 theorem pot₁_cache_le (b b' : Budget) (g : GState core) (c' : Cache core)
     (h : ∀ P G, pot₀ core b P g.Q G c' ≤ pot₀ core b' P g.Q G g.cache) :
