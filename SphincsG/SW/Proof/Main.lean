@@ -1,6 +1,6 @@
 import SphincsG.SW.Proof.Decomposition
 import SphincsG.SW.Proof.QueryBounds.Reductions
-import SphincsG.SW.Proof.ItsrRom.Bound
+import SphincsG.SW.Proof.ITSR.RomBound
 
 /-!
 # The main theorem (software-assisted)
@@ -11,7 +11,7 @@ reductions' query bounds (`Proof/QueryBounds/Reductions.lean`).
 
 The random-oracle corollary `forgeAdvantage_le_rom` replaces the ITSR-GRCS summand by the
 closed form `itsrgrcsBound`, using the random-oracle bound on ITSR-GRCS
-(`SphincsG.SW.ItsrRom.itsrgrcs_rom_bound`, `Proof/ItsrRom/`).
+(`SphincsG.SW.Proof.ITSR.itsrgrcs_rom_bound`, `Proof/ITSR/Rom/`).
 -/
 
 open OracleComp OracleSpec SLHDSA ENNReal
@@ -54,7 +54,7 @@ theorem forgeAdvantage_le_rom [Nonempty Pf]
         (Nat.card core.Y) (Nat.card core.W) +
       ForsHt.advantage core (runtime core) (forsHtReductionSW core arg adv) :=
   (forgeAdvantage_le_sum core arg adv q hq).trans
-    (add_le_add (add_le_add le_rfl (ItsrRom.itsrgrcs_rom_bound core (itsrsReductionSW core arg adv)
+    (add_le_add (add_le_add le_rfl (ITSR.itsrgrcs_rom_bound core (itsrsReductionSW core arg adv)
       q.boot q.sig0 q.sig1 q.hmsg q.grind (itsrsReductionSW_queryBound core arg adv q hq)
       (itsrsReductionSW_hmsgQueryBound core arg adv q hq)
       (itsrsReductionSW_grindQueryBound core arg adv q hq))) le_rfl)

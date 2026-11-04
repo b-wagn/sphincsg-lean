@@ -1,4 +1,4 @@
-import SphincsG.SW.Proof.Statement.Reductions
+import SphincsG.SW.Statements.Reductions
 import SphincsG.HW.Proof.Games
 
 /-!
@@ -174,15 +174,6 @@ abbrev jImplWSW (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core
     QueryImpl (hwSpecSW (gp := gp) core (Pf := Pf))
       (StateT (JStateSW gp core) (OracleComp (romSpec core))) :=
   jImplWithSW core arg (jSeedWSW core) pk sk
-
-/-- The adversary preceded by the initial `Boot` of the forgery game, issued through the hardware
-oracle interface so that the boot state flows through the handler. -/
-def withBootSW (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (pk : PublicKeyCore core) :
-    OracleComp (romSpec core + hwSpecSW (gp := gp) core (Pf := Pf))
-      (List Byte × SignatureCore gp.params.toParams core) := do
-  let (bm, hst₀) ← liftM ((romSpec core + hwSpecSW (gp := gp) core (Pf := Pf)).query (.inr (.inl ())))
-  adv.main pk bm hst₀
 
 /-- The three win bits, computed from the final state, the forgery, its digest and the
 verification bit. -/

@@ -1,5 +1,5 @@
 import SphincsG.SW.Proof.Common
-import SphincsG.SW.Proof.Reductions.ForsHt
+import SphincsG.SW.Statements.Reductions.ForsHt
 
 /-!
 # Faithfulness of B₃ (software-assisted): the FORS-HT game with `B₃` is the joint game's marginal

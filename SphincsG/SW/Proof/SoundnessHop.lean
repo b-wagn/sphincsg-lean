@@ -1,5 +1,5 @@
 import SphincsG.SW.Proof.Replay
-import SphincsG.SW.Proof.Reductions.Soundness
+import SphincsG.SW.Statements.Reductions.Soundness
 import SphincsG.HW.Proof.ITSR.Union.Kernel
 
 /-!

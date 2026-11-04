@@ -1,5 +1,5 @@
 import SphincsG.HW.Proof.QueryBounds.Basic
-import SphincsG.SW.Proof.Statement.Reductions
+import SphincsG.SW.Statements.Reductions
 
 /-!
 # Software-assisted query-counting toolkit

@@ -75,8 +75,8 @@ All under `SphincsG/SW/`. `(I)` = interface, written by the lead (shapes everyth
 
 ```
 Scheme/Argument.lean        (I, done) + Sanity: `recompute`, `pureLang`, soundAdvantage_recompute = 0, complete_recompute
-Proof/Statement/Reductions.lean   (I, DONE: B₁) the hybrid scheme's oracle-seeded variant; B₁,B₂,B₃,S as programs; HW template: HW/Statements/Reductions.lean + HW/Proof/Reductions/Itsr.lean
-Proof/Statement/Security.lean     (I, DONE) SecurityStatementSW as a Prop + the five-summand bound + reductions' query bounds; template: HW/Statements/Security.lean
+Statements/Reductions.lean   (I, DONE: B₁) the hybrid scheme's oracle-seeded variant; B₁,B₂,B₃,S as programs; HW template: HW/Statements/Reductions.lean + HW/Statements/Reductions/Itsr.lean
+Statements/Security.lean     (I, DONE) SecurityStatementSW as a Prop + the five-summand bound + reductions' query bounds; template: HW/Statements/Security.lean
 Proof/Games.lean            (I, DONE) joint game J (hybrid scheme, seed from table, record at Sig₁, triple (forge,itsr,forsHt)); template: HW/Proof/Games.lean
 Proof/Common.lean           (I)  small shared lemmas; template: HW/Proof/Common.lean
 Proof/SoundnessHop.lean     (I/P, S done in Reductions/Soundness.lean) real ≤ hybrid + Adv^sound; the dead-grind identical-until-bad; NEW, no direct template (uses HW/Proof/ITSR/Union/Kernel.lean until-bad lemmas + dead-query lemmas)
@@ -141,22 +141,22 @@ All reductions are built from the **hybrid** scheme `schemeHyb core arg := { SW.
 
 Wave 0 interfaces — ALL BUILDING GREEN:
 * `Scheme/Argument.lean` + Sanity (`recompute`) — done.
-* `Proof/Statement/Reductions.lean` — B₁ `prfReductionSW` (+ `schemeHyb`, `schemeOracleSeedSW`,
+* `Statements/Reductions.lean` — B₁ `prfReductionSW` (+ `schemeHyb`, `schemeOracleSeedSW`,
   `hwSpecSW`, `embedHwSW`, `prfWorldGameSW`).
 * `Proof/Games.lean` — `JStateSW`, `jSeedSW`/`jSeedWSW`/`seedUpdSW` (+ 5 invariance simp lemmas),
   `jImplWithSW`, `jImplSW`/`jImplWSW`, `withBootSW`, `winBitsSW`, `jointExperimentSW`/`…WSW`.
   Records at the **second** move; `Sig₀` only samples seed + sets pending; miss keeps pending.
-* `Proof/Reductions/Itsr.lean` — B₂ `itsrsReductionSW` (+ `itsrsTranslate`). `Sig₁` calls
+* `Statements/Reductions/Itsr.lean` — B₂ `itsrsReductionSW` (+ `itsrsTranslate`). `Sig₁` calls
   `Finish` directly after the `arg.verify` gate; on a miss `Finish` closes the game's session while
   B₂ keeps the session pending (as the hybrid), so a retry gets `⊥` from `Finish` with no hash
   query while the hybrid re-grinds the cached seed to the same miss. This is handled by the
   dead-marker joint game (`Faithful/DeadGame.lean`, `Faithful/Dead.lean`). Dead `Opt` in `Sig₀`.
-* `Proof/Reductions/ForsHt.lean` — B₃ `forsHtReductionSW` (+ `fhsTranslate`), reusing HW
+* `Statements/Reductions/ForsHt.lean` — B₃ `forsHtReductionSW` (+ `fhsTranslate`), reusing HW
   `fhBoot`/`fhSeed`/`fhPrepare`; uses `withBootSW` for the initial boot.
-* `Proof/Reductions/Soundness.lean` — S `soundnessAdvSW` (+ `sndImpl`): instrumented REAL second
+* `Statements/Reductions/Soundness.lean` — S `soundnessAdvSW` (+ `sndImpl`): instrumented REAL second
   move with a dead `grindLang` setting the first-break flag; needs `[Nonempty Pf]`; real-pk
   fallback. This is the `arg` in `NIArg.SoundnessAdversary` for `grindLang`.
-* `Proof/Statement/Security.lean` — `QueryBudgetSW` (6 fields), `WithinBudgetSW`,
+* `Statements/Security.lean` — `QueryBudgetSW` (6 fields), `WithinBudgetSW`,
   `SecurityStatementSW` (five-summand bound with `ITSRGRCS.advantage` kept as the assumption +
   the four reductions' query bounds).
 
@@ -262,7 +262,7 @@ average) plus the new ghost's own term, paid by the hit attempt's unused `F`-uni
 non-ghost candidate of `sAll` (hardware `one_le_Φ_of_wins`) or a ghost (its own term is `1`).
 Initial potential = `Φ_init` of the hardware proof with the new reserve = `itsrgrcsBound`.
 
-### 7.3 Files (all under `SW/Proof/ItsrRom/`; `(I)` lead, `(P)` delegated against the HW template)
+### 7.3 Files (all under `SW/Proof/ITSR/Rom/`; `(I)` lead, `(P)` delegated against the HW template)
 
 ```
 Eager.lean      (I) eager game `eagerExperiment`; `evalDist (ITSRGRCS.experiment adv) = evalDist (eagerExperiment adv)`
@@ -284,7 +284,7 @@ Bound.lean      (I) `Ψ_init_expect ≤ itsrgrcsBound`, budgets (`Finish` costs 
 ## 7.4 Progress (2026-11-04) — hop 5 DONE: `itsrgrcs_rom_bound : ItsrgrcsRomBound core`
 
 Built and green (full `lake build`, no `sorry`, axioms `propext`/`Classical.choice`/`Quot.sound`,
-warning-free), all under `SW/Proof/ItsrRom/`; `Main.lean`'s `forgeAdvantage_le_rom` no longer
+warning-free), all under `SW/Proof/ITSR/Rom/`; `Main.lean`'s `forgeAdvantage_le_rom` no longer
 takes the hypothesis.
 
 * **`Eager.lean`** — the eager game. `eagerExperiment` grinds (hash-only `SW.grind`) at `Start`
@@ -329,3 +329,16 @@ Design notes that mattered: ghost own terms must be summed over the *set* of gho
 landing on a ghost/real pair would add an unpaid term); the `Good` invariant with `⊤` avoids a
 custom potential engine; `mk` is an `abbrev` so HW lemmas about `{s with …}` states rewrite at
 derived states.
+
+## 8. Layout change (2026-11-04)
+
+The SW tree now mirrors `HW/`: `Model/`, `Scheme/`, `Statements/` (assumptions = the argument
+system's soundness/completeness games `Assumptions/ArgSoundness.lean` and the ITSR-GRCS game,
+reductions, `RomTerm`, `Security`; nothing in `Statements/` imports `Proof/`), `Proof/`
+(the hops, `Faithful/`, `QueryBounds/`, `Decomposition`, `Main`, and `ITSR/Rom/` +
+`ITSR/RomBound.lean` for hop 5). Old paths in the sections above: `ITSR/` → `Statements/Assumptions/`,
+`Proof/Statement/` → `Statements/`, `Proof/Reductions/` → `Statements/Reductions/`,
+`Proof/ItsrRom/` → `Proof/ITSR/Rom/` (`Bound.lean` → `Proof/ITSR/RomBound.lean`). Namespaces:
+`Statements/` files live in `SphincsG.SW` (the ITSR-GRCS game in `SphincsG.ITSRGRCS`, its
+instantiation in `SphincsG.SW.ITSR` to avoid clashing with the HW `HmsgQueryBound`), `Proof/` in
+`SphincsG.SW.Proof`, hop 5 in `SphincsG.SW.Proof.ITSR`.

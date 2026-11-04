@@ -1,5 +1,5 @@
 import SphincsG.SW.Proof.Common
-import SphincsG.SW.Proof.Reductions.Itsr
+import SphincsG.SW.Statements.Reductions.Itsr
 import SphincsG.SW.Proof.Faithful.DeadGame
 
 /-!

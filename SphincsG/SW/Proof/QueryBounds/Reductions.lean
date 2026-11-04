@@ -1,6 +1,6 @@
 import SphincsG.HW.Proof.QueryBounds.Reductions
 import SphincsG.SW.Proof.QueryBounds.Basic
-import SphincsG.SW.Proof.Statement.Security
+import SphincsG.SW.Statements.Security
 
 /-!
 # Query budgets of the software-assisted reductions
