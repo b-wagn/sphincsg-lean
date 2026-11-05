@@ -62,11 +62,13 @@ def prfWorldGameSW (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp c
   WSSHS.forgeExperiment (scheme := schemeOracleSeedSW core arg)
     ⟨fun pk bm hst => embedHwSW core (prfSpec core) (adv.main pk bm hst)⟩
 
-/-- **Reduction B₁**: the PRF distinguisher. -/
+/-- **Reduction B₁**: the PRF distinguisher. It simulates the scheme's hash oracles lazily from
+the initial cache `c` (the empty cache in the random-oracle model, the total cache of the hash
+functions in the fixed-function model, see `Scheme/Runtime.lean`). -/
 def prfReductionSW (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
     PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=
-  (simulateQ (prfSimImpl core) (prfWorldGameSW core arg adv)).run' ∅
+  (simulateQ (prfSimImpl core) (prfWorldGameSW core arg adv)).run' c
 
 /-- The adversary preceded by the initial `Boot` of the forgery game, issued through the hardware
 oracle interface so that the boot state flows through the handler. -/

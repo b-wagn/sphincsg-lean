@@ -16,22 +16,29 @@ provides as oracles. A language is therefore a *program* `lang : X → m Bool` d
 membership by querying the oracles, and what it means depends on the runtime that answers the
 queries. Both properties are parametrized by a runtime:
 
-* under a runtime answering with fixed functions they are ordinary soundness and completeness
-  for the concrete language of the manuscript;
-* under the lazy random-oracle runtime they are soundness and completeness for the language
-  defined by the random oracle. The decomposition theorem of the software-assisted scheme is
-  stated for an arbitrary runtime; only the final corollary that plugs in the random-oracle bound
-  on ITSR-GRCS relies on soundness under the random-oracle runtime. This keeps the two
-  idealizations in separate steps (decided 2026-10-29).
+* under the fixed-function runtime `fixedRuntime core f` (`Scheme/Runtime.lean`) they are
+  ordinary standard-model soundness and completeness for the *concrete* language of the
+  manuscript instantiated with `f`. This is the only reading the security statement uses
+  (`Statements/Security.lean`): the decomposition theorem is stated for every fixed `f`;
+* under the lazy random-oracle runtime they would be soundness and completeness for a language
+  that changes with the random oracle. For any argument with a pure verifier, succinct or not,
+  soundness is unsatisfiable together with completeness (an adversary runs the honest prover
+  under its own oracle; the verifier accepts while the statement is false under the real oracle
+  with probability close to one), and giving the verifier oracle access does not help a
+  *succinct* argument (Chen–Chiesa–Spooner, EUROCRYPT 2022). So the random-oracle bound on
+  ITSR-GRCS is a separate theorem, and the two are composed only heuristically
+  (`Proof/Main.lean`, decided 2026-10-29 and 2026-11-05).
 
 ## Prover and verifier
 
 The verifier is a *pure* function: a succinct verifier whose internal hash is a fixed function
-separate from the scheme's hashes. This is what makes hash-query counting in the security proof
-trivial and the soundness game a plain predicate on the adversary's output (see
-`Statements/Assumptions/ArgSoundness.lean`). The honest prover
-has to evaluate the scheme's hashes to build its proof, so it runs in the monad; it is never run
-in the security game, where the software is the adversary.
+(in a deployment, domain-separated from the scheme's hashes, since the random-oracle heuristic
+is applied to those). The hardware checks the hit itself with two hash queries
+(`hwSign₁`), so the verifier never needs the scheme's oracles. This is what makes hash-query
+counting in the security proof trivial and the soundness game a plain predicate on the
+adversary's output (see `Statements/Assumptions/ArgSoundness.lean`). The honest prover has to
+evaluate the scheme's hashes to build its proof, so it runs in the monad; it is never run in the
+security game, where the software is the adversary.
 -/
 
 open OracleComp OracleSpec ENNReal

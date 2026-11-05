@@ -521,22 +521,22 @@ open MeasureTheory in
 /-- **B₂ is faithful.** The ITSR-GRCS advantage of `B₂` is the probability of the ITSR win bit
 of the dead-marker joint game. -/
 theorem itsrs_advantage_eq (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    ITSRGRCS.advantage (runtime core) (itsrsReductionSW core arg adv) =
-      (runtime core).evalDist (jointExperimentDSW core arg adv) {b | b.2.1 = true} := by
-  unfold ITSRGRCS.advantage runtime
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (cini : (hashSpec core).QueryCache) :
+    ITSRGRCS.advantage (romRuntime core cini) (itsrsReductionSW core arg adv) =
+      (romRuntime core cini).evalDist (jointExperimentDSW core arg adv) {b | b.2.1 = true} := by
+  unfold ITSRGRCS.advantage romRuntime
   rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
   have hset : ({b | b.2.1 = true} : Set (Bool × Bool × Bool)) =
       (fun b : Bool × Bool × Bool => b.2.1) ⁻¹' {true} := rfl
   have hmap := evalDist_map_apply_of_discrete (m := ProbComp)
-    ((simulateQ (hashSpec core).romImpl (jointExperimentDSW core arg adv)).run' ∅)
+    ((simulateQ (hashSpec core).romImpl (jointExperimentDSW core arg adv)).run' cini)
     (fun b : Bool × Bool × Bool => b.2.1) (s := {true}) MeasurableSet.of_discrete
   rw [hset, ← hmap]
   congr 1
   rw [show (fun b : Bool × Bool × Bool => b.2.1) <$>
-      (simulateQ (hashSpec core).romImpl (jointExperimentDSW core arg adv)).run' ∅ =
+      (simulateQ (hashSpec core).romImpl (jointExperimentDSW core arg adv)).run' cini =
       (simulateQ (hashSpec core).romImpl
-        ((fun b : Bool × Bool × Bool => b.2.1) <$> jointExperimentDSW core arg adv)).run' ∅ by
+        ((fun b : Bool × Bool × Bool => b.2.1) <$> jointExperimentDSW core arg adv)).run' cini by
     simp [StateT.run'_eq, Functor.map_map]]
   rw [itsrs_experiment_eq, joint_itsrs_eq]
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind,

@@ -429,8 +429,8 @@ theorem winBits_forge_imp (pk : PublicKeyCore core) (s : JStateSW gp core)
 /-- **The forge bit implies the ITSR-GRCS bit or the FORS-HT bit** on the support of the joint
 game under the random-oracle handler. -/
 theorem forge_imp (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    ∀ b ∈ support ((simulateQ (Hrom core) (jointExperimentWSW core arg adv)).run' ∅),
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (cini : (hashSpec core).QueryCache) :
+    ∀ b ∈ support ((simulateQ (Hrom core) (jointExperimentWSW core arg adv)).run' cini),
       b.1 = true → b.2.1 = true ∨ b.2.2 = true := by
   intro b hb hforge
   unfold jointExperimentWSW jointExperimentWithSW at hb
@@ -463,15 +463,15 @@ theorem forge_imp (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp co
 open MeasureTheory in
 /-- **Union bound** (fresh-seed joint game, software-assisted). -/
 theorem jointForge_le (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    (runtime core).evalDist (jointExperimentWSW core arg adv) {b | b.1 = true} ≤
-      (runtime core).evalDist (jointExperimentWSW core arg adv) {b | b.2.1 = true} +
-      (runtime core).evalDist (jointExperimentWSW core arg adv) {b | b.2.2 = true} := by
-  unfold runtime
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (cini : (hashSpec core).QueryCache) :
+    (romRuntime core cini).evalDist (jointExperimentWSW core arg adv) {b | b.1 = true} ≤
+      (romRuntime core cini).evalDist (jointExperimentWSW core arg adv) {b | b.2.1 = true} +
+      (romRuntime core cini).evalDist (jointExperimentWSW core arg adv) {b | b.2.2 = true} := by
+  unfold romRuntime
   rw [ProbCompRuntime.rom_evalDist, evalDist_apply _ MeasurableSet.of_discrete,
     evalDist_apply _ MeasurableSet.of_discrete, evalDist_apply _ MeasurableSet.of_discrete]
   refine (probEvent_mono ?_).trans (probEvent_or_le _ _ _)
   intro b hb h
-  exact forge_imp core arg adv b hb h
+  exact forge_imp core arg adv cini b hb h
 
 end SphincsG.SW.Proof

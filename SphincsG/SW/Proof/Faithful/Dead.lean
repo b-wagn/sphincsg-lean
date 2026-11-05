@@ -5,7 +5,8 @@ import SphincsG.SW.Proof.Replay
 # The dead-session marker is invisible
 
 `jointExperimentDSW` (fresh-seed joint game with the dead marker) and `jointExperimentWSW` have
-the same output distribution under the random-oracle runtime (`jointD_eq_jointW`).
+the same output distribution under the lazy random-oracle runtime from any initial cache
+(`jointD_eq_jointW`).
 
 The two handlers agree step by step after projecting the marker away, except on a second move
 of a dead session: the marked game answers `⊥` at once, the unmarked game grinds the pending
@@ -346,12 +347,13 @@ theorem dKD_preservesInv (arg : NIArg (OracleComp (romSpec core)) (GrindStatemen
 /-! ### The two joint games agree -/
 
 /-- **The dead marker is invisible**: the marked and the unmarked fresh-seed joint games have
-the same output distribution under the random-oracle runtime. -/
+the same output distribution under the lazy random-oracle runtime from any initial cache
+`cini`. -/
 theorem jointD_eq_jointW (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    (runtime core).evalDist (jointExperimentDSW core arg adv) =
-      (runtime core).evalDist (jointExperimentWSW core arg adv) := by
-  unfold runtime
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (cini : (hashSpec core).QueryCache) :
+    (romRuntime core cini).evalDist (jointExperimentDSW core arg adv) =
+      (romRuntime core cini).evalDist (jointExperimentWSW core arg adv) := by
+  unfold romRuntime
   rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
   unfold jointExperimentDSW jointExperimentWSW jointExperimentWithSW
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]

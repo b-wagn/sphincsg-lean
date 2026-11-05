@@ -125,9 +125,9 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes
 /-- **R1.** B₁'s real world is the collapsed game under the ROM handler. -/
 theorem prfReal_eq_collapseSW (k : core.SkPrf)
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    simulateQ ((prfMsg core).prfRealQueryImpl k) (prfReductionSW core arg adv) =
-      (simulateQ (Hrom core) (simulateQ (collapse core k) (prfWorldGameSW core arg adv))).run' ∅ := by
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
+    simulateQ ((prfMsg core).prfRealQueryImpl k) (prfReductionSW core arg adv c) =
+      (simulateQ (Hrom core) (simulateQ (collapse core k) (prfWorldGameSW core arg adv))).run' c := by
   unfold prfReductionSW
   rw [StateT.run'_eq, simulateQ_map, simulateQ_run_simulateQ, composeStateT_prfSim_real,
     ← QueryImpl.simulateQ_compose, StateT.run'_eq]
@@ -244,12 +244,12 @@ open MeasureTheory in
 of the hybrid scheme (which samples its PRF key inside key generation). -/
 theorem evalDist_keyed_eq_forgeSW
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
     𝒟[($ᵗ core.SkPrf : ProbComp core.SkPrf) >>= fun k =>
         (simulateQ (Hrom core) (WSSHS.forgeExperiment (scheme := schemeWithKeySW core arg k)
-          ⟨adv.main⟩)).run' ∅] =
+          ⟨adv.main⟩)).run' c] =
       𝒟[(simulateQ (Hrom core) (WSSHS.forgeExperiment (scheme := schemeHyb core arg)
-        ⟨adv.main⟩)).run' ∅] := by
+        ⟨adv.main⟩)).run' c] := by
   unfold WSSHS.forgeExperiment
   simp only [schemeWithKeySW_keygen, schemeWithKeySW_hwBoot, schemeWithKeySW_verify,
     schemeHyb_keygenSW, schemeHyb_hwBootSW, schemeHyb_verifySW, keygenWithKey, keygen,
@@ -264,13 +264,13 @@ open MeasureTheory in
 scheme. -/
 theorem prfReal_eq_forgeAdvantageHyb
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    𝒟[(prfMsg core).prfRealExperiment (prfReductionSW core arg adv)] {true} =
-      WSSHS.forgeAdvantage (runtime core) (scheme := schemeHyb core arg) ⟨adv.main⟩ := by
-  unfold PRFScheme.prfRealExperiment WSSHS.forgeAdvantage runtime
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
+    𝒟[(prfMsg core).prfRealExperiment (prfReductionSW core arg adv c)] {true} =
+      WSSHS.forgeAdvantage (romRuntime core c) (scheme := schemeHyb core arg) ⟨adv.main⟩ := by
+  unfold PRFScheme.prfRealExperiment WSSHS.forgeAdvantage romRuntime
   rw [ProbCompRuntime.rom_evalDist]
   simp only [prfReal_eq_collapseSW, collapse_prfWorldGameSW]
-  have h := evalDist_keyed_eq_forgeSW core arg adv
+  have h := evalDist_keyed_eq_forgeSW core arg adv c
   simp only [prfMsg]
   rw [h]
 

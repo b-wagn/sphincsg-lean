@@ -80,8 +80,20 @@ def sndImpl (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf
               modify fun s => (hst', s.2)
               return some (p₃, hst')
 
+/-- `H_msg` queries of a program over the ambient oracles alone (the world of the soundness
+adversary, which has no hardware oracles). -/
+abbrev IsHmsgQuery₀ : (romSpec core).Domain → Prop := fun t => IsHmsgQuery core (κ := Empty) (.inl t)
+
+/-- `H^grind` queries of a program over the ambient oracles alone. -/
+abbrev IsGrindQuery₀ : (romSpec core).Domain → Prop :=
+  fun t => IsGrindQuery core (κ := Empty) (.inl t)
+
 /-- **The soundness adversary S**: run the real forgery game under the instrumented second move
-and output the first recorded soundness break (a real-public-key fallback otherwise). -/
+and output the first recorded soundness break (a real-public-key fallback otherwise). Its hash
+queries are the adversary's, the simulated hardware's, and the dead grind's: at most
+`q_H + q_F (L + 1)` queries to `H_msg` and `q_G + q_F (L + 1)` to `H^grind`
+(`Proof/QueryBounds/Reductions.lean`, `soundnessAdvSW_hmsgQueryBound`,
+`soundnessAdvSW_grindQueryBound`). -/
 noncomputable def soundnessAdvSW [Nonempty Pf]
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (scheme core arg)) : arg.SoundnessAdversary where

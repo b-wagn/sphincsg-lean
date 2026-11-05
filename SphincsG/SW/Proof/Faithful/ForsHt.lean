@@ -192,16 +192,18 @@ theorem fh_experiment_eq (arg : NIArg (OracleComp (romSpec core)) (GrindStatemen
   simp [projF, winBitsSW]
 
 open MeasureTheory in
+omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
 /-- **B₃ is faithful.** -/
 theorem fh_advantage_eq (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    ForsHt.advantage core (runtime core) (forsHtReductionSW core arg adv) =
-      (runtime core).evalDist (jointExperimentWSW core arg adv) {b | b.2.2 = true} := by
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg))
+    (rt : ProbCompRuntime (OracleComp (romSpec core))) :
+    ForsHt.advantage core rt (forsHtReductionSW core arg adv) =
+      rt.evalDist (jointExperimentWSW core arg adv) {b | b.2.2 = true} := by
   unfold ForsHt.advantage
   rw [fh_experiment_eq]
   have hset : ({b | b.2.2 = true} : Set (Bool × Bool × Bool)) =
       (fun b : Bool × Bool × Bool => b.2.2) ⁻¹' {true} := rfl
-  rw [hset, (runtime core).evalDist_map _ Measurable.of_discrete, Measure.map_apply
+  rw [hset, rt.evalDist_map _ Measurable.of_discrete, Measure.map_apply
     Measurable.of_discrete MeasurableSet.of_discrete]
 
 end SphincsG.SW.Proof

@@ -16,8 +16,8 @@ The potential of the eager ITSR-GRCS game (`PLAN.md`, §7.2). Its pieces are the
   pairs of the ghost list that are not pairs of a real target: each counts once, and a pair
   recorded for real cannot win any more;
 * the seed reserve `res`: `bS (seeds + bG)/|𝒲| + C(bS, 2)/|𝒲|` with `bS` the remaining `Start`
-  budget (the hardware `Budget.target` component), which is the conjecture's seed term at the
-  initial state.
+  budget (the hardware `Budget.target` component), which is the seed term of `itsrgrcsBound` at
+  the initial state.
 
 `pot₀` is the potential of a state with no pending hit; on a state whose open session has a
 stored hit `(i, (R, M, y))` the potential `pot₁` is the *average over the replacement instance

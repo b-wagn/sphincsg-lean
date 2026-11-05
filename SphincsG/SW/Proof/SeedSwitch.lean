@@ -403,20 +403,20 @@ open MeasureTheory in
 /-- **The seed switch.** The forge bit of the table world is at most that of the fresh-seed world
 plus the probability of an `Opt` collision among the first moves, `C(q_S, 2) / |𝒪|`. -/
 theorem seedSwitch (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (q : QueryBudgetSW)
-    (hq : adv.WithinBudgetSW arg q) :
-    (runtime core).evalDist (jointExperimentSW core arg adv) {b | b.1 = true} ≤
-      (runtime core).evalDist (jointExperimentWSW core arg adv) {b | b.1 = true} +
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c₀ : (hashSpec core).QueryCache)
+    (q : QueryBudgetSW) (hq : adv.WithinBudgetSW arg q) :
+    (romRuntime core c₀).evalDist (jointExperimentSW core arg adv) {b | b.1 = true} ≤
+      (romRuntime core c₀).evalDist (jointExperimentWSW core arg adv) {b | b.1 = true} +
         (q.sig0.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) := by
-  unfold runtime
+  unfold romRuntime
   rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
   have hset : ({b | b.1 = true} : Set (Bool × Bool × Bool)) =
       (fun b : Bool × Bool × Bool => b.1) ⁻¹' {true} := rfl
   have hmap₁ := evalDist_map_apply_of_discrete (m := ProbComp)
-    ((simulateQ (hashSpec core).romImpl (jointExperimentSW core arg adv)).run' ∅)
+    ((simulateQ (hashSpec core).romImpl (jointExperimentSW core arg adv)).run' c₀)
     (fun b : Bool × Bool × Bool => b.1) (s := {true}) MeasurableSet.of_discrete
   have hmap₂ := evalDist_map_apply_of_discrete (m := ProbComp)
-    ((simulateQ (hashSpec core).romImpl (jointExperimentWSW core arg adv)).run' ∅)
+    ((simulateQ (hashSpec core).romImpl (jointExperimentWSW core arg adv)).run' c₀)
     (fun b : Bool × Bool × Bool => b.1) (s := {true}) MeasurableSet.of_discrete
   rw [hset, ← hmap₁, ← hmap₂, evalDist_apply_singleton, evalDist_apply_singleton, div_eq_mul_inv]
   refine (probOutput_true_le_add_ofReal_tvDist _ _).trans (add_le_add le_rfl ?_)

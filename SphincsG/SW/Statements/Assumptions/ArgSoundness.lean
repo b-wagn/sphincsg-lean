@@ -11,14 +11,20 @@ answers the queries, see the scheme file):
 * **soundness** (`soundExperiment`, `soundAdvantage`): a soundness adversary outputs a statement
   and a proof and wins if the verifier accepts while the language rejects. This is the
   assumption `Adv^sound(S(A))` of the decomposition theorem (`Statements/Security.lean`), with
-  the reduction `S` of `Statements/Reductions/Soundness.lean`;
+  the reduction `S` of `Statements/Reductions/Soundness.lean`. The statement reads it under the
+  fixed-function runtime `fixedRuntime core f` (`Scheme/Runtime.lean`), i.e. as standard-model
+  soundness for the concrete language of first hits under `f`, a named-reduction assumption
+  (`Proof/Main.lean`); under the random-oracle runtime the notion is unsatisfiable together
+  with completeness for every argument with a pure verifier (see `Scheme/Argument.lean`);
 * **completeness** (`completenessFailure`, `Complete`): the honest proof of a statement in the
   language is accepted with probability one. It is what the honest software relies on; the
   security statement does not use it.
 
 The sanity section shows the notions are satisfiable: for a language decided by a pure
 predicate, the non-succinct argument whose verifier recomputes the predicate is perfectly sound
-and complete.
+and complete under the canonical runtime. `Proof/FixedSanity.lean` does the same for the actual
+language `grindLang` under `fixedRuntime core f`, where it is a pure predicate of `f`
+(`recomputeGrind`); it is not the situation under a random oracle.
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -66,7 +72,8 @@ end NIArg
 
 The soundness/completeness notion above is not vacuously unsatisfiable. For a language decided by a
 *pure* predicate `p`, the argument whose verifier simply recomputes `p` (and whose proofs carry no
-information) is perfectly sound and complete under every runtime. This is the standard-model "the
+information) is perfectly sound and complete under the canonical runtime
+`ProbCompRuntime.probComp`. This is the standard-model "the
 hardware grinds the statement itself" instance; a *succinct* argument is exactly what spares the
 verifier from re-running the grind, which is the point of using one in the scheme. The example also
 pins down that the verifier being pure is no obstacle to satisfiability. -/

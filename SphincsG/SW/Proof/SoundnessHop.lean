@@ -288,10 +288,10 @@ noncomputable def instrForge (locate : Locator gp core)
 advantage of `schemeWith locate` as its success probability. -/
 theorem instrForge_eq (locate : Locator gp core)
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    𝒟[(simulateQ (Hrom core) (instrForge core locate arg adv)).run' ∅] =
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
+    𝒟[(simulateQ (Hrom core) (instrForge core locate arg adv)).run' c] =
       𝒟[(simulateQ (Hrom core) (WSSHS.forgeExperiment (scheme := schemeWith core arg locate)
-        ⟨adv.main⟩)).run' ∅] := by
+        ⟨adv.main⟩)).run' c] := by
   unfold instrForge WSSHS.forgeExperiment WSSHS.runWithHwOracles
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
   refine evalDist_bind_congr _ _ _ fun pc => ?_
@@ -814,14 +814,14 @@ theorem probOutput_true_bind_le_add {γ : Type} (X : ProbComp γ) (f g h : γ �
 soundness advantage of `S` plus the forgery advantage against the hybrid scheme. -/
 theorem soundnessHop [Nonempty Pf]
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    WSSHS.forgeAdvantage (runtime core) adv ≤
-      arg.soundAdvantage (grindLang core) (runtime core) (soundnessAdvSW core arg adv) +
-      WSSHS.forgeAdvantage (runtime core) (scheme := schemeHyb core arg) ⟨adv.main⟩ := by
-  unfold WSSHS.forgeAdvantage NIArg.soundAdvantage runtime
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
+    WSSHS.forgeAdvantage (romRuntime core c) adv ≤
+      arg.soundAdvantage (grindLang core) (romRuntime core c) (soundnessAdvSW core arg adv) +
+      WSSHS.forgeAdvantage (romRuntime core c) (scheme := schemeHyb core arg) ⟨adv.main⟩ := by
+  unfold WSSHS.forgeAdvantage NIArg.soundAdvantage romRuntime
   simp only [ProbCompRuntime.rom_evalDist]
-  have hreal := instrForge_eq core (locateAt core) arg adv
-  have hhyb := instrForge_eq core (locateFirst core) arg adv
+  have hreal := instrForge_eq core (locateAt core) arg adv c
+  have hhyb := instrForge_eq core (locateFirst core) arg adv c
   rw [← scheme_eq_schemeWith] at hreal
   rw [← schemeHyb_eq_schemeWith] at hhyb
   rw [← hreal, ← hhyb, evalDist_apply_singleton, evalDist_apply_singleton,

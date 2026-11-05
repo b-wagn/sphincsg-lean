@@ -4,7 +4,7 @@ import SphincsG.SW.Statements.RomTerm
 /-!
 # The ITSR-GRCS bound in the random-oracle model
 
-`itsrgrcs_rom_bound` proves `ItsrgrcsRomBound core` (`SW/Statements/Security.lean`): every
+`itsrgrcs_rom_bound` proves `ItsrgrcsRomBound core` (`SW/Statements/RomTerm.lean`): every
 ITSR-GRCS adversary making at most `q₁` resets, `q₂` starts, `qH` queries to `H_msg` and `qG`
 queries to `H^grind` has advantage at most `itsrgrcsBound`, the first ITSR-GRC bound
 `F · LCov` with `F = qH + 1 + L q₂` candidates plus the seed terms
@@ -172,8 +172,8 @@ theorem extG_withinBudget (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params
 
 /-! ### The theorem -/
 
-/-- **ITSR-GRCS of `(H_msg, H^grind)` in the random-oracle model**: the conjectured bound
-`ItsrgrcsRomBound` holds. -/
+/-- **ITSR-GRCS of `(H_msg, H^grind)` in the random-oracle model**: the bound
+`ItsrgrcsRomBound` (the manuscript's conjecture) holds. -/
 theorem itsrgrcs_rom_bound : ItsrgrcsRomBound core := by
   intro adv q₁ q₂ q₃ qH qG hq hH hG
   let : Fintype core.Y := Fintype.ofFinite core.Y

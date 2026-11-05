@@ -19,7 +19,8 @@ variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [Grin
 
 /-! ### The random-oracle bound on ITSR-GRCS
 
-The random-oracle bound on ITSR-GRCS (manuscript, Conjecture on ITSR-GRCS) is the first ITSR-GRC
+The random-oracle bound on ITSR-GRCS (manuscript, Conjecture on ITSR-GRCS; proved here, see
+`Proof/ITSR/RomBound.lean`) is the first ITSR-GRC
 bound: `F · LCov` with `F = q_H + 1 + L q₂` candidates, plus the seed terms
 `C(q₂, 2)/|𝒲| + q₂ q_G/|𝒲|`. The hidden-key analysis of ITSR-GRC does not apply, since the seed
 `W` is handed to the adversary by `Start`; the bound is proved in `Proof/ITSR/Rom/`

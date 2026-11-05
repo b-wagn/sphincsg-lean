@@ -1,6 +1,7 @@
 import SphincsG.HW.Scheme.SphincsG
 import SphincsG.SW.Model.Syntax
 import SphincsG.SW.Scheme.Argument
+import SphincsG.SW.Scheme.Runtime
 
 /-!
 # The SPHINCS-G software-assisted scheme

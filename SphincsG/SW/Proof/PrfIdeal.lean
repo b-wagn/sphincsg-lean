@@ -36,9 +36,9 @@ noncomputable def midGameSW (arg : NIArg (OracleComp (romSpec core)) (GrindState
 
 /-- **I1.** B₁'s ideal world is the ROM run of `midGameSW`. -/
 theorem ideal_eq_midSW (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    PRFScheme.prfIdealExperiment (prfReductionSW core arg adv) =
-      (simulateQ (Hrom core) (midGameSW core arg adv)).run' ∅ := by
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
+    PRFScheme.prfIdealExperiment (prfReductionSW core arg adv c) =
+      (simulateQ (Hrom core) (midGameSW core arg adv)).run' c := by
   unfold PRFScheme.prfIdealExperiment prfReductionSW midGameSW
   simp only [StateT.run'_eq, simulateQ_map, StateT.run_map]
   rw [simulateQ_run_simulateQ, run_run_eq_map_flattenStateT, Hideal_run_eq]
@@ -296,15 +296,15 @@ open MeasureTheory in
 /-- **E2.** B₁'s ideal-world success probability is the forge marginal of the joint game. -/
 theorem prfIdeal_eq_jointForge
     (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) :
-    𝒟[PRFScheme.prfIdealExperiment (prfReductionSW core arg adv)] {true} =
-      (runtime core).evalDist (jointExperimentSW core arg adv) {b | b.1 = true} := by
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (c : (hashSpec core).QueryCache) :
+    𝒟[PRFScheme.prfIdealExperiment (prfReductionSW core arg adv c)] {true} =
+      (romRuntime core c).evalDist (jointExperimentSW core arg adv) {b | b.1 = true} := by
   rw [ideal_eq_midSW, mid_eq_jointSW]
-  unfold runtime
+  unfold romRuntime
   rw [← ProbCompRuntime.rom_evalDist]
   have hset : ({b | b.1 = true} : Set (Bool × Bool × Bool)) =
       (fun b : Bool × Bool × Bool => b.1) ⁻¹' {true} := rfl
-  rw [hset, (ProbCompRuntime.rom (hashSpec core)).evalDist_map _ Measurable.of_discrete,
+  rw [hset, (ProbCompRuntime.rom (hashSpec core) c).evalDist_map _ Measurable.of_discrete,
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete]
 
 end SphincsG.SW.Proof

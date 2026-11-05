@@ -221,8 +221,8 @@ theorem prfWorldGame_fnBoundSW (arg : NIArg (OracleComp (romSpec core)) (GrindSt
 /-- **B₁ makes at most `q_S` function queries** (one per first move). -/
 theorem prfReductionSW_queryBound (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (scheme core arg))
-    (q : QueryBudgetSW) (hq : adv.WithinBudgetSW arg q) :
-    (prfReductionSW core arg adv).IsQueryBoundP (IsPrfFnQuerySW core) q.sig0 := by
+    (c : (hashSpec core).QueryCache) (q : QueryBudgetSW) (hq : adv.WithinBudgetSW arg q) :
+    (prfReductionSW core arg adv c).IsQueryBoundP (IsPrfFnQuerySW core) q.sig0 := by
   unfold prfReductionSW
   rw [StateT.run'_eq, isQueryBoundP_map_iff]
   have hstep : ∀ t s, IsQueryBoundP ((prfSimImpl core t).run s) (IsPrfFnQuerySW core)
@@ -243,7 +243,7 @@ theorem prfReductionSW_queryBound (arg : NIArg (OracleComp (romSpec core)) (Grin
         (by rw [isQueryBoundP_query_iff]; exact fun _ => one_pos) fun _ =>
           isQueryBoundP_pure _ _ _
   simpa using isQueryBoundP_simulateQ_run_of_step_mul (k := 1)
-    (prfWorldGame_fnBoundSW core arg adv q hq) hstep ∅
+    (prfWorldGame_fnBoundSW core arg adv q hq) hstep c
 
 /-! ### B₂ -/
 
@@ -627,5 +627,197 @@ theorem forsHtReductionSW_thashQueryBound (arg : NIArg (OracleComp (romSpec core
       (hmsg_isQueryBoundP core (fun u => IsThashQuery core (κ := (ForsHt.oracleSpec core).Domain)
         (.inl u)) σ.randomness pk.pkSeed pk.pkRoot msg)
     rwa [if_neg (not_isThashQuery_hmsg core _ _ _ _)] at this
+
+/-! ### S
+
+The soundness adversary `S` has no game oracles: it runs the adversary, simulates the real
+hardware itself and, at every accepted second move, performs the dead grind. Its `H_msg` and
+`H^grind` queries are therefore the adversary's plus at most `L + 1` per second move (the dead
+grind, `L` attempts, plus the real second move's one `grindStep`). `T_ℓ` queries are not tracked:
+they are those of the honest hardware (key generation, boot, FORS and hypertree signing). -/
+
+section soundness
+
+variable (P : (romSpec core).Domain → Prop) [DecidablePred P]
+  (hU : ∀ n, ¬ P (.inl n)) (hT : ∀ pk k ys, ¬ P (.inr (.inl (.thash pk k ys))))
+  (kG kH : ℕ) (hG' : ∀ d, (if P (.inr (.inr d)) then 1 else 0) ≤ kG)
+  (hH' : ∀ R s t msg, (if P (.inr (.inl (.hmsg R s t msg))) then 1 else 0) ≤ kH)
+
+include hU hT in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
+/-- `HWBoot` makes no `P`-queries (for `P` false on uniform sampling and `T_ℓ`). -/
+theorem hwBoot_zero (sk : SecretKeyCore core) :
+    IsQueryBoundP (hwBoot core sk : OracleComp (romSpec core) _) P 0 :=
+  isQueryBoundP_bind_zero (boot_zero core P hT hU sk) fun _ => isQueryBoundP_pure _ _ _
+
+include hU in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+/-- `HWSign₀` makes no `P`-queries: the seed is a PRF of a uniform nonce. -/
+theorem hwSign₀_zero (sk : SecretKeyCore core) (hst : HwStateSW gp core) (msg : List Byte) :
+    IsQueryBoundP (hwSign₀ core sk hst msg : OracleComp (romSpec core) _) P 0 := by
+  unfold hwSign₀ hwSign₀With seedPrf
+  rcases hst with ⟨prep, pend⟩
+  rcases pend with _ | ⟨m, W⟩
+  · dsimp only
+    simp only [bind_assoc, pure_bind]
+    exact isQueryBoundP_bind_zero (isQueryBoundP_liftM_probComp P hU _) fun _ =>
+      isQueryBoundP_pure _ _ _
+  · exact isQueryBoundP_pure _ _ _
+
+include hU hT hG' hH' in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] [SampleableType core.Y] in
+/-- The real second move costs at most `kG + kH`: one `grindStep` at the submitted counter, the
+rest is uniform sampling and `T_ℓ`. -/
+theorem hwSign₁_bound (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
+    (sk : SecretKeyCore core) (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
+    IsQueryBoundP (hwSign₁ core arg sk hst p₂ : OracleComp (romSpec core) _) P (kG + kH) := by
+  unfold hwSign₁ hwSign₁With
+  rcases hst with ⟨prep, pend⟩
+  rcases pend with _ | ⟨msg, W⟩
+  · exact isQueryBoundP_pure _ _ _
+  · rcases p₂ with ⟨ctr, π⟩
+    dsimp only
+    split_ifs with hL hV
+    · simp only [locateAt, grindStep, bind_assoc, pure_bind]
+      refine isQueryBoundP_bind (n := kG) (m := kH) ?_ fun R _ =>
+        isQueryBoundP_bind_zero_right ?_ fun d => ?_
+      · rw [hgrind_eq]
+        exact (isQueryBoundP_liftM_query_ite _).mono (hG' _)
+      · rw [hmsg_eq']
+        exact (isQueryBoundP_liftM_query_ite _).mono (hH' _ _ _ _)
+      · split
+        · exact isQueryBoundP_pure _ _ _
+        · refine isQueryBoundP_bind_zero (isQueryBoundP_liftM_probComp P hU _) fun I' => ?_
+          refine isQueryBoundP_bind_zero (forsSign_zero core P hT sk _ _) fun _ => ?_
+          exact isQueryBoundP_bind_zero (prepare_zero core P hT sk I') fun _ =>
+            isQueryBoundP_pure _ _ _
+    · exact isQueryBoundP_pure _ _ _
+    · exact isQueryBoundP_pure _ _ _
+
+include hU hT hG' hH' in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] in
+/-- **The step bound of S's handler**: an ambient query passes through (cost one iff the source
+predicate `p₁`, which agrees with `P` on ambient queries, holds), `Boot` and `Sig₀` make no
+`P`-queries, and `Sig₁` costs at most the dead grind plus the real second move,
+`(L + 1)(kG + kH)`. -/
+theorem snd_step (p₁ : (romSpec core + hwSpecSW (gp := gp) core (Pf := Pf)).Domain → Prop)
+    [DecidablePred p₁] (hp₁ : ∀ a, p₁ (.inl a) ↔ P a) (hp₁r : ∀ u, ¬ p₁ (.inr u))
+    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
+    (sk : SecretKeyCore core)
+    (t : (romSpec core + hwSpecSW (gp := gp) core (Pf := Pf)).Domain) (s : SndState gp core Pf) :
+    IsQueryBoundP ((((romSpec core).passthrough + sndImpl core arg sk) t).run s) P
+      ((if p₁ t then 1 else 0) +
+        (if IsSig1QSW core (Pf := Pf) t then (gp.params.L + 1) * (kG + kH) else 0)) := by
+  obtain ⟨hst, w⟩ := s
+  rcases t with a | ⟨⟩ | msg | ⟨ctr, π⟩
+  · rw [show (if p₁ (.inl a) then 1 else 0) +
+        (if IsSig1QSW core (Pf := Pf) (.inl a) then (gp.params.L + 1) * (kG + kH) else 0) =
+        if P a then 1 else 0 by simp [hp₁]]
+    simp only [QueryImpl.passthrough_add, QueryImpl.add_apply_inl]
+    exact lift_query_run_ite P a (hst, w)
+  · rw [show (if p₁ (.inr (.inl ())) then 1 else 0) +
+        (if IsSig1QSW core (Pf := Pf) (.inr (.inl ())) then (gp.params.L + 1) * (kG + kH) else 0) =
+        0 by simp [hp₁r]]
+    simp only [QueryImpl.passthrough_add, QueryImpl.add_apply_inr, sndImpl, StateT.run_bind,
+      StateT.run_lift, StateT.run_modify, bind_assoc, pure_bind]
+    exact isQueryBoundP_bind_zero (hwBoot_zero core P hU hT sk) fun r => by
+      rcases r with ⟨bm, hst'⟩; simp
+  · rw [show (if p₁ (.inr (.inr (.inl msg))) then 1 else 0) +
+        (if IsSig1QSW core (Pf := Pf) (.inr (.inr (.inl msg))) then (gp.params.L + 1) * (kG + kH)
+          else 0) = 0 by simp [hp₁r]]
+    simp only [QueryImpl.passthrough_add, QueryImpl.add_apply_inr, sndImpl, StateT.run_bind,
+      StateT.run_get, StateT.run_lift, bind_assoc, pure_bind]
+    exact isQueryBoundP_bind_zero (hwSign₀_zero core P hU sk hst msg) fun r => by
+      rcases r with _ | ⟨W, hst'⟩ <;> simp [StateT.run_modify]
+  · rw [show (if p₁ (.inr (.inr (.inr (ctr, π)))) then 1 else 0) +
+        (if IsSig1QSW core (Pf := Pf) (.inr (.inr (.inr (ctr, π)))) then
+          (gp.params.L + 1) * (kG + kH) else 0) = (gp.params.L + 1) * (kG + kH) by simp [hp₁r]]
+    simp only [QueryImpl.passthrough_add, QueryImpl.add_apply_inr, sndImpl, StateT.run_bind,
+      StateT.run_get, pure_bind]
+    rcases hp : hst.pending with _ | ⟨msg, W⟩
+    · dsimp only
+      simp
+    · by_cases hL : ctr < gp.params.L
+      · by_cases hV : arg.verify ⟨W, msg, SecretKeyCore.pk core sk, insts hst.prep, ctr⟩ π = true
+        · simp only [hL, hV, ite_true, StateT.run_bind, StateT.run_lift, bind_assoc, pure_bind]
+          refine (isQueryBoundP_bind (n := gp.params.L * (kG + kH)) (m := kG + kH)
+            (grindLang_bound_sw core P kG kH hG' hH' _) fun b _ => ?_).mono
+            (le_of_eq (by ring))
+          rcases b with _ | _ <;>
+            simp only [Bool.false_eq_true, ↓reduceIte, StateT.run_bind, StateT.run_lift,
+              StateT.run_modify, bind_assoc, pure_bind] <;>
+            exact isQueryBoundP_bind_zero_right (hwSign₁_bound core P hU hT kG kH hG' hH' arg sk _ _)
+              fun r => by rcases r with _ | ⟨p₃, pred, hst'⟩ <;> simp [StateT.run_modify]
+        · simp only [hL, hV, Bool.false_eq_true, ↓reduceIte, StateT.run_bind,
+            StateT.run_lift, bind_assoc, pure_bind]
+          refine (isQueryBoundP_bind_zero_right
+            (hwSign₁_bound core P hU hT kG kH hG' hH' arg sk _ _) fun r => by
+              rcases r with _ | ⟨p₃, pred, hst'⟩ <;> simp [StateT.run_modify]).mono
+            (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
+      · simp only [hL, ↓reduceIte, StateT.run_bind, StateT.run_lift, bind_assoc,
+          pure_bind]
+        refine (isQueryBoundP_bind_zero_right
+          (hwSign₁_bound core P hU hT kG kH hG' hH' arg sk _ _) fun r => by
+            rcases r with _ | ⟨p₃, pred, hst'⟩ <;> simp [StateT.run_modify]).mono
+          (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
+
+include hU hT hG' hH' in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
+/-- S's `P`-queries are the adversary's `p₁`-queries plus `(L + 1)(kG + kH)` per `Sig₁`. -/
+theorem soundnessAdvSW_main_bound [Nonempty Pf]
+    (p₁ : (romSpec core + hwSpecSW (gp := gp) core (Pf := Pf)).Domain → Prop)
+    [DecidablePred p₁] (hp₁ : ∀ a, p₁ (.inl a) ↔ P a) (hp₁r : ∀ u, ¬ p₁ (.inr u))
+    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) {n : ℕ}
+    (hadv : ∀ pk bm hst, IsQueryBoundP (adv.main pk bm hst) p₁ n)
+    (q : QueryBudgetSW) (hq : adv.WithinBudgetSW arg q) :
+    IsQueryBoundP (soundnessAdvSW core arg adv).main P
+      (n + q.sig1 * ((gp.params.L + 1) * (kG + kH))) := by
+  unfold soundnessAdvSW
+  dsimp only
+  refine isQueryBoundP_bind_zero_left (keygen_zero core P hT hU) fun pksk => ?_
+  rcases pksk with ⟨pk, sk⟩
+  dsimp only
+  refine isQueryBoundP_bind_zero_left (hwBoot_zero core P hU hT sk) fun r => ?_
+  rcases r with ⟨bm, hst₀⟩
+  dsimp only
+  refine isQueryBoundP_bind_zero_right ?_ fun r => ?_
+  · simpa using isQueryBoundP_simulateQ_run_of_step₂ (k₁ := 1) (hadv pk bm hst₀)
+      (adv_sig1_boundSW core arg adv q hq pk bm hst₀)
+      (snd_step core P hU hT kG kH hG' hH' p₁ hp₁ hp₁r arg sk) (hst₀, none)
+  · rcases r with ⟨_, _, w?⟩
+    exact isQueryBoundP_pure _ _ _
+
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
+/-- **S makes at most `q_H + q_F (L + 1)` queries to `H_msg`.** -/
+theorem soundnessAdvSW_hmsgQueryBound [Nonempty Pf]
+    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg))
+    (q : QueryBudgetSW) (hq : adv.WithinBudgetSW arg q) :
+    IsQueryBoundP (soundnessAdvSW core arg adv).main (IsHmsgQuery₀ core)
+      (q.hmsg + q.sig1 * (gp.params.L + 1)) := by
+  have h := soundnessAdvSW_main_bound core (IsHmsgQuery₀ core) (fun n => not_isHmsgQuery_unif core n)
+    (fun pk k ys => not_isHmsgQuery_thash core pk k ys) 0 1
+    (fun d => by simp [IsHmsgQuery]) (fun R s t msg => by split_ifs <;> omega)
+    (IsHmsgQuery core) (fun a => isHmsgQuery_inl_iff core a) (fun u => not_isHmsgQuery_inr core u)
+    arg adv (fun pk bm hst => (hq.2 pk bm hst).1) q hq
+  simpa using h
+
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
+/-- **S makes at most `q_G + q_F (L + 1)` queries to `H^grind`.** -/
+theorem soundnessAdvSW_grindQueryBound [Nonempty Pf]
+    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
+    (adv : WSSHS.UnforgeableAdversary (scheme core arg))
+    (q : QueryBudgetSW) (hq : adv.WithinBudgetSW arg q) :
+    IsQueryBoundP (soundnessAdvSW core arg adv).main (IsGrindQuery₀ core)
+      (q.grind + q.sig1 * (gp.params.L + 1)) := by
+  have h := soundnessAdvSW_main_bound core (IsGrindQuery₀ core)
+    (fun n => not_isGrindQuery_unif core n) (fun pk k ys => not_isGrindQuery_thash core pk k ys) 1 0
+    (fun d => by split_ifs <;> omega) (fun R s t msg => by simp [IsGrindQuery])
+    (IsGrindQuery core) (fun a => isGrindQuery_inl_iff core a)
+    (fun u => not_isGrindQuery_inr core u) arg adv (fun pk bm hst => (hq.2 pk bm hst).2.1) q hq
+  simpa using h
+
+end soundness
 
 end SphincsG.SW.Proof
