@@ -39,3 +39,19 @@ def GrindQueryBound
 end bounds
 
 end SphincsG.SW.ITSR
+
+namespace SphincsG.SW
+
+open SphincsG SphincsG.Proof.ITSR
+
+variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
+
+/-- The game oracles of the instantiated ITSR-GRCS game (`Reset`, `Start`, `Finish`). -/
+abbrev itsrsOracleSpec :=
+  ITSRGRCS.oracleSpec core.W core.Y (HmsgInput core) (Bytes gp.params.toParams.m)
+    (ForsInstance gp.params.toParams) gp.params.B
+
+/-- The world of the ITSR-GRCS adversary: the scheme's oracles plus `Reset`, `Start`, `Finish`. -/
+abbrev itsrsWorldSpec := romSpec core + itsrsOracleSpec core
+
+end SphincsG.SW

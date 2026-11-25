@@ -1,5 +1,6 @@
 import SphincsG.HW.Scheme.SphincsG
-import SphincsG.SW.Model.Syntax
+import SphincsG.HW.Statements.Reductions
+import SphincsG.SW.Model.Unforgeability
 import SphincsG.SW.Scheme.Argument
 import SphincsG.SW.Scheme.Runtime
 
@@ -8,8 +9,16 @@ import SphincsG.SW.Scheme.Runtime
 
 The software-assisted construction of the manuscript (Section "Solution with Software-Assisted
 Grinding") as a `WSSHS`. It reuses the hardware-only building blocks of
-`SphincsG.Scheme.SphincsG` (`Prepared`, `HwState`, `boot`, `prepare`, `hgrind`, `seedPrf`,
+`SphincsG.HW.Scheme.SphincsG` (`Prepared`, `HwState`, `boot`, `prepare`, `hgrind`, `seedPrf`,
 `verify`) without modifying them; the hardware-only scheme stays as it is.
+
+The scheme is parametrized by a non-interactive argument system `arg` for the language of first
+hits, whose prover and verifier have access to a random oracle `aSpec` of their own (`NIArg`,
+`Scheme/Argument.lean`). The scheme therefore lives in the oracle world `romSpec core + aSpec`:
+uniform sampling, the scheme's hash functions, and the argument's oracle (`Scheme/Runtime.lean`).
+Only the prover and the verifier query the argument's oracle; every other algorithm is an
+algorithm over the scheme's world, run unchanged in the larger world (`embed core aSpec`, which
+forwards every query).
 
 ## The protocol (decisions of 2026-10-29)
 
@@ -22,14 +31,15 @@ Grinding") as a `WSSHS`. It reuses the hardware-only building blocks of
 * **Software reply** (`swSign₀`). The software grinds with `W` over its copy of the prepared
   list, finds the first hitting counter `ctr`, and sends `ctr` together with a proof that `ctr`
   is the first hit (statement `GrindStatement`: seed, message, public key, prepared instances,
-  counter).
+  counter). The prover may query the argument's oracle.
 * **Second move** (`hwSign₁`). If no session is pending, the counter is not below `L`, or the
-  proof is rejected, the hardware returns `⊥` and the session stays pending. Otherwise it
-  recomputes `R := H^grind(W, ctr)` and the digest with two hash evaluations, looks up the
-  selected instance in its list (again `⊥` on a miss), signs the digest with FORS, reuses the
-  prepared hypertree signature, samples and prepares a replacement, and sends `R`, the FORS
-  signature, the hypertree signature of the consumed slot and the replacement entry. The pair it
-  predicts is `(m, (R, σ_F, σ_HT))`, and the session is closed.
+  verifier (which queries the argument's oracle and nothing else) rejects the proof, the hardware
+  returns `⊥` and the session stays pending. Otherwise (`hwFinish`) it recomputes
+  `R := H^grind(W, ctr)` and the digest with two hash evaluations, looks up the selected instance
+  in its list (again `⊥` on a miss), signs the digest with FORS, reuses the prepared hypertree
+  signature, samples and prepares a replacement, and sends `R`, the FORS signature, the
+  hypertree signature of the consumed slot and the replacement entry. The pair it predicts is
+  `(m, (R, σ_F, σ_HT))`, and the session is closed.
 * **Software completion** (`swSign₁`). The software assembles the signature from the third
   message and replaces the consumed slot in its copy by the replacement entry.
 * **Verify** is SLH-DSA verification, unchanged.
@@ -180,7 +190,6 @@ variable {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
   [HasQuery (publicHashSpec core) m] [HasQuery (grindSpec core) m]
   [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
   [SampleableType core.Y]
-  {Pf : Type}
 
 /-- `HWBoot(sk)`: boot as in the hardware-only scheme; the boot message is the prepared list. -/
 def hwBoot (sk : SecretKeyCore core) : m (HwState gp core × HwStateSW gp core) := do
@@ -206,16 +215,6 @@ def hwSign₀ (sk : SecretKeyCore core) (hst : HwStateSW gp core) (msg : List By
     m (Option (core.W × HwStateSW gp core)) :=
   hwSign₀With core (seedPrf core sk) sk hst msg
 
-/-- `SWSign₀(sst, m, W)`: grind, and send the first hitting counter with a proof. -/
-def swSign₀ (arg : NIArg m (GrindStatement gp core) Pf) (sst : SwState gp core)
-    (msg : List Byte) (W : core.W) : m (Option ((ℕ × Pf) × Session gp core)) := do
-  let hit ← grind core sst.pk (insts sst.prep) msg W
-  match hit with
-  | none => return none
-  | some (ctr, i, _, _) =>
-      let π ← arg.prove ⟨W, msg, sst.pk, (insts sst.prep), ctr⟩
-      return some ((ctr, π), ⟨sst, msg, W, i⟩)
-
 /-- A located hit: the slot, the randomizer and the digest. -/
 abbrev Hit (gp : ValidatedParams) (core : CorePrimitives gp.params.toParams) [GrindSeed core] :=
   Fin gp.params.B × core.Y × Bytes gp.params.toParams.m
@@ -232,75 +231,121 @@ def locateFirst (x : GrindStatement gp core) : m (Option (Hit gp core)) := do
   let hit ← grind core x.pk x.insts x.msg x.W
   return hit.map fun (_, i, R, digest) => (i, R, digest)
 
-/-- `HWSign₁(sk, hst, (ctr, π))` with hit location `locate`: on a pending session, a counter
-below `L` and an accepted proof, locate the hit (`⊥` if none), sign with FORS, refill the slot,
-close the session and predict the signature. Every failure returns `⊥` and leaves the session
-pending. -/
-def hwSign₁With (locate : GrindStatement gp core → m (Option (Hit gp core)))
-    (arg : NIArg m (GrindStatement gp core) Pf) (sk : SecretKeyCore core)
-    (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
+/-- The second hardware move once the gate (pending session, counter below `L`, accepted proof)
+has been passed, for the statement `x` of the pending session `(msg, _)`: locate the hit (`⊥` if
+none), sample the replacement instance, sign with FORS, refill the slot, close the session and
+predict the signature. -/
+def hwFinish (locate : GrindStatement gp core → m (Option (Hit gp core)))
+    (sk : SecretKeyCore core) (hst : HwStateSW gp core) (msg : List Byte)
+    (x : GrindStatement gp core) :
     m (Option (Msg₃ gp core × (List Byte × SignatureCore gp.params.toParams core) ×
       HwStateSW gp core)) := do
-  match hst.pending with
+  match ← locate x with
   | none => return none
-  | some (msg, W) =>
-      let (ctr, π) := p₂
-      if ctr < gp.params.L then
-        let pk := SecretKeyCore.pk core sk
-        if arg.verify ⟨W, msg, pk, (insts hst.prep), ctr⟩ π then
-          match ← locate ⟨W, msg, pk, (insts hst.prep), ctr⟩ with
-          | none => return none
-          | some (i, R, digest) =>
-              let parts := splitDigest gp.params.toParams digest
-              -- sample the replacement instance for the consumed slot
-              let I' ← $ᵗ ForsInstance gp.params.toParams
-              -- sign the digest with the selected FORS instance
-              let forsSig ← forsSign core sk parts.forsInstance parts.md
-              let σ : SignatureCore gp.params.toParams core := ⟨R, forsSig, hst.prep[i].htSig⟩
-              -- refill the consumed slot and close the session
-              let fresh ← prepare core sk I'
-              return some (⟨R, forsSig, hst.prep[i].htSig, fresh⟩, (msg, σ),
-                ⟨hst.prep.set i fresh, none⟩)
-        else return none
-      else return none
-
-/-- `HWSign₁` of the scheme: the verifier accepts, then the hit is recomputed at the submitted
-counter. -/
-def hwSign₁ (arg : NIArg m (GrindStatement gp core) Pf) (sk : SecretKeyCore core)
-    (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
-    m (Option (Msg₃ gp core × (List Byte × SignatureCore gp.params.toParams core) ×
-      HwStateSW gp core)) :=
-  hwSign₁With core (locateAt core) arg sk hst p₂
-
-/-- `HWSign₁` of the security proof's hybrid: the verifier accepts, then the hardware grinds
-locally and signs the actual first hit, ignoring the submitted counter. It differs from
-`hwSign₁` only when the verifier accepted a false statement. -/
-def hwSign₁Hybrid (arg : NIArg m (GrindStatement gp core) Pf) (sk : SecretKeyCore core)
-    (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
-    m (Option (Msg₃ gp core × (List Byte × SignatureCore gp.params.toParams core) ×
-      HwStateSW gp core)) :=
-  hwSign₁With core (locateFirst core) arg sk hst p₂
+  | some (i, R, digest) =>
+      let parts := splitDigest gp.params.toParams digest
+      -- sample the replacement instance for the consumed slot
+      let I' ← $ᵗ ForsInstance gp.params.toParams
+      -- sign the digest with the selected FORS instance
+      let forsSig ← forsSign core sk parts.forsInstance parts.md
+      let σ : SignatureCore gp.params.toParams core := ⟨R, forsSig, hst.prep[i].htSig⟩
+      -- refill the consumed slot and close the session
+      let fresh ← prepare core sk I'
+      return some (⟨R, forsSig, hst.prep[i].htSig, fresh⟩, (msg, σ),
+        ⟨hst.prep.set i fresh, none⟩)
 
 /-- `SWSign₁(st, spm₃)`: assemble the signature and replace the consumed slot. -/
 def swSign₁ (sess : Session gp core) (p₃ : Msg₃ gp core) :
     m (Option (SignatureCore gp.params.toParams core × SwState gp core)) :=
   pure (some (⟨p₃.R, p₃.forsSig, p₃.htSig⟩, ⟨sess.sst.pk, sess.sst.prep.set sess.slot p₃.fresh⟩))
 
-/-- **The SPHINCS-G software-assisted scheme**, for an argument system `arg` of the language of
-first hits. -/
-def scheme [DecidableEq core.Y] (arg : NIArg m (GrindStatement gp core) Pf) :
-    WSSHS m (List Byte) (PublicKeyCore core) (SecretKeyCore core)
-      (SignatureCore gp.params.toParams core) (HwStateSW gp core) (HwState gp core)
-      (SwState gp core) (Session gp core) core.W (ℕ × Pf) (Msg₃ gp core) where
-  keygen := keygen core
-  hwBoot := hwBoot core
-  swBoot := swBoot core
-  hwSign₀ := hwSign₀ core
-  swSign₀ := swSign₀ core arg
-  hwSign₁ := hwSign₁ core arg
-  swSign₁ := swSign₁ core
-  verify := verify core
-
 end algorithms
+
+/-! ### The algorithms that use the argument system, and the scheme -/
+
+section scheme
+
+variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
+  [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
+  [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
+  {κ : Type} (aSpec : OracleSpec κ) {Pf : Type}
+
+/-- `SWSign₀(sst, m, W)`: grind, and send the first hitting counter with a proof that it is the
+first hit. The prover may query the argument's oracle. -/
+def swSign₀ (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
+    (sst : SwState gp core) (msg : List Byte) (W : core.W) :
+    OracleComp (romSpec core + aSpec) (Option ((ℕ × Pf) × Session gp core)) := do
+  let hit ← embed core aSpec
+    (grind (m := OracleComp (romSpec core)) core sst.pk (insts sst.prep) msg W)
+  match hit with
+  | none => return none
+  | some (ctr, i, _, _) =>
+      let π ← arg.prove ⟨W, msg, sst.pk, (insts sst.prep), ctr⟩
+      return some ((ctr, π), ⟨sst, msg, W, i⟩)
+
+/-- `HWSign₁(sk, hst, (ctr, π))` with hit location `locate`: on a pending session and a counter
+below `L`, run the verifier (which queries the argument's oracle); if it accepts, locate the hit
+and finish as in `hwFinish` (`⊥` if no hit, else sign with FORS, refill the slot, close the
+session and predict the signature). Every failure returns `⊥` and leaves the session pending. -/
+def hwSign₁With
+    (locate : GrindStatement gp core → OracleComp (romSpec core) (Option (Hit gp core)))
+    (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
+    (sk : SecretKeyCore core) (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
+    OracleComp (romSpec core + aSpec)
+      (Option (Msg₃ gp core × (List Byte × SignatureCore gp.params.toParams core) ×
+        HwStateSW gp core)) :=
+  match hst.pending with
+  | none => pure none
+  | some (msg, W) =>
+      if p₂.1 < gp.params.L then do
+        let x : GrindStatement gp core :=
+          ⟨W, msg, SecretKeyCore.pk core sk, insts hst.prep, p₂.1⟩
+        let ok ← liftComp (arg.verify x p₂.2) (romSpec core + aSpec)
+        if ok then embed core aSpec (hwFinish core locate sk hst msg x)
+        else pure none
+      else pure none
+
+/-- `HWSign₁` of the scheme: the verifier accepts, then the hit is recomputed at the submitted
+counter. -/
+def hwSign₁ (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
+    (sk : SecretKeyCore core) (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
+    OracleComp (romSpec core + aSpec)
+      (Option (Msg₃ gp core × (List Byte × SignatureCore gp.params.toParams core) ×
+        HwStateSW gp core)) :=
+  hwSign₁With core aSpec (locateAt core) arg sk hst p₂
+
+/-- `HWSign₁` of the security proof's hybrid: the verifier accepts, then the hardware grinds
+locally and signs the actual first hit, ignoring the submitted counter. It differs from
+`hwSign₁` only when the verifier accepted a false statement. -/
+def hwSign₁Hybrid (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
+    (sk : SecretKeyCore core) (hst : HwStateSW gp core) (p₂ : ℕ × Pf) :
+    OracleComp (romSpec core + aSpec)
+      (Option (Msg₃ gp core × (List Byte × SignatureCore gp.params.toParams core) ×
+        HwStateSW gp core)) :=
+  hwSign₁With core aSpec (locateFirst core) arg sk hst p₂
+
+/-- **The SPHINCS-G software-assisted scheme**, for an argument system `arg` for the language of
+first hits whose prover and verifier have access to their own random oracle `aSpec`. -/
+def scheme (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf) :
+    WSSHS (OracleComp (romSpec core + aSpec)) (List Byte) (PublicKeyCore core)
+      (SecretKeyCore core) (SignatureCore gp.params.toParams core) (HwStateSW gp core)
+      (HwState gp core) (SwState gp core) (Session gp core) core.W (ℕ × Pf) (Msg₃ gp core) where
+  keygen := embed core aSpec (keygen (m := OracleComp (romSpec core)) core)
+  hwBoot sk := embed core aSpec (hwBoot (m := OracleComp (romSpec core)) core sk)
+  swBoot pk bm := embed core aSpec (swBoot (m := OracleComp (romSpec core)) core pk bm)
+  hwSign₀ sk hst msg :=
+    embed core aSpec (hwSign₀ (m := OracleComp (romSpec core)) core sk hst msg)
+  swSign₀ := swSign₀ core aSpec arg
+  hwSign₁ := hwSign₁ core aSpec arg
+  swSign₁ sess p₃ :=
+    embed core aSpec (swSign₁ (m := OracleComp (romSpec core)) core sess p₃)
+  verify pk msg σ :=
+    embed core aSpec (verify (m := OracleComp (romSpec core)) core pk msg σ)
+
+/-- The hardware oracle interface of the scheme in the forgery game (`Boot`, `Sig₀`, `Sig₁`). -/
+abbrev hwSpecSW :=
+  WSSHS.hwSpec (List Byte) (HwState gp core) core.W (ℕ × Pf) (Msg₃ gp core) (HwStateSW gp core)
+
+end scheme
 
 end SphincsG.SW

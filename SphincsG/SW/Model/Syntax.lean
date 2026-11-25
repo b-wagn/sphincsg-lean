@@ -5,7 +5,7 @@ import VCVio
 
 This file gives the *syntax* of a weakly stateful software-hardware signature scheme (manuscript,
 Definition "Weakly Stateful Software-Hardware Signature Scheme", `WSSHS`) and its correctness
-notion. It is the software-assisted counterpart of `SphincsG.Model.Syntax`, which stays
+notion. It is the software-assisted counterpart of `SphincsG.HW.Model.Syntax`, which stays
 untouched: nothing here is shared with the hardware-only development.
 
 Booting is a one-message protocol from the hardware to the software; signing is a four-move

@@ -1,72 +1,113 @@
-import SphincsG.SW.Proof.Decomposition
-import SphincsG.SW.Proof.QueryBounds.Reductions
+import SphincsG.SW.Proof.Pure.Main
 import SphincsG.SW.Proof.ITSR.RomBound
+import SphincsG.SW.Proof.Internalize.Reductions
+import SphincsG.SW.Proof.Internalize.Soundness
+import SphincsG.SW.Proof.Internalize.QueryBounds
 
 /-!
 # The main theorems (software-assisted)
 
-Two theorems, under two different runtimes (`Scheme/Runtime.lean`):
+The software-assisted scheme `scheme core aSpec arg` (`Scheme/SphincsGSW.lean`) uses an argument
+system whose prover and verifier have access to a random oracle `aSpec` of their own (`NIArg`,
+`Scheme/Argument.lean`). This oracle is used only inside the argument system; it is not one of
+the scheme's hash functions (`T_ℓ`, `H_msg`, `H^grind`). Two theorems, under two different
+treatments of the scheme's hash functions (`Scheme/Runtime.lean`):
 
 1. **`security`** (the decomposition, `SecurityStatementSW`): for every fixed instantiation `f`
-   of the hash functions,
+   of the scheme's hash functions, with the argument's oracle a random oracle
+   (`fixedArgRuntime core aSpec f`),
 
      Adv^forge(A) ≤ Adv^sound(S A) + Adv^PRF_msg(B₁ A) + C(q_S, 2)/|𝒪| + Adv^ITSR-GRCS(B₂ A)
                     + Adv^ForsHt(B₃ A)
 
-   under `fixedRuntime core f`, with the reductions' query bounds. Every term is a standard-model
-   quantity for the concrete hashes `f`; the soundness term is soundness of the argument system
-   for the concrete language of first hits under `f`. It is the instance at the total cache of
-   `f` of `decomposition`, which holds from every initial cache of the lazy random oracle.
-2. **`itsrgrcsRomBound`** (`ItsrgrcsRomBound`, proved in `Proof/ITSR/RomBound.lean`): in the
-   random-oracle model (`runtime core = romRuntime core ∅`), every ITSR-GRCS adversary within the
+   with the reductions' query bounds. It is the instance at the total cache of `f` of
+   `decomposition`, which holds from every initial cache of the scheme's hash oracles.
+2. **`itsrgrcsRomBound`** (`ItsrgrcsRomBound`, proved in `Proof/ITSR/RomBound.lean`): with the
+   scheme's hash functions modelled as random oracles, every ITSR-GRCS adversary within the
    budget `(q₁, q₂, q_H, q_G)` has advantage at most the closed form `itsrgrcsBound`.
+
+## The soundness term
+
+`Adv^sound(S A)` is the probability that `S(A)`, with access to the argument's random oracle,
+outputs a statement outside the language of first hits under `f` together with a proof that the
+verifier accepts *under the same oracle*. This is soundness in the random-oracle model for a
+fixed language. The soundness game has challenger randomness (the oracle), so no adversary can
+have a false statement with an accepting proof hardwired.
+
+* For arguments whose soundness in the random-oracle model is information-theoretic in the
+  number of oracle queries (BCS-compiled interactive oracle proofs, Fiat–Shamir of statistically
+  sound public-coin protocols), the term is bounded by a theorem: `S(A)` makes at most
+  `q_ρ + q_F · v` queries to the argument's oracle for a verifier making `v` queries.
+* For arguments that are only computationally sound, it is an assumption on `S(A)`, whose
+  running time is that of `A` plus the simulation of the hardware and a dead grind of at most
+  `L` attempts per second move.
+
+By types, the language does not depend on the argument's oracle and the verifier makes no oracle
+query to the scheme's hash functions. The second fact concerns the oracle interface only: under
+a fixed `f` a verifier may evaluate `f` itself (`Scheme/Argument.lean`). That the argument's
+oracle is independent of the scheme's hash functions is a modelling assumption
+(`Scheme/Runtime.lean`); an argument system with a common reference string is not covered.
+
+## Why the scheme's hash functions are fixed in theorem 1
+
+A language of first hits defined by *random* `H_msg`/`H^grind` cannot have a sound and complete
+argument whose verifier does not query those oracles: an adversary runs the honest prover under
+hash functions of its own choice; the verifier accepts, while the statement is false under the
+real ones. A verifier that does query them needs about as many queries as the grind itself: if
+the software reports the second hit and proves it under the oracle in which the first hit is
+resampled to a miss, a verifier making `k` queries notices with probability at most `k / ctr₂`,
+`ctr₂` the reported counter.
+(In general, relativized succinct arguments do not exist in the random-oracle model: Barbara,
+Chiesa and Guan, TCC 2025.) So in theorem 1 the language is the fixed language under `f`, and
+the random oracle of the argument system is a different oracle.
 
 ## Why the two theorems do not compose in Lean
 
-Plugging 2 into 1 needs the ITSR-GRCS term of 1 to be bounded, i.e. for the *fixed* `f`, while
-2 bounds it for a *random* `f`. The only way to instantiate 2 inside 1 is to read 1 at the empty
-cache, i.e. in the random-oracle model (`forgeAdvantage_le_rom` below, a true theorem). But in
-the random-oracle model the soundness term is close to one for every *complete* argument system
-with a pure verifier, succinct or not: the language of first hits is defined by the random
-oracle, while the verifier is a fixed function. An adversary samples its own oracle, finds the
-first hit and the honest proof under that oracle, and submits the pair; the verifier accepts
-(completeness), while under the real oracle the submitted counter is the first hit only with
-probability about `B / 2^h`. (For an incomplete argument the summand can be small, but then the
-scheme is not correct.) Succinctness enters only in the follow-up: Chen, Chiesa and Spooner
-(EUROCRYPT 2022) show that an argument for a language relative to a random oracle needs a
-verifier querying the oracle about as often as deciding the language, so giving the verifier
-oracle access would not rescue a *succinct* argument either. Hence `forgeAdvantage_le_rom` gives
-no guarantee for the argument systems of interest, and the assumption "`arg` is sound in the
-random-oracle model" must not be made.
+Plugging 2 into 1 needs the ITSR-GRCS term of 1 to be bounded for the *fixed* `f`, while 2
+bounds it for *random* hash functions. The composition is therefore a **heuristic**: ITSR-GRCS
+with the concrete hash `f` is assumed no easier than in the random-oracle model, i.e.
+`Adv^ITSR-GRCS(B₂ A)` under `fixedRuntime core f` is at most `itsrgrcsBound` at `B₂`'s budget.
+This is the usual random-oracle heuristic for an unkeyed hash with challenger-sampled instances
+(as for ITSR in the SPHINCS+ analysis): the game samples `Prep`, `W` and the replacement
+instances fresh, after the adversary's dependent choices, and evaluates the winning condition
+itself under `f`. It is stated as the explicit hypothesis of `forgeAdvantage_le_of_itsrgrcs_le`,
+the only place where the two treatments meet; it is not a theorem.
 
-The composition is therefore a **heuristic** (manuscript notes §2.1) with two assumptions on
-the deployed hash `f`:
+**Reading of the budgets under a fixed `f`:** the query bounds of `DecompositionSW` count
+*oracle* queries, and are theorems; an adversary that evaluates `f` inline instead of querying
+satisfies `WithinBudgetSW` with `q_H = q_G = 0`, so the hypothesis above has content only if
+`q_H`, `q_G` count all hash *evaluations* of `A`, i.e. `A` reaches `f` only through the oracle
+interface, as is standard for the heuristic. The same holds for the verifier: `B₂` and `B₃` run
+it on the proofs `A` submits, at most `q_F` times, and `A` learns its verdicts through `Sig₁`; a
+verifier that evaluates `f` itself (it cannot *query* it) adds evaluations that the budgets do
+not count. A succinct verifier makes none. Likewise `S`'s bound `q_H + q_F (L + 1)` is, under a
+fixed `f`, a running-time statement (the dead grind adds `q_F · L` evaluations), and `B₁` runs
+the hybrid's local grind (at most `L` attempts per second move) besides its `q_S` function
+queries.
 
-* (i) `arg` is sound for the concrete circuit of first hits under `f`. `NIArg` has no setup and
-  a pure verifier, so this is soundness of a *keyless* argument against adversaries that may
-  depend on `f` and on `arg` (for a setup-based SNARK, an adversary knowing the trapdoor wins).
-  It is meaningful only as a **named-reduction** assumption (Rogaway's "human ignorance"): the
-  theorem exhibits the explicit reduction `S(A)` for every forger `A`, and the assumption is
-  that nobody knows how to make `S(A)` win. It is satisfiable (`Proof/FixedSanity.lean`: the
-  non-succinct recompute argument has soundness advantage zero under `f`). If `arg` is a
-  Fiat–Shamir argument, its hash should be domain-separated from `H_msg`/`H^grind`;
-* (ii) ITSR-GRCS with the concrete hash `f` is no easier than in the random-oracle model, i.e.
-  `Adv^ITSR-GRCS(B₂ A)` under `fixedRuntime core f` is at most `itsrgrcsBound` at `B₂`'s budget.
-  This is the usual random-oracle heuristic for an unkeyed hash with challenger-sampled
-  instances (as for ITSR in the SPHINCS+ analysis): the game samples `Prep`, `W` and the
-  replacement instances fresh, after the adversary's dependent choices, and evaluates the
-  winning condition itself under `f`, so knowing `f` does not help the way it helps against
-  ROM soundness.
+## How theorem 1 is proved
 
-Step (ii) is stated as an explicit hypothesis in `forgeAdvantage_le_of_itsrgrcs_le`, the only
-place where the two idealizations meet; it is not a theorem (its only provable instance is a
-random `f`, which destroys (i)). **Reading of the budgets under a fixed `f`:** the query bounds
-of `DecompositionSW` count *oracle* queries, and are theorems; an adversary that evaluates `f`
-inline instead of querying satisfies `WithinBudgetSW` with `q_H = q_G = 0`, so the hypothesis of
-(ii) has content only if `q_H`, `q_G` count all hash *evaluations* of `A`, i.e. `A` reaches `f`
-only through the oracle interface, as is standard for the heuristic. Likewise `S`'s bound
-`q_H + q_F (L + 1)` is, in the standard model, a running-time statement (the dead grind adds
-`q_F · L` evaluations).
+The first hop moves the argument's oracle into the forger (`Proof/Internalize/`): `internalize A`
+simulates the argument's oracle by lazy sampling, evaluates the verifier itself and submits the
+verdict to a *pure gate*. The remaining hops are the decomposition for the scheme with a pure
+gate and no argument oracle (`decompositionPure`, `Proof/Pure/`), an intermediate game of the
+proof:
+
+* `Proof/Internalize/Bridge.lean`: the runtime with the argument's oracle is the scheme's
+  runtime applied to the program that carries the argument's table as explicit state;
+* `Proof/Internalize/Simulation.lean`: under that interpretation, the forgery game of the scheme
+  with `A` is, as a program, the forgery game of the pure-gate scheme with `internalize A`
+  (`forgeExperiment_internalize`), and likewise for the instrumented games of the soundness
+  adversaries;
+* `Proof/Internalize/Reductions.lean`: the reductions `B₁`, `B₂`, `B₃` of the statement
+  (`Statements/Reductions*.lean`) are, as programs, the pure-gate reductions applied to
+  `internalize A`;
+* `Proof/Internalize/Replay.lean`, `Soundness.lean`: whenever the pure-gate soundness adversary
+  has recorded a break, `S(A)` has recorded the same statement with a proof that the verifier
+  accepted on the argument's table at that time, hence accepts on the final table (replay), so
+  the soundness term transfers (`soundAdvantage_internalize_le`);
+* `Proof/Internalize/QueryBounds.lean`: the internalized forger makes the same hardware and hash
+  queries as `A`; the query bounds of `S(A)`.
 -/
 
 open OracleComp OracleSpec SLHDSA ENNReal
@@ -79,93 +120,74 @@ variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [Grin
 
 variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
   [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
-  [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)] {Pf : Type}
+  [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
+  {κ : Type} [DecidableEq κ] (aSpec : OracleSpec κ) [∀ t, SampleableType (aSpec.Range t)]
+  {Pf : Type}
 
-/-- **The decomposition holds from every initial cache** of the lazy random oracle: the
-decomposition inequality (`forgeAdvantage_le_sum`) together with the reductions' query bounds
-(`Proof/QueryBounds/Reductions.lean`). -/
-theorem decomposition [Nonempty Pf]
-    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (c : (hashSpec core).QueryCache) : DecompositionSW core arg c := fun adv q hq =>
-  ⟨forgeAdvantage_le_sum core arg adv c q hq,
-    soundnessAdvSW_hmsgQueryBound core arg adv q hq,
-    soundnessAdvSW_grindQueryBound core arg adv q hq,
-    (isQueryBoundP_congr_pred fun t => by rcases t with _ | _ <;> simp [IsPrfFnQuerySW]).1
-      (prfReductionSW_queryBound core arg adv c q hq),
-    itsrsReductionSW_queryBound core arg adv q hq,
-    itsrsReductionSW_hmsgQueryBound core arg adv q hq,
-    itsrsReductionSW_grindQueryBound core arg adv q hq,
-    forsHtReductionSW_queryBound core arg adv q hq,
-    forsHtReductionSW_thashQueryBound core arg adv q hq⟩
-
-/-- **Main theorem 1: the security statement holds.** For every fixed instantiation `f` of the
-hash functions, the decomposition holds under `fixedRuntime core f`, with the reductions' query
+/-- **The decomposition for `scheme` holds from every initial cache** of the scheme's hash
+oracles, with the argument's oracle a random oracle: the inequality and the reductions' query
 bounds. -/
+theorem decomposition [Nonempty Pf]
+    (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
+    (c : (hashSpec core).QueryCache) : DecompositionSW core aSpec arg c := fun adv q hq => by
+  have hq' := internalize_withinBudget core aSpec arg adv q hq
+  obtain ⟨hineq, -, -, hB1, hB2, hB2h, hB2g, hB3, hB3t⟩ :=
+    decompositionPure core (verdictArg core Pf) c (internalize core aSpec arg adv)
+      q.toPure hq'
+  rw [← prfReductionSW_eq, ← itsrsReductionSW_eq, ← forsHtReductionSW_eq] at hineq
+  rw [← prfReductionSW_eq] at hB1
+  rw [← itsrsReductionSW_eq] at hB2 hB2h hB2g
+  rw [← forsHtReductionSW_eq] at hB3 hB3t
+  refine ⟨?_, soundnessAdvSW_hmsgQueryBound core aSpec arg adv q hq,
+    soundnessAdvSW_grindQueryBound core aSpec arg adv q hq,
+    fun v hv => soundnessAdvSW_argQueryBound core aSpec arg adv q hq v hv,
+    (isQueryBoundP_congr_pred fun t => by rcases t with _ | _ <;> simp).1 hB1,
+    hB2, hB2h, hB2g, hB3, hB3t⟩
+  rw [forgeAdvantage_internalize]
+  exact hineq.trans (add_le_add (add_le_add (add_le_add (add_le_add
+    (soundAdvantage_internalize_le core aSpec arg adv c) le_rfl) le_rfl) le_rfl) le_rfl)
+
+/-- **Main theorem 1, for an argument system in the random-oracle model: the security statement
+holds.** For every fixed instantiation `f` of the scheme's hash functions, with the argument's
+oracle a random oracle, the decomposition holds, with the reductions' query bounds. -/
 theorem security [Nonempty Pf]
-    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf) :
-    SecurityStatementSW core arg := fun f =>
-  decomposition core arg (fullCache core f)
+    (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf) :
+    SecurityStatementSW core aSpec arg := fun f =>
+  decomposition core aSpec arg (fullCache core f)
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
-/-- **Main theorem 2: the random-oracle bound on ITSR-GRCS** (`Proof/ITSR/RomBound.lean`). -/
+/-- **Main theorem 2: the random-oracle bound on ITSR-GRCS** (`Proof/ITSR/RomBound.lean`): with
+the scheme's hash functions modelled as random oracles, every ITSR-GRCS adversary within the
+budget `(q₁, q₂, q_H, q_G)` has advantage at most the closed form `itsrgrcsBound`. -/
 theorem itsrgrcsRomBound : ItsrgrcsRomBound core :=
   ITSR.itsrgrcs_rom_bound core
 
 /-! ### The heuristic composition -/
 
-/-- **Heuristic composition of the two main theorems.** For a fixed instantiation `f`, *if*
-ITSR-GRCS with the concrete hashes `f` is no easier than in the random-oracle model (the
-hypothesis `hitsr`: the ITSR-GRCS advantage of `B₂` under `fixedRuntime core f` is at most the
-random-oracle closed form `itsrgrcsBound` at `B₂`'s budget), then the forgery advantage is at most
-the standard-model soundness advantage of `S`, the PRF advantage of `B₁`, the nonce-collision
+/-- **Heuristic composition with the random-oracle bound on ITSR-GRCS.** For a fixed
+instantiation `f` of the scheme's hash functions, *if* ITSR-GRCS with the concrete hashes `f` is
+no easier than in the random-oracle model (the hypothesis `hitsr`: the ITSR-GRCS advantage of
+`B₂` under `fixedRuntime core f` is at most the closed form `itsrgrcsBound` at `B₂`'s budget),
+then the forgery advantage against `scheme` is at most the soundness advantage of `S` in the
+random-oracle model of the argument's oracle, the PRF advantage of `B₁`, the nonce-collision
 term, `itsrgrcsBound`, and the FORS-HT advantage of `B₃`. The hypothesis is the random-oracle
-heuristic for the hash, stated for the one adversary `B₂(A)` (the manuscript assumes it for every
-adversary within the budget, with `q_H`, `q_G` counting all hash evaluations); it cannot be
-discharged in Lean (see the module docstring). -/
+heuristic for the scheme's hash, stated for the one adversary `B₂(A)`; it cannot be discharged in
+Lean (see the module docstring). -/
 theorem forgeAdvantage_le_of_itsrgrcs_le [Nonempty Pf]
-    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf) (f : HashFns core)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (q : QueryBudgetSW)
+    (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf) (f : HashFns core)
+    (adv : WSSHS.UnforgeableAdversary (scheme core aSpec arg)) (q : QueryBudgetSW)
     (hq : adv.WithinBudgetSW arg q)
-    (hitsr : ITSRGRCS.advantage (fixedRuntime core f) (itsrsReductionSW core arg adv) ≤
+    (hitsr : ITSRGRCS.advantage (fixedRuntime core f) (itsrsReductionSW core aSpec arg adv) ≤
       itsrgrcsBound gp.params.toParams gp.params.B gp.params.L q.boot q.sig0 q.hmsg q.grind
         (Nat.card core.Y) (Nat.card core.W)) :
-    WSSHS.forgeAdvantage (fixedRuntime core f) adv ≤
-      arg.soundAdvantage (grindLang core) (fixedRuntime core f) (soundnessAdvSW core arg adv) +
-      (prfMsg core).prfAdvantage (prfReductionSW core arg adv (fullCache core f)) +
+    WSSHS.forgeAdvantage (fixedArgRuntime core aSpec f) adv ≤
+      arg.soundAdvantage (grindLang core) (fixedArgRuntime core aSpec f)
+        (soundnessAdvSW core aSpec arg adv) +
+      (prfMsg core).prfAdvantage (prfReductionSW core aSpec arg adv (fullCache core f)) +
       (q.sig0.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) +
       itsrgrcsBound gp.params.toParams gp.params.B gp.params.L q.boot q.sig0 q.hmsg q.grind
         (Nat.card core.Y) (Nat.card core.W) +
-      ForsHt.advantage core (fixedRuntime core f) (forsHtReductionSW core arg adv) :=
-  (forgeAdvantage_le_sum core arg adv (fullCache core f) q hq).trans
-    (add_le_add (add_le_add le_rfl hitsr) le_rfl)
-
-/-! ### The random-oracle reading, and why it is not the result
-
-Reading the decomposition at the empty cache gives the inequality below in the random-oracle
-model with the closed-form ITSR-GRCS term plugged in. It is a theorem, but its soundness summand
-is read in the random-oracle model, where it is close to one for every complete argument system
-with a pure verifier (module docstring), so the inequality carries no information for the
-argument systems of interest. It is kept to document exactly where the naive composition fails;
-do not cite it as the result. -/
-
-/-- **The random-oracle reading** (not the result, see above): in the random-oracle model, the
-forgery advantage is at most the random-oracle soundness advantage of `S`, the PRF advantage of
-`B₁`, the nonce-collision term, `itsrgrcsBound`, and the FORS-HT advantage of `B₃`. -/
-theorem forgeAdvantage_le_rom [Nonempty Pf]
-    (arg : NIArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
-    (adv : WSSHS.UnforgeableAdversary (scheme core arg)) (q : QueryBudgetSW)
-    (hq : adv.WithinBudgetSW arg q) :
-    WSSHS.forgeAdvantage (runtime core) adv ≤
-      arg.soundAdvantage (grindLang core) (runtime core) (soundnessAdvSW core arg adv) +
-      (prfMsg core).prfAdvantage (prfReductionSW core arg adv ∅) +
-      (q.sig0.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) +
-      itsrgrcsBound gp.params.toParams gp.params.B gp.params.L q.boot q.sig0 q.hmsg q.grind
-        (Nat.card core.Y) (Nat.card core.W) +
-      ForsHt.advantage core (runtime core) (forsHtReductionSW core arg adv) :=
-  (forgeAdvantage_le_sum core arg adv ∅ q hq).trans
-    (add_le_add (add_le_add le_rfl (ITSR.itsrgrcs_rom_bound core (itsrsReductionSW core arg adv)
-      q.boot q.sig0 q.sig1 q.hmsg q.grind (itsrsReductionSW_queryBound core arg adv q hq)
-      (itsrsReductionSW_hmsgQueryBound core arg adv q hq)
-      (itsrsReductionSW_grindQueryBound core arg adv q hq))) le_rfl)
+      ForsHt.advantage core (fixedRuntime core f) (forsHtReductionSW core aSpec arg adv) :=
+  (security core aSpec arg f adv q hq).1.trans (add_le_add (add_le_add le_rfl hitsr) le_rfl)
 
 end SphincsG.SW.Proof

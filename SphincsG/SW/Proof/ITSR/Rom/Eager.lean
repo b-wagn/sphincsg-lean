@@ -1,8 +1,8 @@
 import SphincsG.SW.Statements.Assumptions.ItsrGrcsHmsg
 import SphincsG.HW.Proof.ITSR.Rom.Game
-import SphincsG.SW.Proof.Replay
-import SphincsG.SW.Proof.Faithful.Dead
-import SphincsG.SW.Proof.Faithful.Itsr
+import SphincsG.SW.Proof.Pure.Replay
+import SphincsG.SW.Proof.Pure.Faithful.Dead
+import SphincsG.SW.Proof.Pure.Faithful.Itsr
 
 /-!
 # The eager ITSR-GRCS game

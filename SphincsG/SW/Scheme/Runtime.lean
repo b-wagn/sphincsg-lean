@@ -1,27 +1,53 @@
 import SphincsG.HW.Scheme.SphincsG
 
 /-!
-# Runtimes of the software-assisted analysis: programmed caches and fixed hash functions
+# Runtimes of the software-assisted analysis: programmed caches, fixed hash functions, and the
+argument's random oracle
 
-The hardware-only development evaluates every experiment under the lazy random-oracle runtime
-`runtime core = ProbCompRuntime.rom (hashSpec core)` (from the empty cache). The
-software-assisted decomposition is proved for the same lazy handler started from an *arbitrary*
-initial cache `c` (`romRuntime core c`). Two instances matter:
+Two oracle worlds occur in the software-assisted development:
 
-* `c = ∅`: the random-oracle model (`romRuntime_empty`);
+* the **scheme's world** `romSpec core`: uniform sampling and the scheme's hash oracles (`T_ℓ`,
+  `H_msg`, `H^grind`). The games of PRF_msg, ITSR-GRCS and FORS-HT live here;
+* the **world with the argument's oracle** `romSpec core + aSpec`, which adds the random oracle
+  `aSpec` of the argument system (`Scheme/Argument.lean`). The scheme, the forgery game and the
+  soundness game live here.
+
+## The scheme's hash oracles: `romRuntime`, `fixedRuntime`
+
+`romRuntime core c` answers the scheme's hash oracles by the lazy random-oracle handler started
+from an *arbitrary* initial cache `c`. Two instances matter:
+
+* `c = ∅`: the random-oracle model (`romRuntime_empty`), the runtime of the hardware-only
+  development and of the random-oracle bound on ITSR-GRCS;
 * `c = fullCache core f`, the *total* cache of a function `f` answering every hash oracle: every
   query is answered from the cache and nothing is ever sampled, so this is the standard model
   with the hash functions instantiated by `f` (`fixedRuntime core f`). The sanity theorem
   `fixedRuntime_evalDist` checks this claim: under `fixedRuntime core f` an experiment has the
   distribution of its simulation by the fixed functions `f` (`fixedImpl`), with no cache at all.
 
-Why two runtimes (manuscript notes §2.1, decided 2026-10-29 and 2026-11-05): the argument system
-is sound for the *concrete* language of first hits, i.e. under `fixedRuntime core f` for the
-deployed hash `f`; the ITSR-GRCS bound is proved in the random-oracle model, i.e. under
-`romRuntime core ∅`. The decomposition theorem is stated for the fixed-function runtime
-(`SW/Statements/Security.lean`), the ITSR-GRCS bound for the random-oracle runtime
-(`SW/Statements/RomTerm.lean`), and `SW/Proof/Main.lean` explains why the two cannot be combined
-inside Lean.
+## The argument's oracle: `argRuntime`, `fixedArgRuntime`
+
+`argRuntime core aSpec c` evaluates an experiment of the world `romSpec core + aSpec` by
+answering the scheme's hash oracles as `romRuntime core c` does, and the argument's oracle by a
+lazy random oracle with a table of its own, started from the **empty** table. So the argument's
+oracle is a uniformly random function, independent of the scheme's hash functions, and the same
+for all parties of an experiment (adversary, hardware, final checks).
+`fixedArgRuntime core aSpec f := argRuntime core aSpec (fullCache core f)`: the scheme's hash
+functions are the fixed functions `f`, the argument's oracle is a random oracle.
+
+That the argument's oracle is independent of the scheme's hash functions is a modelling
+assumption: in a deployment both are built from concrete hash functions and have to be
+domain-separated.
+
+## Which runtime is used where
+
+The decomposition theorem (`Statements/Security.lean`, `Proof/Main.lean`) is stated for fixed
+hash functions `f`: its forgery and soundness terms are read under `fixedArgRuntime core aSpec f`,
+its PRF, ITSR-GRCS and FORS-HT terms under `fixedRuntime core f` (the reductions simulate the
+argument's oracle themselves). It is proved from an arbitrary initial cache `c`. The
+random-oracle bound on ITSR-GRCS (`Statements/RomTerm.lean`) is stated under `romRuntime core ∅`.
+`Proof/Main.lean` explains why the scheme's hash functions are fixed in the first theorem and
+random in the second, and why the two cannot be combined inside Lean.
 -/
 
 open OracleComp OracleSpec SLHDSA
@@ -110,7 +136,8 @@ def fullCache (f : HashFns core) : (hashSpec core).QueryCache := fullCacheOf (ha
 /-- **The fixed-function runtime**: the hash oracles are answered by the fixed functions `f`.
 It is the lazy random-oracle runtime on the total cache of `f`, so every statement proved for
 `romRuntime core c` with an arbitrary `c` applies to it. -/
-noncomputable abbrev fixedRuntime (f : HashFns core) : ProbCompRuntime (OracleComp (romSpec core)) :=
+noncomputable abbrev fixedRuntime (f : HashFns core) : ProbCompRuntime (OracleComp
+    (romSpec core)) :=
   romRuntime core (fullCache core f)
 
 /-- The fixed-function implementation of the scheme's world: uniform sampling passes through,
@@ -126,5 +153,52 @@ theorem fixedRuntime_evalDist (f : HashFns core) {α : Type} [MeasurableSpace α
   rw [fixedRuntime, romRuntime, ProbCompRuntime.rom_evalDist, StateT.run'_eq, fullCache,
     simulateQ_romImpl_run_fullCacheOf, Functor.map_map]
   simp [fixedImpl]
+
+/-! ### The runtime of the world with the argument's oracle -/
+
+section argRuntime
+
+variable {κ : Type} [DecidableEq κ] (aSpec : OracleSpec κ) [∀ t, SampleableType (aSpec.Range t)]
+
+/-- The handler of the world with the argument's oracle: the scheme's world is handled by the
+lazy random-oracle handler on the first cache, the argument's oracle by a lazy random oracle on
+the second cache. -/
+def argWorldImpl :
+    QueryImpl (romSpec core + aSpec)
+      (StateT ((hashSpec core).QueryCache × aSpec.QueryCache) ProbComp) :=
+  (hashSpec core).romImpl.parallelStateT aSpec.randomOracle
+
+/-- **The runtime of the world with the argument's oracle**: the scheme's hash oracles are the
+lazy random oracle started from the initial cache `c`, the argument's oracle is a lazy random
+oracle started from the empty cache. -/
+noncomputable def argRuntime (c : (hashSpec core).QueryCache) :
+    ProbCompRuntime (OracleComp (romSpec core + aSpec)) where
+  toMeasureSemanticsVia :=
+    { Sem := StateT ((hashSpec core).QueryCache × aSpec.QueryCache) ProbComp
+      instMonadSem := inferInstance
+      interpret := simulateQ' (argWorldImpl core aSpec)
+      observe := fun mx => 𝒟[StateT.run' mx (c, ∅)]
+      observe_apply_univ_le_one := fun mx => _root_.evalDist_apply_univ_le_one (StateT.run' mx (c,
+      ∅)) }
+  toProbCompLift := ProbCompLift.ofMonadLift _
+  evalDist_map_eq f hf mx := by
+    change 𝒟[StateT.run' (simulateQ (argWorldImpl core aSpec) (f <$> mx)) (c, ∅)] =
+      (𝒟[StateT.run' (simulateQ (argWorldImpl core aSpec) mx) (c, ∅)]).map f
+    simp only [simulateQ_map, StateT.run'_map', evalDist_map _ hf]
+
+/-- The runtime observes the simulation by `argWorldImpl` from the caches `(c, ∅)`. -/
+lemma argRuntime_evalDist (c : (hashSpec core).QueryCache) {α : Type} [MeasurableSpace α]
+    (oa : OracleComp (romSpec core + aSpec) α) :
+    (argRuntime core aSpec c).evalDist oa =
+      𝒟[(simulateQ (argWorldImpl core aSpec) oa).run' (c, ∅)] :=
+  rfl
+
+/-- **The runtime with fixed hash functions and a random argument oracle**: the scheme's hash
+oracles are answered by the fixed functions `f`, the argument's oracle is a random oracle. -/
+noncomputable abbrev fixedArgRuntime (f : HashFns core) :
+    ProbCompRuntime (OracleComp (romSpec core + aSpec)) :=
+  argRuntime core aSpec (fullCache core f)
+
+end argRuntime
 
 end SphincsG.SW

@@ -3,54 +3,51 @@ import VCVio
 /-!
 # Non-interactive argument systems
 
-The software-assisted scheme uses a non-interactive argument system for the language of
-"first hitting counters" (manuscript, Section "Non-Interactive Arguments" and Subsection
-"Proof of Honest Grinding"). This file gives the syntax (a monadic prover and a pure
-verifier); the two properties the analysis needs, soundness and completeness, are assumption
-games in `SW/Statements/Assumptions/ArgSoundness.lean`.
+The argument system of the software-assisted scheme (manuscript, Section "Non-Interactive
+Arguments" and Subsection "Proof of Honest Grinding"): a non-interactive argument for the
+language of "first hitting counters". The prover and the verifier have access to a random oracle
+`aSpec` that is used **only inside the argument system** (think of the hash of a Fiat–Shamir or
+BCS-compiled argument). It is a different oracle family from the scheme's hash functions (`T_ℓ`,
+`H_msg`, `H^grind`), which define the language of first hits:
 
-## The language is a program
+* the **verifier** is a computation over the argument's oracle alone, `OracleComp aSpec Bool`:
+  it makes no oracle query to the scheme's hash functions and it has no random coins, so its
+  verdict is a function of the statement, the proof and the oracle;
+* the **prover** runs in the ambient world extended by the argument's oracle,
+  `OracleComp (spec + aSpec)`: it evaluates the scheme's hash functions to find the witness and
+  the argument's oracle to build the proof;
+* a **language** is a program over the ambient world alone, `X → OracleComp spec Bool`
+  (`Statements/Assumptions/ArgSoundness.lean`): by its type it does not depend on the argument's
+  oracle.
 
-The language depends on the hash functions `H^grind` and `H_msg`, which the framework only
-provides as oracles. A language is therefore a *program* `lang : X → m Bool` deciding
-membership by querying the oracles, and what it means depends on the runtime that answers the
-queries. Both properties are parametrized by a runtime:
+Soundness is therefore the usual soundness in the random-oracle model *of the argument's oracle*,
+for a language that is fixed once the scheme's hash functions are fixed (`Scheme/Runtime.lean`).
+The soundness game has challenger randomness (the oracle). The properties themselves (soundness,
+completeness) are games in `Statements/Assumptions/ArgSoundness.lean`.
 
-* under the fixed-function runtime `fixedRuntime core f` (`Scheme/Runtime.lean`) they are
-  ordinary standard-model soundness and completeness for the *concrete* language of the
-  manuscript instantiated with `f`. This is the only reading the security statement uses
-  (`Statements/Security.lean`): the decomposition theorem is stated for every fixed `f`;
-* under the lazy random-oracle runtime they would be soundness and completeness for a language
-  that changes with the random oracle. For any argument with a pure verifier, succinct or not,
-  soundness is unsatisfiable together with completeness (an adversary runs the honest prover
-  under its own oracle; the verifier accepts while the statement is false under the real oracle
-  with probability close to one), and giving the verifier oracle access does not help a
-  *succinct* argument (Chen–Chiesa–Spooner, EUROCRYPT 2022). So the random-oracle bound on
-  ITSR-GRCS is a separate theorem, and the two are composed only heuristically
-  (`Proof/Main.lean`, decided 2026-10-29 and 2026-11-05).
+## What the types do and do not say
 
-## Prover and verifier
-
-The verifier is a *pure* function: a succinct verifier whose internal hash is a fixed function
-(in a deployment, domain-separated from the scheme's hashes, since the random-oracle heuristic
-is applied to those). The hardware checks the hit itself with two hash queries
-(`hwSign₁`), so the verifier never needs the scheme's oracles. This is what makes hash-query
-counting in the security proof trivial and the soundness game a plain predicate on the
-adversary's output (see `Statements/Assumptions/ArgSoundness.lean`). The honest prover has to
-evaluate the scheme's hashes to build its proof, so it runs in the monad; it is never run in the
-security game, where the software is the adversary.
+* "No oracle query to the scheme's hash functions" is a statement about the oracle interface.
+  In the main theorem the scheme's hash functions are fixed functions `f`, and nothing prevents a
+  verifier from evaluating `f` itself; the non-succinct verifier of `Proof/Sanity.lean` does. A
+  succinct verifier does not, and this matters for the heuristic reading of the query budgets
+  (`Proof/Main.lean`).
+* That the argument's oracle is independent of the scheme's hash functions is a modelling
+  assumption (`Scheme/Runtime.lean`); in a deployment the two have to be domain-separated.
+* There is no setup algorithm: an argument system with a common reference string is not covered.
 -/
 
-open OracleComp OracleSpec ENNReal
+open OracleComp OracleSpec
 
 namespace SphincsG.SW
 
-/-- A non-interactive argument system with statements `X` and proofs `Pf`: a prover in the
-monad `m` and a pure verifier. -/
-structure NIArg (m : Type → Type) [Monad m] (X Pf : Type) where
-  /-- `Prove(x) → π`. -/
-  prove (x : X) : m Pf
-  /-- `Ver(x, π) → b`, deterministic and oracle-free. -/
-  verify (x : X) (π : Pf) : Bool
+/-- A non-interactive argument system in the random-oracle model, with statements `X` and proofs
+`Pf`: `aSpec` is the argument's own random oracle, `spec` the ambient oracle world in which
+statements are evaluated. The prover may query both; the verifier only the argument's oracle. -/
+structure NIArg {ι κ : Type} (spec : OracleSpec ι) (aSpec : OracleSpec κ) (X Pf : Type) where
+  /-- `Prove^{ρ}(x) → π`, with access to the ambient oracles and the argument's oracle `ρ`. -/
+  prove (x : X) : OracleComp (spec + aSpec) Pf
+  /-- `Ver^{ρ}(x, π) → b`, deterministic given the argument's oracle `ρ`. -/
+  verify (x : X) (π : Pf) : OracleComp aSpec Bool
 
 end SphincsG.SW
