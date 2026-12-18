@@ -1,5 +1,8 @@
 # SPHINCS-G: Lean 4 formalization
 
+> [!WARNING]
+> **Not audited** This repository is part of a research project and has not been formally audited. Use at your own risk.
+
 Machine-checked security statements for the hardware-only SPHINCS-G signing strategy (a
 SPHINCS+/SLH-DSA signer with message-independent preprocessing and bounded grinding), built on
 [VCVio](https://github.com/Verified-zkEVM/VCVio) and its SLH-DSA formalization.
