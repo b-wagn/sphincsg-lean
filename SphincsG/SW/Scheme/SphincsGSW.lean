@@ -182,14 +182,21 @@ structure Msg₃ (gp : ValidatedParams) (core : CorePrimitives gp.params.toParam
   /-- The replacement entry for the consumed slot. -/
   fresh : Prepared gp core
 
-/-! ### Algorithms -/
+/-! ### Algorithms
+
+The algorithms in the order of the protocol. Those that do not use the argument system are
+generic in the monad `m` (they are also used, in the scheme's world, by the reductions and the
+proof); `swSign₀`, `hwSign₁With` and the scheme itself use the argument system and live in the
+world `romSpec core + aSpec`. -/
 
 section algorithms
 
-variable {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
+variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
+  {m : Type → Type} [Monad m] [MonadLiftT ProbComp m]
   [HasQuery (publicHashSpec core) m] [HasQuery (grindSpec core) m]
   [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
-  [SampleableType core.Y]
+  [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
+  {κ : Type} (aSpec : OracleSpec κ) {Pf : Type}
 
 /-- `HWBoot(sk)`: boot as in the hardware-only scheme; the boot message is the prepared list. -/
 def hwBoot (sk : SecretKeyCore core) : m (HwState gp core × HwStateSW gp core) := do
@@ -214,6 +221,19 @@ def hwSign₀With (seed : List Byte → m core.W) (_sk : SecretKeyCore core) (hs
 def hwSign₀ (sk : SecretKeyCore core) (hst : HwStateSW gp core) (msg : List Byte) :
     m (Option (core.W × HwStateSW gp core)) :=
   hwSign₀With core (seedPrf core sk) sk hst msg
+
+/-- `SWSign₀(sst, m, W)`: grind, and send the first hitting counter with a proof that it is the
+first hit. The prover may query the argument's oracle. -/
+def swSign₀ (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
+    (sst : SwState gp core) (msg : List Byte) (W : core.W) :
+    OracleComp (romSpec core + aSpec) (Option ((ℕ × Pf) × Session gp core)) := do
+  let hit ← embed core aSpec
+    (grind (m := OracleComp (romSpec core)) core sst.pk (insts sst.prep) msg W)
+  match hit with
+  | none => return none
+  | some (ctr, i, _, _) =>
+      let π ← arg.prove ⟨W, msg, sst.pk, (insts sst.prep), ctr⟩
+      return some ((ctr, π), ⟨sst, msg, W, i⟩)
 
 /-- A located hit: the slot, the randomizer and the digest. -/
 abbrev Hit (gp : ValidatedParams) (core : CorePrimitives gp.params.toParams) [GrindSeed core] :=
@@ -253,35 +273,6 @@ def hwFinish (locate : GrindStatement gp core → m (Option (Hit gp core)))
       let fresh ← prepare core sk I'
       return some (⟨R, forsSig, hst.prep[i].htSig, fresh⟩, (msg, σ),
         ⟨hst.prep.set i fresh, none⟩)
-
-/-- `SWSign₁(st, spm₃)`: assemble the signature and replace the consumed slot. -/
-def swSign₁ (sess : Session gp core) (p₃ : Msg₃ gp core) :
-    m (Option (SignatureCore gp.params.toParams core × SwState gp core)) :=
-  pure (some (⟨p₃.R, p₃.forsSig, p₃.htSig⟩, ⟨sess.sst.pk, sess.sst.prep.set sess.slot p₃.fresh⟩))
-
-end algorithms
-
-/-! ### The algorithms that use the argument system, and the scheme -/
-
-section scheme
-
-variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
-  [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
-  [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
-  {κ : Type} (aSpec : OracleSpec κ) {Pf : Type}
-
-/-- `SWSign₀(sst, m, W)`: grind, and send the first hitting counter with a proof that it is the
-first hit. The prover may query the argument's oracle. -/
-def swSign₀ (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
-    (sst : SwState gp core) (msg : List Byte) (W : core.W) :
-    OracleComp (romSpec core + aSpec) (Option ((ℕ × Pf) × Session gp core)) := do
-  let hit ← embed core aSpec
-    (grind (m := OracleComp (romSpec core)) core sst.pk (insts sst.prep) msg W)
-  match hit with
-  | none => return none
-  | some (ctr, i, _, _) =>
-      let π ← arg.prove ⟨W, msg, sst.pk, (insts sst.prep), ctr⟩
-      return some ((ctr, π), ⟨sst, msg, W, i⟩)
 
 /-- `HWSign₁(sk, hst, (ctr, π))` with hit location `locate`: on a pending session and a counter
 below `L`, run the verifier (which queries the argument's oracle); if it accepts, locate the hit
@@ -324,6 +315,11 @@ def hwSign₁Hybrid (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) P
         HwStateSW gp core)) :=
   hwSign₁With core aSpec (locateFirst core) arg sk hst p₂
 
+/-- `SWSign₁(st, spm₃)`: assemble the signature and replace the consumed slot. -/
+def swSign₁ (sess : Session gp core) (p₃ : Msg₃ gp core) :
+    m (Option (SignatureCore gp.params.toParams core × SwState gp core)) :=
+  pure (some (⟨p₃.R, p₃.forsSig, p₃.htSig⟩, ⟨sess.sst.pk, sess.sst.prep.set sess.slot p₃.fresh⟩))
+
 /-- **The SPHINCS-G software-assisted scheme**, for an argument system `arg` for the language of
 first hits whose prover and verifier have access to their own random oracle `aSpec`. -/
 def scheme (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf) :
@@ -346,6 +342,6 @@ def scheme (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf) :
 abbrev hwSpecSW :=
   WSSHS.hwSpec (List Byte) (HwState gp core) core.W (ℕ × Pf) (Msg₃ gp core) (HwStateSW gp core)
 
-end scheme
+end algorithms
 
 end SphincsG.SW
