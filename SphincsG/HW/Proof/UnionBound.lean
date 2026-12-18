@@ -125,7 +125,7 @@ omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType co
 theorem cache_le_of_mem {α : Type} {oa : OracleComp (romSpec core) α}
     {c : (hashSpec core).QueryCache} {z : α × (hashSpec core).QueryCache}
     (hz : z ∈ support ((simulateQ (Hrom core) oa).run c)) : c ≤ z.2 :=
-  roSim.le_of_mem_support_run oa c z hz
+  OracleComp.le_snd_of_mem_support_run_unifFwdImpl_add_withCaching uniformSampleImpl oa hz
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
 /-- An `H_msg` query returns the value cached afterwards. -/
@@ -439,9 +439,9 @@ theorem jointForge_le (adv : WSHS.UnforgeableAdversary (romScheme core)) :
       (runtime core).evalDist (jointExperimentW core adv) {b | b.2.1 = true} +
       (runtime core).evalDist (jointExperimentW core adv) {b | b.2.2 = true} := by
   unfold runtime
-  rw [ProbCompRuntime.rom_evalDist, evalDist_apply _ MeasurableSet.of_discrete,
-    evalDist_apply _ MeasurableSet.of_discrete, evalDist_apply _ MeasurableSet.of_discrete]
-  refine (probEvent_mono ?_).trans (probEvent_or_le _ _ _)
+  rw [ProbCompRuntime.rom_evalDist, ← prEvent_eq_evalDist_of_discrete,
+    ← prEvent_eq_evalDist_of_discrete, ← prEvent_eq_evalDist_of_discrete]
+  refine (prEvent_mono_of_support _ _ _ ?_).trans (prEvent_or_le _ _ _)
   intro b hb h
   exact forge_imp core adv b hb h
 

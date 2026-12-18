@@ -151,7 +151,7 @@ theorem fillAll_glocal {u : HState core → HState core} (hu : GLocal u) :
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 /-- The law of the hidden-key fill after a globally local update. -/
 theorem probOutput_fillHidden_glocal {u : HState core → HState core} (hu : GLocal u) (d : HState core)
-    (z : HState core) : Pr[= z | fillHidden (u d)] = Pr[= z | u <$> fillHidden d] := by
+    (z : HState core) : Pr{let x ← fillHidden (u d)}[x = z] = Pr{let x ← u <$> fillHidden d}[x = z] := by
   unfold fillHidden
   have hperm : (hmsgs (u d)).Perm (hmsgs d) := by
     rw [List.perm_ext_iff_of_nodup (hmsgs_nodup _) (hmsgs_nodup _)]

@@ -320,6 +320,7 @@ theorem withBootPure_internalize [Nonempty Pf]
   simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
     id_map, StateT.run'_eq, StateT.run_bind, map_bind, internImpl, StateT.run_mk, bind_assoc,
     pure_bind]
+  exact bind_congr fun ⟨bm, hst₀⟩ => rfl
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
 /-- **`B₃` is the pure-gate `B₃` applied to the internalized forger.** -/

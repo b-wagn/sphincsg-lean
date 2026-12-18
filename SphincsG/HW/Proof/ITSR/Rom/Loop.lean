@@ -159,7 +159,7 @@ theorem Φ_hs_le (b : Budget) {s : FState core} (hf : s.flag = false)
   unfold ΦE
   rw [← hit_pieces core s R M y i I' hE w (nDraws gp b) F]
   have hseeds : seeds core (hs core s R M y i I').cache = seeds core s.cache :=
-    seeds_cacheQuery_of_notGrind core _ y (notGrind_hIdx core R M)
+    seeds_cacheQuery_of_notGrind core _ (t := hIdx core R M) y (notGrind_hIdx core R M)
   rw [hseeds]
   have hF' : ((Fcnt gp b : ℕ) : ℝ≥0∞) ≤ (F : ℝ≥0∞) := by exact_mod_cast hF
   gcongr
@@ -210,7 +210,7 @@ theorem fAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (f : ℕ) (b :
   rw [StateT.run_bind, roStep_run]
   rcases hc : s.cache (hIdx core R M) with _ | y'
   · -- a fresh pair
-    simp only [Option.isSome_none, Bool.false_eq_true, if_false, add_zero, expect_bind, expect_pure,
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false, add_zero, expect_bind, expect_pure,
       uniform_range_hIdx]
     have hE : (R, M) ∉ E := by rw [hEdef, mem_toFinset_hmsgSet, hc]; simp
     -- the bound as a function of the digest's instance and leaves
@@ -232,7 +232,7 @@ theorem fAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (f : ℕ) (b :
         rw [Φin_of_finite core W f b (s := cq core s R M y) hf hfin',
           toFinset_cacheQuery_hmsg core hfin hfin']
         unfold ΦinE
-        rw [seedsW_cacheQuery_of_notGrind core _ y (notGrind_hIdx core R M)]
+        rw [seedsW_cacheQuery_of_notGrind core _ (t := hIdx core R M) y (notGrind_hIdx core R M)]
         exact add_le_add (newCand_le core s R M y hE w (n + 1) F) le_rfl
       · simp only [Option.elim_some]
         rw [expect_uniform]
@@ -271,7 +271,7 @@ theorem fAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (f : ℕ) (b :
     push_cast
     exact this
   · -- a landing
-    simp only [Option.isSome_some, if_true]
+    simp only [Option.isSome_some, ite_true]
     have hE : (R, M) ∈ E := by rw [hEdef, mem_toFinset_hmsgSet, hc]; rfl
     refine (fAfterY_bound core M R y' cont s b _ hcont0).trans ?_
     rcases hslot : ITSRGRC.Prepared.findSlot gp.params.B s.Prep (instOf y') with _ | i
@@ -282,7 +282,8 @@ theorem fAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (f : ℕ) (b :
       rw [expect_uniform]
       set X : Inst gp → ℝ≥0∞ := fun I' => candSumT core (hl core s R M y' i I') E w n (F + 1) +
         ((F + 1 : ℕ) : ℝ≥0∞) * avgA core (hl core s R M y' i I') E w n (F + 1) with hX
-      have hI : ∀ I' : Inst gp, Φ core b ⟨s.Prep.set i I', s.Q ++ [(R, M, y')], s.cache, s.flag⟩ ≤
+      have hI : ∀ I' : Inst gp, Φ core b ⟨s.Prep.set i I',
+          s.Q ++ ([(R, M, y')] : List (core.Y × HmsgInput core × Dig gp)), s.cache, s.flag⟩ ≤
           X I' + (b.target : ℝ≥0∞) * (seedsW core s.cache W + b.grind + b.target) / cardW core :=
         fun I' => (Φ_hl_le core b hf hfin R M y' i I' w hw (F + 1) (hF.trans (Nat.le_succ F))).trans
           (by rw [hX]; push_cast; exact add_le_add le_rfl hseedW)
@@ -447,7 +448,7 @@ theorem fLoop_bound (M : HmsgInput core) (W : core.W) (b : Budget) :
         intro R
         set s₁ : FState core := { s with cache := s.cache.cacheQuery (gIdx core W ctr) R } with hs₁
         have hfin₁ : (hmsgSet core s₁.cache).Finite :=
-          (finite_cacheQuery_of_notHmsg core R (notHmsg_gIdx core W ctr)).2 hfin
+          (finite_cacheQuery_of_notHmsg core (t := gIdx core W ctr) R (notHmsg_gIdx core W ctr)).2 hfin
         have hE₁ : hfin₁.toFinset = E := toFinset_cacheQuery_of_notHmsg core (notHmsg_gIdx core W ctr) hfin hfin₁
         have hinv₁ : ∀ ctr', ctr + 1 ≤ ctr' → ctr' < ctr + 1 + fuel →
             s₁.cache (gIdx core W ctr') = none := by

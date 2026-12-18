@@ -15,9 +15,25 @@ lake exe cache get
 lake build
 ```
 
-Toolchain `leanprover/lean4:v4.34.0`, VCVio pinned in `lakefile.toml`. The development has no
-`sorry`; `lake env lean tools/Axioms.lean` prints the axioms of the main theorems (`propext`,
-`Classical.choice`, `Quot.sound` only).
+Toolchain `leanprover/lean4:v4.36.0`, VCVio pinned in `lakefile.toml` (a revision on the same
+toolchain). The development has no `sorry`; `lake env lean tools/Axioms.lean` prints the axioms
+of the main theorems (`propext`, `Classical.choice`, `Quot.sound` only).
+
+### Independent kernel check (optional)
+
+Lake 4.36 can re-check the whole development, Mathlib and VCVio included, with independent
+kernels:
+
+```
+lake check             # export and replay through Lean's own kernel
+lake check --paranoid  # in addition: leanchecker-paranoid, lean4lean, nanoda, con-leche, con-ron
+```
+
+Both run inside a `bubblewrap` sandbox (`bwrap` must be installed); without it, pass
+`--inadvisably-no-sandbox`, and Lake marks the run as not trustworthy. The paranoid run takes
+well over an hour on a laptop. The checkers do not know this project: they replay every
+declaration the final environment depends on, so a failure in one of them can also come from
+Lean core or Mathlib.
 
 ## Layout
 

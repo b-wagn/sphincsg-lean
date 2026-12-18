@@ -127,7 +127,7 @@ theorem gAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (ctr f : ℕ) 
   rw [StateT.run_bind, gStep_run]
   rcases hc : c (hIdx core R M) with _ | y'
   · -- a fresh pair
-    simp only [Option.isSome_none, Bool.false_eq_true, if_false, add_zero, expect_bind,
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false, add_zero, expect_bind,
       expect_pure, uniform_range_hIdx]
     have hE : (R, M) ∉ E := by rw [hEdef, mem_toFinset_hmsgSet, hc]; simp
     -- the bound as a function of the digest's instance and leaves
@@ -155,7 +155,7 @@ theorem gAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (ctr f : ℕ) 
         rw [toFinset_cacheQuery_hmsg core hfin hfin']
         have hresW : resW core b (c.cacheQuery (hIdx core R M) y) W = resW core b c W := by
           unfold resW
-          rw [seedsW_cacheQuery_of_notGrind core _ y (notGrind_hIdx core R M)]
+          rw [seedsW_cacheQuery_of_notGrind core _ (t := hIdx core R M) y (notGrind_hIdx core R M)]
         rw [hresW]
         refine add_le_add ?_ le_rfl
         unfold coreE ghostSum ghostT
@@ -217,7 +217,7 @@ theorem gAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (ctr f : ℕ) 
       rw [Finset.sum_comm]
       exact Finset.sum_le_sum fun p _ => sum_qInst_ghostB_le core _ E w (n + 1) F p
   · -- a landing
-    simp only [Option.isSome_some, if_true]
+    simp only [Option.isSome_some, ite_true]
     have hE : (R, M) ∈ E := by rw [hEdef, mem_toFinset_hmsgSet, hc]; rfl
     refine (gAfterY_bound core M R W ctr y' cont _ b _ hcont0).trans ?_
     rcases hslot : ITSRGRC.Prepared.findSlot gp.params.B P (instOf y') with _ | i
@@ -225,7 +225,7 @@ theorem gAfterR_le (M : HmsgInput core) (R : core.Y) (W : core.W) (ctr f : ℕ) 
       exact (potIn_le_Υ core W f b hfin).trans le_self_add
     · simp only [Option.elim_some]
       have hgood : Good core ⟨P, Q, c, false, G, some (M, W, some (ctr, i, R, y'))⟩ := by
-        show Cached core c (Q ++ G ++ [(R, M, y')])
+        show Cached core c (Q ++ G ++ ([(R, M, y')] : List (core.Y × HmsgInput core × Dig gp)))
         rw [cached_append]
         exact ⟨hG, (cached_singleton core).2 hc⟩
       rw [pot_of_good core b rfl hgood]
@@ -385,7 +385,7 @@ theorem gLoop_bound (M : HmsgInput core) (W : core.W) (b : Budget) :
         set g₁ : GState core := { g with cache := g.cache.cacheQuery (gIdx core W ctr) R } with hg₁
         have hle : g.cache ≤ g₁.cache := QueryCache.le_cacheQuery _ (hinv ctr le_rfl (by omega))
         have hfin₁ : (hmsgSet core g₁.cache).Finite :=
-          (finite_cacheQuery_of_notHmsg core R (notHmsg_gIdx core W ctr)).2 hfin
+          (finite_cacheQuery_of_notHmsg core (t := gIdx core W ctr) R (notHmsg_gIdx core W ctr)).2 hfin
         have hE₁ : hfin₁.toFinset = E :=
           toFinset_cacheQuery_of_notHmsg core (notHmsg_gIdx core W ctr) hfin hfin₁
         have hG₁ : Cached core g₁.cache (g₁.Q ++ g₁.ghosts) := Cached.mono core hle hG

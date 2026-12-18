@@ -90,9 +90,9 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 
 /-- A uniform digest, as the output distribution of the sampler. -/
 theorem sum_probOutput_digest (G : Inst gp → (Fin gp.params.toParams.k → LeafIdx gp) → ℝ≥0∞) :
-    ∑ y : Dig gp, Pr[= y | ($ᵗ Dig gp : ProbComp _)] * G (instOf y) (leafVec y) =
+    ∑ y : Dig gp, Pr{let x ← ($ᵗ Dig gp : ProbComp _)}[x = y] * G (instOf y) (leafVec y) =
       ∑ I, ∑ ℓ, qInst gp * (∏ _j : Fin gp.params.toParams.k, pLeaf gp) * G I ℓ := by
-  simp_rw [probOutput_uniformSample]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
   exact sum_uniform_digest G
 
 /-! ### One fresh leaf -/
@@ -171,10 +171,10 @@ theorem sum_indicator_insert (S : Finset (LeafIdx gp)) (l : LeafIdx gp) :
       intro v
       by_cases hv : v = l
       · subst hv; simp
-      · rw [if_neg hv, if_neg]
+      · rw [ite_eq_right hv, ite_eq_right]
         simp [hl, Ne.symm hv]
     simp_rw [hnot]
-    rw [if_neg hl, tsub_zero, one_mul]
+    rw [ite_eq_right hl, tsub_zero, one_mul]
     have h2 : ∀ v : LeafIdx gp, pLeaf gp * (1 - if v = l then (1 : ℝ≥0∞) else 0) =
         if v = l then 0 else pLeaf gp := by
       intro v
@@ -196,10 +196,10 @@ omit [SampleableType (Bytes gp.params.m)] in
 theorem sum_uniform_ite (E₁ E₀ : ℝ≥0∞) (J : Inst gp) :
     ∑ a : Inst gp, qInst gp * (if a = J then E₁ else E₀) = (1 - qInst gp) * E₀ + qInst gp * E₁ := by
   classical
-  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ J), if_pos rfl]
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ J), ite_eq_left rfl]
   have h : ∀ a ∈ Finset.univ.erase J, qInst gp * (if a = J then E₁ else E₀) = qInst gp * E₀ := by
     intro a ha
-    rw [if_neg (Finset.ne_of_mem_erase ha)]
+    rw [ite_eq_right (Finset.ne_of_mem_erase ha)]
   rw [Finset.sum_congr rfl h, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ J),
     Finset.card_univ, nsmul_eq_mul, ← mul_assoc, cast_pred_mul_inv Fintype.card_pos]
 
@@ -258,10 +258,10 @@ omit [SampleableType (Bytes gp.params.m)] in
 /-- The multiplicity of `J` in a fresh prepared list is `Bin(B, 2^{-h})`. -/
 theorem sum_uniform_prepared (F : ℕ → ℝ≥0∞) (J : Inst gp) :
     ∑ v : ITSRGRC.Prepared (Inst gp) gp.params.B,
-        Pr[= v | ($ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B : ProbComp _)] * F (uCount v J) =
+        Pr{let x ← ($ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B : ProbComp _)}[x = v] * F (uCount v J) =
       binomExp gp.params.B (qInst gp) F := by
   classical
-  simp_rw [probOutput_uniformSample]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
   rw [← sum_uniform_fun F J gp.params.B]
   have hcard : (Fintype.card (ITSRGRC.Prepared (Inst gp) gp.params.B) : ℝ≥0∞)⁻¹ =
       qInst gp ^ gp.params.B := by

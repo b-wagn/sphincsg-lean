@@ -4,14 +4,11 @@ defaultTargets = ["SphincsG"]
 [leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false
-# VCVio (at the pinned revision) deprecates its whole `Pr[…]` API in favor of a measure-theoretic
-# one; migrating is out of scope, so deprecation warnings are off.
-linter.deprecated = false
 
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio"
-rev = "f5119c64ebb055d69c143704e12eba6df7dc386c"
+rev = "f1e63c780de398fb62206dd5890f27e1ad64e0e6"
 
 [[lean_lib]]
 name = "SphincsG"

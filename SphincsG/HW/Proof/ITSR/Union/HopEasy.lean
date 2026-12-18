@@ -23,7 +23,7 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 /-- The per-query commutation with the target seeds fixed. -/
 def StepT (T : Finset core.W) (t : (advSpec core).Domain) (d : HState core) : Prop :=
   ∀ p : (advSpec core).Range t × BState core,
-    Pr[= p | ResT T d >>= fun s => (KS core t).run s] = Pr[= p | thenRes (ResT T) ((KH core t).run d)]
+    Pr{let x ← ResT T d >>= fun s => (KS core t).run s}[x = p] = Pr{let x ← thenRes (ResT T) ((KH core t).run d)}[x = p]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem toB_bad_of_sameFields {d d₁ : HState core} (h : SameFields d d₁) (T : Finset core.W) :
@@ -111,7 +111,7 @@ theorem stepT_grind_mem (T : Finset core.W) (d : HState core) (hT : ∀ W ∈ T,
     intro d₁ h
     rw [KS_run_good core _ (by rw [toB_bad_of_sameFields h, hb])]
     show (KS₀ core (.inl (.inr (.inr (W, ctr))))).run (toB d₁ T) = _
-    simp only [KS₀, StateT.run_bind, StateT.run_get, pure_bind, toB_tseeds, hWT, if_false, StateT.run_set]
+    simp only [KS₀, StateT.run_bind, StateT.run_get, pure_bind, toB_tseeds, hWT, ite_false, StateT.run_set]
     have : ((toB d₁ T).1, (⟨insert W (toB d₁ T).2.gseeds, T, (toB d₁ T).2.bad⟩ : Book core)) =
         toB d₁ T := by
       simp [toB, h.gseeds, Finset.insert_eq_of_mem hW]
@@ -120,7 +120,7 @@ theorem stepT_grind_mem (T : Finset core.W) (d : HState core) (hT : ∀ W ∈ T,
     rw [KH_run_good core _ hb]
     show (grindH core W ctr).run d = _
     unfold grindH
-    simp only [StateT.run_bind, StateT.run_get, pure_bind, hW, if_true]
+    simp only [StateT.run_bind, StateT.run_get, pure_bind, hW, ite_true]
     rfl
   rcases hc : d.cache t with _ | u₀
   · refine kernel_glocal T d ($ᵗ (hashSpec core).Range t) id

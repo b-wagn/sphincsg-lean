@@ -36,34 +36,29 @@ theorem itsrgrc_tight_of_hops (adv : ITSRGRC.Adversary (hmsgProblem core) gp.par
     (q₁ q₂ qH qG : ℕ) (hq : adv.QueryBound q₁ q₂) (hH : HmsgQueryBound adv qH)
     (hG : GrindQueryBound adv qG)
     (hopWin : ∀ Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B,
-      Pr[fun z => WinsB z ∧ ¬ z.2.2.bad = true |
-          (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] ≤
-        Pr[fun z => WinsH z ∧ z.2.bad = false |
-          (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)])
+      Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB z ∧ ¬ z.2.2.bad = true] ≤
+        Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[WinsH z ∧ z.2.bad = false])
     (hopBad : ∀ Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B,
-      Pr[fun z => z.2.2.bad = true |
-          (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] ≤
-        Pr[fun z => z.2.bad = true |
-          (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)])
+      Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[z.2.2.bad = true] ≤
+        Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[z.2.bad = true])
     (coins : ∀ Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B,
-      Pr[fun z => z.2.bad = true |
-          (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)] ≤ coinTerm core q₂ qG) :
+      Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[z.2.bad = true] ≤ coinTerm core q₂ qG) :
     ITSRGRC.advantage (runtime core) adv ≤
       itsrgrcBoundTight gp.params.toParams gp.params.B gp.params.L q₁ q₂ qH qG (Nat.card core.Y)
         (Nat.card core.W) := by
   rw [advantage_eq_KB]
   have hper : ∀ Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B,
-      Pr[WinsB | (simulateQ (KB core) (ext core adv Prep₀)).run (initB core Prep₀)] ≤
+      Pr{let x ← (simulateQ (KB core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB x] ≤
         ΦH (qH + 1, qG, q₁, q₂) (initH core Prep₀) + coinTerm core q₂ qG := by
     intro Prep₀
     refine (winsB_le_seedless core adv Prep₀).trans (add_le_add ?_ ?_)
     · exact (hopWin Prep₀).trans (winsH_le_ΦH_init adv q₁ q₂ qH qG hq hH hG Prep₀)
     · exact (hopBad Prep₀).trans (coins Prep₀)
-  calc ∑' Prep₀, Pr[= Prep₀ | $ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B] *
-        Pr[WinsB | (simulateQ (KB core) (ext core adv Prep₀)).run (initB core Prep₀)]
+  calc ∑' Prep₀, Pr{let x ← $ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B}[x = Prep₀] *
+        Pr{let x ← (simulateQ (KB core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB x]
       ≤ expect ($ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B)
           (fun Prep₀ => ΦH (qH + 1, qG, q₁, q₂) (initH core Prep₀) + coinTerm core q₂ qG) :=
-        ENNReal.tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left (hper Prep₀) zero_le
+        tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left (hper Prep₀) zero_le
     _ ≤ expect ($ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B)
           (fun Prep₀ => ΦH (qH + 1, qG, q₁, q₂) (initH core Prep₀)) + coinTerm core q₂ qG := by
         rw [expect_add]
@@ -77,15 +72,11 @@ theorem itsrgrc_tight_of_hop (adv : ITSRGRC.Adversary (hmsgProblem core) gp.para
     (q₁ q₂ qH qG : ℕ) (hq : adv.QueryBound q₁ q₂) (hH : HmsgQueryBound adv qH)
     (hG : GrindQueryBound adv qG)
     (hopWin : ∀ Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B,
-      Pr[fun z => WinsB z ∧ ¬ z.2.2.bad = true |
-          (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] ≤
-        Pr[fun z => WinsH z ∧ z.2.bad = false |
-          (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)])
+      Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB z ∧ ¬ z.2.2.bad = true] ≤
+        Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[WinsH z ∧ z.2.bad = false])
     (hopBad : ∀ Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B,
-      Pr[fun z => z.2.2.bad = true |
-          (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] ≤
-        Pr[fun z => z.2.bad = true |
-          (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)]) :
+      Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[z.2.2.bad = true] ≤
+        Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[z.2.bad = true]) :
     ITSRGRC.advantage (runtime core) adv ≤
       itsrgrcBoundTight gp.params.toParams gp.params.B gp.params.L q₁ q₂ qH qG (Nat.card core.Y)
         (Nat.card core.W) :=

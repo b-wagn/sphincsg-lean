@@ -23,8 +23,8 @@ section inj
 variable {S : Type} [DecidableEq S] [Fintype S] [Nonempty S]
 
 theorem sum_probOutput_assignF (A : Finset S) (h : ℕ) :
-    ∑ κ : Fin h → S, Pr[= κ | assignF A h] = 1 := by
-  have := tsum_probOutput_eq_one' (mx := assignF A h) NeverFail.probFailure_eq_zero
+    ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] = 1 := by
+  have := OracleComp.tsum_prEvent_eq_one (assignF A h)
   rwa [tsum_fintype] at this
 
 omit [Fintype S] [Nonempty S] in
@@ -52,9 +52,9 @@ theorem valid_swap_comp (A : Finset S) {R R' : S} (hR : R ∈ A) (hR' : R' ∈ A
 
 /-- The probability that item `j` is assigned a given slot of `A` is `1 / |A|`. -/
 theorem sum_assignF_hit (A : Finset S) {h : ℕ} (hh : h ≤ A.card) (j : Fin h) {R : S} (hR : R ∈ A) :
-    ∑ κ : Fin h → S, Pr[= κ | assignF A h] * (if κ j = R then 1 else 0) = (A.card : ℝ≥0∞)⁻¹ := by
+    ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] * (if κ j = R then 1 else 0) = (A.card : ℝ≥0∞)⁻¹ := by
   -- the value does not depend on the slot
-  set f : S → ℝ≥0∞ := fun R => ∑ κ : Fin h → S, Pr[= κ | assignF A h] * (if κ j = R then 1 else 0)
+  set f : S → ℝ≥0∞ := fun R => ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] * (if κ j = R then 1 else 0)
     with hf
   have hconst : ∀ R' ∈ A, f R' = f R := by
     intro R' hR'
@@ -77,12 +77,12 @@ theorem sum_assignF_hit (A : Finset S) {h : ℕ} (hh : h ≤ A.card) (j : Fin h)
     simp only [hf]
     rw [Finset.sum_comm]
     have hrow : ∀ κ : Fin h → S,
-        ∑ R' ∈ A, Pr[= κ | assignF A h] * (if κ j = R' then 1 else 0) = Pr[= κ | assignF A h] := by
+        ∑ R' ∈ A, Pr{let x ← assignF A h}[x = κ] * (if κ j = R' then 1 else 0) = Pr{let x ← assignF A h}[x = κ] := by
       intro κ
       rw [← Finset.mul_sum, Finset.sum_ite_eq]
       by_cases hv : Valid A κ
-      · rw [if_pos (hv.2 j), mul_one]
-      · rw [probOutput_assignF A h hh, if_neg hv, zero_mul]
+      · rw [ite_eq_left (hv.2 j), mul_one]
+      · rw [probOutput_assignF A h hh, ite_eq_right hv, zero_mul]
     simp_rw [hrow]
     exact sum_probOutput_assignF A h
   have hcard : (A.card : ℝ≥0∞) * f R = 1 := by
@@ -96,36 +96,36 @@ theorem sum_assignF_hit (A : Finset S) {h : ℕ} (hh : h ≤ A.card) (j : Fin h)
 
 /-- The probability that no item is assigned the slot `R`. -/
 theorem sum_assignF_miss (A : Finset S) {h : ℕ} (hh : h ≤ A.card) {R : S} (hR : R ∈ A) :
-    ∑ κ : Fin h → S, Pr[= κ | assignF A h] * (if ∀ j, κ j ≠ R then 1 else 0) =
+    ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] * (if ∀ j, κ j ≠ R then 1 else 0) =
       1 - (h : ℝ≥0∞) * (A.card : ℝ≥0∞)⁻¹ := by
   have hsplit : ∀ κ : Fin h → S, Valid A κ →
       (if ∀ j, κ j ≠ R then (1 : ℝ≥0∞) else 0) + ∑ j : Fin h, (if κ j = R then 1 else 0) = 1 := by
     intro κ hv
     by_cases hall : ∀ j, κ j ≠ R
-    · rw [if_pos hall, Finset.sum_eq_zero fun j _ => by rw [if_neg (hall j)], add_zero]
-    · rw [if_neg hall, zero_add]
+    · rw [ite_eq_left hall, Finset.sum_eq_zero fun j _ => by rw [ite_eq_right (hall j)], add_zero]
+    · rw [ite_eq_right hall, zero_add]
       push Not at hall
       obtain ⟨j₀, hj₀⟩ := hall
       rw [Finset.sum_eq_single j₀ (fun j _ hj => by
-        rw [if_neg]; intro hj'; exact hj (hv.1 (hj'.trans hj₀.symm)))
-        (fun h => absurd (Finset.mem_univ _) h), if_pos hj₀]
-  have hsum : ∑ κ : Fin h → S, Pr[= κ | assignF A h] * (if ∀ j, κ j ≠ R then 1 else 0) +
+        rw [ite_eq_right]; intro hj'; exact hj (hv.1 (hj'.trans hj₀.symm)))
+        (fun h => absurd (Finset.mem_univ _) h), ite_eq_left hj₀]
+  have hsum : ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] * (if ∀ j, κ j ≠ R then 1 else 0) +
       (h : ℝ≥0∞) * (A.card : ℝ≥0∞)⁻¹ = 1 := by
     have h2 : (h : ℝ≥0∞) * (A.card : ℝ≥0∞)⁻¹ =
-        ∑ κ : Fin h → S, Pr[= κ | assignF A h] * ∑ j : Fin h, (if κ j = R then 1 else 0) := by
+        ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] * ∑ j : Fin h, (if κ j = R then 1 else 0) := by
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
       simp_rw [sum_assignF_hit A hh _ hR]
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [h2, ← Finset.sum_add_distrib]
     have hrow : ∀ κ : Fin h → S,
-        Pr[= κ | assignF A h] * (if ∀ j, κ j ≠ R then 1 else 0) +
-          Pr[= κ | assignF A h] * ∑ j : Fin h, (if κ j = R then 1 else 0) =
-        Pr[= κ | assignF A h] := by
+        Pr{let x ← assignF A h}[x = κ] * (if ∀ j, κ j ≠ R then 1 else 0) +
+          Pr{let x ← assignF A h}[x = κ] * ∑ j : Fin h, (if κ j = R then 1 else 0) =
+        Pr{let x ← assignF A h}[x = κ] := by
       intro κ
       by_cases hv : Valid A κ
       · rw [← mul_add, hsplit κ hv, mul_one]
-      · rw [probOutput_assignF A h hh, if_neg hv, zero_mul, zero_mul, zero_add]
+      · rw [probOutput_assignF A h hh, ite_eq_right hv, zero_mul, zero_mul, zero_add]
     simp_rw [hrow]
     exact sum_probOutput_assignF A h
   exact (ENNReal.eq_sub_of_add_eq (by
@@ -201,10 +201,10 @@ theorem expect_lookupH (d : HState core) (R : core.Y) (M : HmsgInput core) (hv :
         expect ($ᵗ Dig gp) (fun y => g (.fresh y, d)) =
       ∑ κ : Fin (hiddenIdx d.pts M).length → core.Y,
         (∑ j : Fin (hiddenIdx d.pts M).length,
-            Pr[= κ | assignF A (hiddenIdx d.pts M).length] * (if κ j = R then 1 else 0) *
+            Pr{let x ← assignF A (hiddenIdx d.pts M).length}[x = κ] * (if κ j = R then 1 else 0) *
             g (.hidden ((hiddenIdx d.pts M).get j)
               (Option.elim (d.pts[(hiddenIdx d.pts M).get j]?) default HPt.y), d) +
-          Pr[= κ | assignF A (hiddenIdx d.pts M).length] * (if ∀ j, κ j ≠ R then 1 else 0) *
+          Pr{let x ← assignF A (hiddenIdx d.pts M).length}[x = κ] * (if ∀ j, κ j ≠ R then 1 else 0) *
             expect ($ᵗ Dig gp) (fun y => g (.fresh y, d))) := by
     rw [Finset.sum_add_distrib, Finset.sum_comm, ← Finset.sum_mul, sum_assignF_miss A hh hR]
     congr 1
@@ -223,19 +223,19 @@ theorem expect_lookupH (d : HState core) (R : core.Y) (M : HmsgInput core) (hv :
       obtain ⟨p, hp, -, -⟩ := hiddenIdx_spec d.pts M j
       simp only [hfind, hp, StateT.run_pure, expect_pure]
       rw [Finset.sum_eq_single j (fun j' _ hj' => by
-          rw [if_neg, mul_zero, zero_mul]
+          rw [ite_eq_right, mul_zero, zero_mul]
           intro h'
           exact hj' (hκ.1 (h'.trans hj.symm)))
         (fun h => absurd (Finset.mem_univ _) h)]
-      rw [if_pos hj, mul_one, if_neg (fun hall => hall j hj), mul_zero, zero_mul, add_zero, hp]
+      rw [ite_eq_left hj, mul_one, ite_eq_right (fun hall => hall j hj), mul_zero, zero_mul, add_zero, hp]
       rfl
     · push Not at hex
       have hfind := find?_eq_none_of_miss R hex
       simp only [hfind, StateT.run_bind, liftM_run_StateT', StateT.run_pure, bind_assoc, pure_bind,
         liftM_self, expect_bind, expect_pure]
-      rw [Finset.sum_eq_zero fun j _ => by rw [if_neg (hex j), mul_zero, zero_mul], zero_add,
-        if_pos hex, mul_one]
-  · rw [probOutput_assignF A _ hh, if_neg hκ]
+      rw [Finset.sum_eq_zero fun j _ => by rw [ite_eq_right (hex j), mul_zero, zero_mul], zero_add,
+        ite_eq_left hex, mul_one]
+  · rw [probOutput_assignF A _ hh, ite_eq_right hκ]
     simp
 
 end SphincsG.Proof.ITSR.Union

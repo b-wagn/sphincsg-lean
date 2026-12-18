@@ -167,10 +167,10 @@ theorem sum_Dc_eq (s : FState core) (E : Finset (core.Y × HmsgInput core)) (w :
       ∑ c' ∈ E.erase c, powSum w ((E.erase c).erase c') (fun S => gC core s w n F c (insert c' S)) := by
   unfold Dc
   by_cases hcE : c ∈ E
-  · rw [← Finset.add_sum_erase _ _ hcE, if_pos rfl, zero_add]
-    exact Finset.sum_congr rfl fun c' hc' => if_neg (Finset.ne_of_mem_erase hc').symm
+  · rw [← Finset.add_sum_erase _ _ hcE, ite_eq_left rfl, zero_add]
+    exact Finset.sum_congr rfl fun c' hc' => ite_eq_right (Finset.ne_of_mem_erase hc').symm
   · rw [Finset.erase_eq_of_notMem hcE]
-    exact Finset.sum_congr rfl fun c' hc' => if_neg fun h => hcE (by rw [h]; exact hc')
+    exact Finset.sum_congr rfl fun c' hc' => ite_eq_right fun h => hcE (by rw [h]; exact hc')
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- **The binomial inequality for one candidate's term.** -/
@@ -227,8 +227,8 @@ theorem gC_hl_of_notFresh (hc' : s.cache (hIdx core R M) = some y')
     have hσ : σS core (hl core s R M y' i I') S y_c = σS core s S y_c := by
       funext j; unfold σS; rw [hsel]
     by_cases h : Fresh3 core s.Q c y_c
-    · rw [if_pos (hfr.2 h), if_pos h, hcind, hσ]
-    · rw [if_neg (fun h' => h (hfr.1 h')), if_neg h]
+    · rw [ite_eq_left (hfr.2 h), ite_eq_left h, hcind, hσ]
+    · rw [ite_eq_right (fun h' => h (hfr.1 h')), ite_eq_right h]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gI_hl_of_notFresh (hc' : s.cache (hIdx core R M) = some y')
@@ -262,7 +262,7 @@ theorem candT_hl_le (hc' : s.cache (hIdx core R M) = some y') {E : Finset (core.
     ∑ I' : Inst gp, qInst gp * candT core (hl core s R M y' i I') E w n F c ≤
       candT core s E w (n + 1) F c + Dc core s E w (n + 1) F (R, M) c := by
   unfold Dc
-  rw [if_neg hc]
+  rw [ite_eq_right hc]
   by_cases hfr : Fresh3 core s.Q (R, M) y'
   · rcases hcc : s.cache (hIdx core c.1 c.2) with _ | y_c
     · have : ∀ I', candT core (hl core s R M y' i I') E w n F c = 0 := fun I' =>
@@ -380,7 +380,7 @@ theorem landing_main_ghost_le (hc' : s.cache (hIdx core R M) = some y')
     have hne : c ≠ (R, M) := Finset.ne_of_mem_erase hc
     have := candT_hl_le core s R M y' i hc' hE w n F hne
     unfold Dc at this
-    rwa [if_neg hne] at this
+    rwa [ite_eq_right hne] at this
   have h2 := avgA_hl_le core s R M y' i hc' hE w n F
   have h3 := candT_set_le core s i E w n F (R, M)
   calc _ ≤ _ := add_le_add (add_le_add h1 h2) h3

@@ -173,7 +173,7 @@ lazy random oracle started from the initial cache `c`, the argument's oracle is 
 oracle started from the empty cache. -/
 noncomputable def argRuntime (c : (hashSpec core).QueryCache) :
     ProbCompRuntime (OracleComp (romSpec core + aSpec)) where
-  toMeasureSemanticsVia :=
+  toSemanticsVia :=
     { Sem := StateT ((hashSpec core).QueryCache × aSpec.QueryCache) ProbComp
       instMonadSem := inferInstance
       interpret := simulateQ' (argWorldImpl core aSpec)

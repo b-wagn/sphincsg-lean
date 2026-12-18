@@ -150,12 +150,12 @@ lemma seedTerm_mono (b : Budget) (c : Cache core) (W : core.W) :
   ENNReal.div_le_div_right (mul_le_mul_of_nonneg_left
     (add_le_add (add_le_add (seeds_le_seedsW core _ W) le_rfl) le_rfl) zero_le) _
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [Fintype core.Y] [Fintype core.W] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [Fintype core.Y] [Fintype core.W] in
 /-- The sampler of an `H_msg` answer is the digest sampler. -/
 lemma uniform_range_hIdx (R : core.Y) (M : HmsgInput core) :
     ($ᵗ (hashSpec core).Range (hIdx core R M) : ProbComp _) = ($ᵗ Dig gp : ProbComp _) := rfl
 
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [Fintype core.Y] [Fintype core.W] in
 /-- The sampler of an `H^grind` answer is the randomizer sampler. -/
 lemma uniform_range_gIdx (W : core.W) (ctr : ℕ) :
     ($ᵗ (hashSpec core).Range (gIdx core W ctr) : ProbComp _) = ($ᵗ core.Y : ProbComp _) := rfl
@@ -188,7 +188,7 @@ theorem expect_tsum {α ι : Type} (x : ProbComp α) (f : ι → α → ℝ≥0�
     expect x (fun a => ∑' i, f i a) = ∑' i, expect x (fun a => f i a) := by
   unfold expect
   simp_rw [← ENNReal.tsum_mul_left]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 theorem expect_sum {α ι : Type} [Fintype ι] (x : ProbComp α) (f : ι → α → ℝ≥0∞) :
     expect x (fun a => ∑ i, f i a) = ∑ i, expect x (fun a => f i a) := by
@@ -206,13 +206,13 @@ theorem expect_finset_sum {α ι : Type} (t : Finset ι) (x : ProbComp α) (f : 
       rw [← ih]
       unfold expect
       simp_rw [mul_add]
-      exact ENNReal.tsum_add
+      exact tsum_add
 
 theorem expect_add {α : Type} (x : ProbComp α) (f g : α → ℝ≥0∞) :
     expect x (fun a => f a + g a) = expect x f + expect x g := by
   unfold expect
   simp_rw [mul_add]
-  exact ENNReal.tsum_add
+  exact tsum_add
 
 theorem expect_mul_left {α : Type} (x : ProbComp α) (c : ℝ≥0∞) (f : α → ℝ≥0∞) :
     expect x (fun a => c * f a) = c * expect x f := by
@@ -344,7 +344,7 @@ theorem step_grind (W : core.W) (ctr : ℕ) (b : Budget) (s : FState core) :
     · have hf' : s.flag = false := by simpa using hf
       by_cases hfin : (hmsgSet core s.cache).Finite
       · have hfin' : (hmsgSet core (s.cache.cacheQuery (gIdx core W ctr) R)).Finite :=
-          (finite_cacheQuery_of_notHmsg core R h1).2 hfin
+          (finite_cacheQuery_of_notHmsg core (t := gIdx core W ctr) R h1).2 hfin
         rw [Φ_of_finite core b (s := { s with cache := s.cache.cacheQuery (gIdx core W ctr) R }) hf' hfin',
           Φ_of_finite core _ hf' hfin, toFinset_cacheQuery_of_notHmsg core h1 hfin hfin',
           wgt_add_grind, nDraws_add_grind, Fcnt_add_grind]
@@ -364,7 +364,7 @@ theorem step_grind (W : core.W) (ctr : ℕ) (b : Budget) (s : FState core) :
               exact seeds_cacheQuery_grind_le core _ W ctr R
           _ = seeds core s.cache + (b2 + 1) + b4 := by ring
       · rw [Φ_of_infinite core b (s := { s with cache := s.cache.cacheQuery (gIdx core W ctr) R })
-          (fun h => hfin ((finite_cacheQuery_of_notHmsg core R h1).1 h)), Φ_of_infinite core _ hfin]
+          (fun h => hfin ((finite_cacheQuery_of_notHmsg core (t := gIdx core W ctr) R h1).1 h)), Φ_of_infinite core _ hfin]
 
 /-! ### `Reset` -/
 
@@ -439,13 +439,13 @@ theorem step_reset (b : Budget) (s : FState core) :
                 cind core s (instOf y) S *
                   Fterm (pLeaf gp) (qInst gp) (σS core s S y) (uCount P (instOf y)) n (xw gp w) F := by
               funext P
-              rw [gC_of_some core { s with Prep := P } w n F RM hy S, if_pos hfr]
+              rw [gC_of_some core { s with Prep := P } w n F RM hy S, ite_eq_left hfr]
               rfl
-            rw [h1, if_pos hfr, expect_mul_left]
+            rw [h1, ite_eq_left hfr, expect_mul_left]
             exact mul_le_mul_of_nonneg_left (expect_Fterm_prepared (gp := gp) _ _ _ _ _ _) zero_le
-          · rw [if_neg hfr]
+          · rw [ite_eq_right hfr]
             refine expect_le_of_le fun P _ => ?_
-            rw [gC_of_some core { s with Prep := P } w n F RM hy S, if_neg hfr]
+            rw [gC_of_some core { s with Prep := P } w n F RM hy S, ite_eq_right hfr]
       · -- instances
         refine Finset.sum_le_sum fun I _ => ?_
         unfold instA

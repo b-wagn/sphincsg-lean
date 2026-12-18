@@ -510,8 +510,8 @@ theorem KI_step_untilBad (arg : PureArg (OracleComp (romSpec core)) (GrindStatem
     (d : SndStateQ gp core Pf × (hashSpec core).QueryCache) (hd : ¬ Bad core d)
     (p : (romSpec core + hwSpecSW (gp := gp) core (Pf := Pf)).Range t ×
       (SndStateQ gp core Pf × (hashSpec core).QueryCache)) (hp : ¬ Bad core p.2) :
-    Pr[= p | (KI core (locateAt core) arg sk t).run d] =
-      Pr[= p | (KI core (locateFirst core) arg sk t).run d] := by
+    Pr{let x ← (KI core (locateAt core) arg sk t).run d}[x = p] =
+      Pr{let x ← (KI core (locateFirst core) arg sk t).run d}[x = p] := by
   rcases t with t | ⟨⟩ | msg | ⟨ctr, π⟩
   · rfl
   · rfl
@@ -533,31 +533,30 @@ theorem KI_step_untilBad (arg : PureArg (OracleComp (romSpec core)) (GrindStatem
     · by_cases hV : arg.verify ⟨W, msg, SecretKeyCore.pk core sk, insts hst.prep, ctr⟩ π = true
       · rw [instr_sig1_rom core _ arg sk hst Q none ctr π c msg W hpd hL hV,
           instr_sig1_rom core _ arg sk hst Q none ctr π c msg W hpd hL hV]
-        rw [map_bind, map_bind, probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
+        rw [prEvent_map, prEvent_map, OracleComp.prEvent_bind_eq_tsum,
+          OracleComp.prEvent_bind_eq_tsum]
         refine tsum_congr fun bc => ?_
         by_cases hbc : bc ∈ support ((simulateQ (Hrom core)
             (grindLang core ⟨W, msg, SecretKeyCore.pk core sk, insts hst.prep, ctr⟩)).run c)
         · rcases hb : bc.1 with _ | _
           · -- the flag is set: this outcome is flagged, hence excluded
             have hz : ∀ (locate : Locator gp core) (w' : Option (GrindStatement gp core × Pf)),
-                w'.isSome = true → Pr[= p |
-                (fun p : (_ × SndStateQ gp core Pf) × (hashSpec core).QueryCache =>
-                  (p.1.1, (p.1.2, p.2))) <$>
-                ((simulateQ (Hrom core) (hwSign₁WithPure core locate arg sk hst (ctr, π))).run bc.2 >>=
-                  fun rc => pure (sig1Post core rc.1 ((hst, Q), w'), rc.2))] = 0 := by
+                w'.isSome = true →
+                Pr{let x ← ((simulateQ (Hrom core) (hwSign₁WithPure core locate arg sk hst (ctr, π))).run bc.2 >>=
+                  fun rc => pure (sig1Post core rc.1 ((hst, Q), w'), rc.2))}[(x.1.1, (x.1.2, x.2)) = p] = 0 := by
               intro locate w' hw'
-              rw [probOutput_eq_zero_iff, support_map]
-              rintro ⟨y, hy, rfl⟩
+              refine (prEvent_eq_zero_iff _ _).2 fun y hy hyp => ?_
               obtain ⟨rc, -, hy⟩ := (mem_support_bind_iff _ _ _).1 hy
               simp only [mem_support_pure_iff] at hy
               subst hy
               apply hp
+              rw [← hyp]
               simpa [Bad] using hw'
             simp only [Bool.false_eq_true, ↓reduceIte]
             congr 1
             exact (hz (locateAt core) _ (by simp)).trans (hz (locateFirst core) _ (by simp)).symm
           · rw [hwSign₁WithPure_eq_of_true core arg sk hst ctr π c msg W hpd hL hV hbc hb]
-        · rw [(probOutput_eq_zero_iff _ _).2 hbc, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hbc, zero_mul, zero_mul]
       · rw [instr_sig1_rom_gate core _ arg sk hst Q none ctr π c
             (fun m W' h _ => by
               rw [hpd] at h
@@ -574,16 +573,17 @@ theorem KI_step_untilBad (arg : PureArg (OracleComp (romSpec core)) (GrindStatem
 /-- A generic consequence of identical-until-bad: a boolean statistic of the first game is at
 most the same statistic of the second game plus the probability of bad in the first. -/
 theorem probOutput_true_bind_le_untilBad {α σ : Type} (X₁ X₂ : ProbComp (α × σ))
-    (bad : σ → Prop) [DecidablePred bad] (f : α × σ → ProbComp Bool)
-    (h : ∀ p, ¬ bad p.2 → Pr[= p | X₁] = Pr[= p | X₂]) :
-    Pr[= true | X₁ >>= f] ≤ Pr[= true | X₂ >>= f] + Pr[fun p => bad p.2 | X₁] := by
-  rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+    (bad : σ → Prop) [DecidablePred bad] (f : α × σ → ProbComp Prop)
+    (h : ∀ p, ¬ bad p.2 → Pr{let x ← X₁}[x = p] = Pr{let x ← X₂}[x = p]) :
+    prEvent (X₁ >>= f) ≤ prEvent (X₂ >>= f) + Pr{let p ← X₁}[bad p.2] := by
+  rw [OracleComp.prEvent_bind_eq_tsum_prEvent, OracleComp.prEvent_bind_eq_tsum_prEvent,
+    OracleComp.prEvent_eq_tsum_ite, ← tsum_add]
+  refine tsum_le_tsum fun p => ?_
   by_cases hb : bad p.2
   · simp only [hb, ite_true]
-    calc Pr[= p | X₁] * Pr[= true | f p] ≤ Pr[= p | X₁] :=
-          mul_le_of_le_one_right' probOutput_le_one
-      _ ≤ Pr[= p | X₂] * Pr[= true | f p] + Pr[= p | X₁] := le_add_self
+    calc Pr{let x ← X₁}[x = p] * prEvent (f p) ≤ Pr{let x ← X₁}[x = p] :=
+          mul_le_of_le_one_right' (prEvent_le_one _)
+      _ ≤ Pr{let x ← X₂}[x = p] * prEvent (f p) + Pr{let x ← X₁}[x = p] := le_add_self
   · simp only [hb, ite_false, add_zero, h p hb, le_refl]
 
 /-- **Identical until bad, for the instrumented forgery games** at fixed keys, boot and cache:
@@ -593,13 +593,13 @@ theorem instr_inner_le (arg : PureArg (OracleComp (romSpec core)) (GrindStatemen
     (sk : SecretKeyCore core) (bm : HwState gp core) (hst₀ : HwStateSW gp core)
     (c : (hashSpec core).QueryCache)
     (tail : (List Byte × SignatureCore gp.params.toParams core) ×
-      (SndStateQ gp core Pf × (hashSpec core).QueryCache) → ProbComp Bool) :
-    Pr[= true | (simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
-        (((hst₀, []), none), c) >>= tail] ≤
-      Pr[= true | (simulateQ (KI core (locateFirst core) arg sk) (adv.main pk bm hst₀)).run
-        (((hst₀, []), none), c) >>= tail] +
-      Pr[fun p => Bad core p.2 | (simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
-        (((hst₀, []), none), c)] := by
+      (SndStateQ gp core Pf × (hashSpec core).QueryCache) → ProbComp Prop) :
+    prEvent ((simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
+        (((hst₀, []), none), c) >>= tail) ≤
+      prEvent ((simulateQ (KI core (locateFirst core) arg sk) (adv.main pk bm hst₀)).run
+        (((hst₀, []), none), c) >>= tail) +
+      Pr{let p ← ((simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
+        (((hst₀, []), none), c))}[Bad core p.2] := by
   refine probOutput_true_bind_le_untilBad _ _ (Bad core) tail fun p hp => ?_
   have h := probOutput_simulateQ_kernel_untilBad (KI core (locateAt core) arg sk)
     (KI core (locateFirst core) arg sk) (fun d => pure d) (fun _ => True) (Bad core) (Bad core)
@@ -615,6 +615,10 @@ theorem instr_inner_le (arg : PureArg (OracleComp (romSpec core)) (GrindStatemen
   simpa only [Prod.mk.eta, id_map'] using h
 
 /-! ### The recorded break stays a break -/
+
+/-- The certain event of a trivial computation. -/
+theorem prEvent_pure_True : prEvent (pure True : ProbComp Prop) = 1 := by
+  simp
 
 /-- **The replay invariant** of the real instrumented run: the recorded statement has an accepted
 proof and its grind replays to a rejection from every cache extending the current one. -/
@@ -760,13 +764,13 @@ theorem flag_le_sound_inner [Nonempty Pf]
     (adv : WSSHS.UnforgeableAdversary (schemePure core arg)) (pk : PublicKeyCore core)
     (sk : SecretKeyCore core) (bm : HwState gp core) (hst₀ : HwStateSW gp core)
     (c : (hashSpec core).QueryCache) (fb : GrindStatement gp core × Pf) :
-    Pr[fun p => Bad core p.2 | (simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
-        (((hst₀, []), none), c)] ≤
-      Pr[= true | (simulateQ (Hrom core)
+    Pr{let p ← ((simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
+        (((hst₀, []), none), c))}[Bad core p.2] ≤
+      Pr{let x ← ((simulateQ (Hrom core)
         ((simulateQ ((romSpec core).passthrough + sndImplPure core arg sk) (adv.main pk bm hst₀)).run
             (hst₀, none) >>= fun z =>
           (grindLang core (z.2.2.getD fb).1 >>= fun inLang =>
-            pure (arg.verify (z.2.2.getD fb).1 (z.2.2.getD fb).2 && !inLang)))).run' c] := by
+            pure (arg.verify (z.2.2.getD fb).1 (z.2.2.getD fb).2 && !inLang)))).run' c)}[x = true] := by
   -- the soundness adversary's run is the projection of the instrumented run
   have hproj : (simulateQ ((romSpec core).passthrough + sndImplPure core arg sk)
       (adv.main pk bm hst₀)).run (hst₀, none) =
@@ -778,8 +782,8 @@ theorem flag_le_sound_inner [Nonempty Pf]
   rw [hproj, bind_map_left]
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, simulateQ_run_simulateQ,
     run_run_eq_map_flattenStateT, bind_map_left]
-  rw [probEvent_eq_tsum_ite, probOutput_bind_eq_tsum]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  rw [OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_bind_eq_tsum_prEvent]
+  refine tsum_le_tsum fun p => ?_
   by_cases hmem : p ∈ support ((simulateQ (KI core (locateAt core) arg sk) (adv.main pk bm hst₀)).run
       (((hst₀, []), none), c))
   · by_cases hb : Bad core p.2
@@ -797,21 +801,22 @@ theorem flag_le_sound_inner [Nonempty Pf]
       · obtain ⟨hV, hR⟩ := hinv x π rfl
         simp only [Prod.map, id_eq, projS, Option.getD_some,
           hR c' le_rfl, pure_bind, simulateQ_pure, StateT.run_pure, map_pure, hV, Bool.not_false,
-          Bool.and_self, probOutput_pure_self, mul_one]
+          Bool.and_self, prEvent_pure_True, mul_one]
     · simp only [hb, ite_false]
       exact zero_le
-  · rw [(probOutput_eq_zero_iff _ _).2 hmem, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hmem, zero_mul]
     split_ifs <;> simp
 
 /-! ### Assembling the hop -/
 
 /-- A boolean statistic of a game with a common prefix is bounded by the sum of two others if
 the bound holds after every prefix outcome. -/
-theorem probOutput_true_bind_le_add {γ : Type} (X : ProbComp γ) (f g h : γ → ProbComp Bool)
-    (hfgh : ∀ y, Pr[= true | f y] ≤ Pr[= true | g y] + Pr[= true | h y]) :
-    Pr[= true | X >>= f] ≤ Pr[= true | X >>= g] + Pr[= true | X >>= h] := by
-  rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum, probOutput_bind_eq_tsum, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun y => ?_
+theorem probOutput_true_bind_le_add {γ : Type} (X : ProbComp γ) (f g h : γ → ProbComp Prop)
+    (hfgh : ∀ y, prEvent (f y) ≤ prEvent (g y) + prEvent (h y)) :
+    prEvent (X >>= f) ≤ prEvent (X >>= g) + prEvent (X >>= h) := by
+  rw [OracleComp.prEvent_bind_eq_tsum_prEvent, OracleComp.prEvent_bind_eq_tsum_prEvent,
+    OracleComp.prEvent_bind_eq_tsum_prEvent, ← tsum_add]
+  refine tsum_le_tsum fun y => ?_
   rw [← mul_add]
   gcongr
   exact hfgh y
@@ -830,8 +835,8 @@ theorem soundnessHop [Nonempty Pf]
   have hhyb := instrForge_eq core (locateFirst core) arg adv c
   rw [← schemePure_eq_schemeWithPure] at hreal
   rw [← schemeHybPure_eq_schemeWithPure] at hhyb
-  rw [← hreal, ← hhyb, evalDist_apply_singleton, evalDist_apply_singleton,
-    evalDist_apply_singleton]
+  rw [← hreal, ← hhyb, ← prEvent_eq_evalDist_singleton, ← prEvent_eq_evalDist_singleton,
+    ← prEvent_eq_evalDist_singleton]
   unfold instrForge PureArg.soundExperiment soundnessAdvPure
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, bind_assoc, pure_bind,
     simulateQ_pure, StateT.run_pure]

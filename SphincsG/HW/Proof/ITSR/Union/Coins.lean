@@ -284,7 +284,7 @@ theorem ite_exists_le_sum {h : ℕ} (κ : Fin h → core.W) (W : core.W) :
   split_ifs with hex
   · obtain ⟨j, hj⟩ := hex
     refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j))
-    rw [if_pos hj]
+    rw [ite_eq_left hj]
   · exact zero_le
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] in
@@ -362,7 +362,7 @@ theorem stepc_grind (W : core.W) (ctr : ℕ) (b : Budget) (d : HState core) (hI 
         unfold pairsG
         simp only [Budget.grind, Budget.target, hd', hg]
         ring
-      simp only [Ψc, hbad', hb', Bool.false_eq_true, if_false, Budget.grind,Prod.mk_add_mk, add_zero, hT, hG]
+      simp only [Ψc, hbad', hb', Bool.false_eq_true, ite_false, Budget.grind,Prod.mk_add_mk, add_zero, hT, hG]
       have hgs : d'.gseeds.card = d.gseeds.card + 1 := hg
       rw [hgs]
       have e1 : d.gseeds.card + (b2 + 1) = d.gseeds.card + 1 + b2 := by omega
@@ -434,7 +434,7 @@ theorem stepc_target (M : HmsgInput core) (b : Budget) (d : HState core) :
         Ψc (b1, b2, b3, b4) d' + (d.tcount : ℝ≥0∞) * (Fintype.card core.W : ℝ≥0∞)⁻¹ +
           (d.gseeds.card : ℝ≥0∞) *
             ((Fintype.card core.W : ℝ≥0∞) - ((d.gseeds.card + b2 : ℕ) : ℝ≥0∞))⁻¹ := by
-      simp only [Ψc, hbad', hb', Bool.false_eq_true, if_false, Budget.grind,hT, hG]
+      simp only [Ψc, hbad', hb', Bool.false_eq_true, ite_false, Budget.grind,hT, hG]
       have hgs : d'.gseeds.card = d.gseeds.card := rfl
       rw [hgs]
       push_cast
@@ -490,8 +490,7 @@ theorem Ψc_initH (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) (q₁ q₂ 
 theorem bad_le_coins (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L)
     (q₁ q₂ qH qG : ℕ) (hq : adv.QueryBound q₁ q₂) (hH : HmsgQueryBound adv qH)
     (hG : GrindQueryBound adv qG) (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) :
-    Pr[fun z : (core.Y × HmsgInput core × Dig gp) × HState core => z.2.bad = true |
-        (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)] ≤
+    Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[z.2.bad = true] ≤
       (q₂.choose 2 : ℝ≥0∞) / (Nat.card core.W : ℝ≥0∞) +
         (qG : ℝ≥0∞) * q₂ * ((Nat.card core.W : ℝ≥0∞) - (qG : ℕ))⁻¹ := by
   rw [Nat.card_eq_fintype_card, ← Ψc_initH Prep₀ q₁ q₂ qH qG]

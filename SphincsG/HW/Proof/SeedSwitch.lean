@@ -11,7 +11,7 @@ pair `(Opt, m)` is already in the table. With `q_S` signing queries this happens
 at most `C(q_S, 2) / |Y|`: the `i`-th query collides with at most `i - 1` earlier pairs.
 
 The proof is VCVio's ε-perturbed identical-until-bad bound for `simulateQ`
-(`ofReal_tvDist_simulateQ_run_le_expectedQuerySlack_plus_probEvent_output_bad`) with no bad flag
+(`measureETVDist_simulateQ_run_le_expectedQuerySlack_add_prEvent_bad`) with no bad flag
 and a state-dependent per-step slack `|table| / |Y|`, folded by
 `expectedQuerySlack_expected_resource_le` (the table grows by at most one per signing query).
 -/
@@ -31,18 +31,9 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 
 /-! ### Generic facts -/
 
-/-- A `Bool` output probability is at most the other world's plus their TV distance. -/
-theorem probOutput_true_le_add_ofReal_tvDist (g₁ g₂ : ProbComp Bool) :
-    Pr[= true | g₁] ≤ Pr[= true | g₂] + ENNReal.ofReal (tvDist g₁ g₂) := by
-  have h := abs_probOutput_toReal_sub_le_tvDist g₁ g₂
-  have h1 : Pr[= true | g₁].toReal ≤ Pr[= true | g₂].toReal + tvDist g₁ g₂ := by
-    linarith [le_abs_self (Pr[= true | g₁].toReal - Pr[= true | g₂].toReal)]
-  calc Pr[= true | g₁] = ENNReal.ofReal (Pr[= true | g₁].toReal) :=
-        (ENNReal.ofReal_toReal probOutput_ne_top).symm
-    _ ≤ ENNReal.ofReal (Pr[= true | g₂].toReal + tvDist g₁ g₂) := ENNReal.ofReal_le_ofReal h1
-    _ = _ := by
-        rw [ENNReal.ofReal_add ENNReal.toReal_nonneg (tvDist_nonneg _ _),
-          ENNReal.ofReal_toReal probOutput_ne_top]
+/-- Two computations that are equal are equal in distribution. -/
+theorem evalDistEq_of_eq {α : Type} {x y : ProbComp α} (h : x = y) : x =ᵈ y :=
+  h ▸ EvalDistEq.refl x
 
 /-- A handler extended by a constant flag. -/
 def flag {ι : Type} {spec : OracleSpec ι} {σ : Type} {m : Type → Type} [Monad m]
@@ -117,7 +108,7 @@ theorem encard_cacheQuery_le (f : SeedTable core) (k : core.Opt × List Byte) (W
   by_cases hkk : k' = k
   · exact Or.inl hkk
   · right
-    simpa [Set.mem_setOf_eq, QueryCache.cacheQuery_of_ne f W hkk] using hk'
+    simpa [Set.mem_ofPred_eq, QueryCache.cacheQuery_of_ne f W hkk] using hk'
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [DecidableEq core.Y] in
 /-- The table of the fresh-seed world grows by at most one key per signing query. -/
@@ -220,19 +211,6 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [
 theorem tableSize_init (c : (hashSpec core).QueryCache) : tableSize core (jInit core, c) = 0 := by
   simp [tableSize, jInit, QueryCache.empty_apply]
 
-/-- A pointwise bound on the support bounds the expectation. -/
-theorem tsum_probOutput_mul_le_of_support {α : Type} (mx : ProbComp α) (R : α → ℝ≥0∞)
-    (b : ℝ≥0∞) (h : ∀ z ∈ support mx, R z ≤ b) : ∑' z, Pr[= z | mx] * R z ≤ b := by
-  calc ∑' z, Pr[= z | mx] * R z ≤ ∑' z, Pr[= z | mx] * b := by
-        refine ENNReal.tsum_le_tsum fun z => ?_
-        by_cases hz : z ∈ support mx
-        · gcongr
-          exact h z hz
-        · simp [probOutput_eq_zero_of_not_mem_support hz]
-    _ = (∑' z, Pr[= z | mx]) * b := ENNReal.tsum_mul_right
-    _ ≤ 1 * b := by gcongr; exact tsum_probOutput_le_one
-    _ = b := one_mul _
-
 /-! ### The per-step TV bound -/
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
@@ -240,23 +218,30 @@ omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType co
 coincide unless the sampled `Opt` hits a used key. -/
 theorem sig_step_tv (pk : PublicKeyCore core) (sk : SecretKeyCore core) (msg : List Byte)
     (s : JState gp core × (hashSpec core).QueryCache) :
-    ENNReal.ofReal (tvDist ((KF core pk sk (.inr (.inr msg))).run s)
-      ((K core pk sk (.inr (.inr msg))).run s)) ≤ tableSize core s * collProb core := by
+    letI : MeasurableSpace ((romSpec core + hwSpec' core).Range (.inr (.inr msg)) ×
+      (JState gp core × (hashSpec core).QueryCache)) := ⊤
+    measureETVDist ((KF core pk sk (.inr (.inr msg))).run s)
+      ((K core pk sk (.inr (.inr msg))).run s) ≤ tableSize core s * collProb core := by
   obtain ⟨s, c⟩ := s
   rw [KF_run, K_run]
-  refine (ENNReal.ofReal_le_ofReal (tvDist_map_le _ _ _)).trans ?_
+  let : MeasurableSpace (((romSpec core + hwSpec' core).Range (.inr (.inr msg)) ×
+    JState gp core) × (hashSpec core).QueryCache) := ⊤
+  let : MeasurableSpace ((romSpec core + hwSpec' core).Range (.inr (.inr msg)) ×
+    (JState gp core × (hashSpec core).QueryCache)) := ⊤
+  refine (measureETVDist_map_le _ _ _ measurable_from_top).trans ?_
   simp only [jHandler, jHandlerW, QueryImpl.passthrough_add, QueryImpl.add_apply_inr, jImpl, jImplW,
     jImplWith, StateT.run_bind, StateT.run_lift, simulateQ_bind,
     OracleSpec.simulateQ_romImpl_liftM_run, bind_map_left, bind_assoc]
-  refine (ofReal_tvDist_bind_left_event_le _ _ _ (fun Opt => s.f (Opt, msg) ≠ none) ?_).trans ?_
+  refine (measureETVDist_bind_left_le_prEvent_of_evalDistEq _ _ _
+    (fun Opt => s.f (Opt, msg) ≠ none) ?_).trans ?_
   · intro Opt hOpt
     rw [not_not] at hOpt
-    congr 1
+    refine evalDistEq_of_eq ?_
     simp only [jSeed, jSeedW, StateT.run_mk, simulateQ_bind, StateT.run_bind,
       OracleSpec.simulateQ_romImpl_liftM_run, randomOracle.run_eq, hOpt, bind_map_left,bind_assoc, pure_bind, simulateQ_pure, StateT.run_pure, seedUpd]
   · classical
     let : Fintype core.Opt := Fintype.ofFinite core.Opt
-    rw [probEvent_uniformSample, div_eq_mul_inv, collProb, Nat.card_eq_fintype_card]
+    rw [SampleableType.prEvent_uniformSample, div_eq_mul_inv, collProb, Nat.card_eq_fintype_card]
     gcongr
     unfold tableSize
     simp only
@@ -295,11 +280,8 @@ theorem slack_le (adv : WSHS.UnforgeableAdversary (romScheme core)) (pk : Public
     rcases t with t | ⟨⟩ | msg
     · exact absurd ht (fun h => nomatch h)
     · exact absurd ht (fun h => nomatch h)
-    · rw [flag_run]
-      refine tsum_probOutput_mul_le_of_support _ _ _ fun z hz => ?_
-      rw [support_map] at hz
-      obtain ⟨w, hw, rfl⟩ := hz
-      exact tableSize_sig_le core pk sk msg s w hw
+    · rw [flag_run, ProgramLogic.wp_map]
+      exact ProgramLogic.wp_le_const_of_support _ fun z hz => tableSize_sig_le core pk sk msg s z hz
   · intro _ _ _ _ h
     exact h.elim
   · intro t p _ ht _ z hz
@@ -326,12 +308,18 @@ theorem flag_run_eq (_pk : PublicKeyCore core) (_sk : SecretKeyCore core)
 theorem tvDist_run_le (adv : WSHS.UnforgeableAdversary (romScheme core)) (pk : PublicKeyCore core)
     (sk : SecretKeyCore core) (q : QueryBudget) (hq : adv.WithinBudget q)
     (c : (hashSpec core).QueryCache) :
-    ENNReal.ofReal (tvDist ((simulateQ (KF core pk sk) (withBoot core adv pk)).run (jInit core, c))
-      ((simulateQ (K core pk sk) (withBoot core adv pk)).run (jInit core, c))) ≤
+    letI : MeasurableSpace ((List Byte × SignatureCore gp.params.toParams core) ×
+      (JState gp core × (hashSpec core).QueryCache)) := ⊤
+    measureETVDist ((simulateQ (KF core pk sk) (withBoot core adv pk)).run (jInit core, c))
+      ((simulateQ (K core pk sk) (withBoot core adv pk)).run (jInit core, c)) ≤
         (q.sigUpd.choose 2 : ℝ≥0∞) * collProb core := by
   rw [flag_run_eq core pk sk (KF core pk sk), flag_run_eq core pk sk (K core pk sk)]
-  refine (ENNReal.ofReal_le_ofReal (tvDist_map_le _ _ _)).trans ?_
-  refine (ofReal_tvDist_simulateQ_run_le_expectedQuerySlack_plus_probEvent_output_bad
+  let : MeasurableSpace ((List Byte × SignatureCore gp.params.toParams core) ×
+    ((JState gp core × (hashSpec core).QueryCache) × Bool)) := ⊤
+  let : MeasurableSpace ((List Byte × SignatureCore gp.params.toParams core) ×
+    (JState gp core × (hashSpec core).QueryCache)) := ⊤
+  refine (measureETVDist_map_le _ _ _ measurable_from_top).trans ?_
+  refine (measureETVDist_simulateQ_run_le_expectedQuerySlack_add_prEvent_bad
     (flag (KF core pk sk)) (flag (K core pk sk)) (IsSigQ core)
     (fun s => tableSize core s * collProb core) ?_ ?_ ?_ (withBoot core adv pk)
     (withBoot_sig_bound core adv pk q hq) ((jInit core, c), false)).trans ?_
@@ -340,20 +328,22 @@ theorem tvDist_run_le (adv : WSHS.UnforgeableAdversary (romScheme core)) (pk : P
     · exact absurd ht (fun h => nomatch h)
     · exact absurd ht (fun h => nomatch h)
     · rw [flag_run, flag_run]
-      exact (ENNReal.ofReal_le_ofReal (tvDist_map_le _ _ _)).trans (sig_step_tv core pk sk msg s)
-  · intro t ht p
-    obtain ⟨s, b⟩ := p
+      let : MeasurableSpace ((romSpec core + hwSpec' core).Range (.inr (.inr msg)) ×
+        (JState gp core × (hashSpec core).QueryCache)) := ⊤
+      let : MeasurableSpace ((romSpec core + hwSpec' core).Range (.inr (.inr msg)) ×
+        ((JState gp core × (hashSpec core).QueryCache) × Bool)) := ⊤
+      exact (measureETVDist_map_le _ _ _ measurable_from_top).trans (sig_step_tv core pk sk msg s)
+  · intro t ht s
     rw [flag_run, flag_run, KF_eq_K_of_not_sig core pk sk t ht]
   · intro t p hp z hz
     obtain ⟨s, b⟩ := p
     rw [flag_run, support_map] at hz
     obtain ⟨w, -, rfl⟩ := hz
     exact hp
-  · have hbad : Pr[fun z : _ × (_ × Bool) => z.2.2 = true |
-        (simulateQ (flag (KF core pk sk)) (withBoot core adv pk)).run ((jInit core, c), false)] =
+  · have hbad : Pr{let z ← (simulateQ (flag (KF core pk sk)) (withBoot core adv pk)).run ((jInit core, c), false)}[z.2.2 = true] =
           0 := by
-      rw [flag, simulateQ_extendState_const_run, probEvent_map]
-      simp [Function.comp_def]
+      rw [flag, simulateQ_extendState_const_run, prEvent_map]
+      simp
     rw [hbad, add_zero]
     exact slack_le core adv pk sk q hq c
 
@@ -366,24 +356,19 @@ theorem seedSwitch (adv : WSHS.UnforgeableAdversary (romScheme core)) (q : Query
       (runtime core).evalDist (jointExperimentW core adv) {b | b.1 = true} +
         (q.sigUpd.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) := by
   unfold runtime
-  rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
-  have hset : ({b | b.1 = true} : Set (Bool × Bool × Bool)) =
-      (fun b : Bool × Bool × Bool => b.1) ⁻¹' {true} := rfl
-  have hmap₁ := evalDist_map_apply_of_discrete (m := ProbComp)
-    ((simulateQ (hashSpec core).romImpl (jointExperiment core adv)).run' ∅)
-    (fun b : Bool × Bool × Bool => b.1) (s := {true}) MeasurableSet.of_discrete
-  have hmap₂ := evalDist_map_apply_of_discrete (m := ProbComp)
-    ((simulateQ (hashSpec core).romImpl (jointExperimentW core adv)).run' ∅)
-    (fun b : Bool × Bool × Bool => b.1) (s := {true}) MeasurableSet.of_discrete
-  rw [hset, ← hmap₁, ← hmap₂, evalDist_apply_singleton, evalDist_apply_singleton, div_eq_mul_inv]
-  refine (probOutput_true_le_add_ofReal_tvDist _ _).trans (add_le_add le_rfl ?_)
+  rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist,
+    ← prEvent_eq_evalDist_of_discrete, ← prEvent_eq_evalDist_of_discrete, div_eq_mul_inv]
+  refine (prEvent_le_prEvent_add_measureETVDist _ _ _ .of_discrete).trans
+    (add_le_add le_rfl ?_)
   unfold jointExperiment jointExperimentW jointExperimentWith
-  simp only [StateT.run'_eq, Functor.map_map, simulateQ_bind, StateT.run_bind, map_bind]
-  refine ofReal_tvDist_bind_left_le_const' _ _ _ _ fun pc => ?_
+  simp only [StateT.run'_eq, simulateQ_bind, StateT.run_bind, map_bind]
+  refine measureETVDist_bind_left_le_of_forall_le _ _ _ fun pc => ?_
   obtain ⟨⟨pk, sk⟩, c⟩ := pc
   dsimp only
   simp only [simulateQ_run_simulateQ, run_run_eq_map_flattenStateT, bind_map_left]
-  refine (ENNReal.ofReal_le_ofReal (tvDist_bind_right_le _ _ _)).trans ?_
+  let : MeasurableSpace ((List Byte × SignatureCore gp.params.toParams core) ×
+    (JState gp core × (hashSpec core).QueryCache)) := ⊤
+  refine (measureETVDist_bind_right_le _ _ _).trans ?_
   exact tvDist_run_le core adv pk sk q hq c
 
 end SphincsG.Proof

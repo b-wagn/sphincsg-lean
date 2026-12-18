@@ -76,31 +76,33 @@ theorem WithinBudget.query_bind {t : ι} {mx : spec.Range t → OracleComp spec 
 theorem tsum_potential_simulateQ_le_budget (impl : QueryImpl spec (StateT σ ProbComp))
     (Φ : Budget → σ → ℝ≥0∞) (hmono : ∀ b b' s, b ≤ b' → Φ b s ≤ Φ b' s)
     (hstep : ∀ (t : ι) (b : Budget) (s : σ),
-      ∑' z, Pr[= z | (impl t).run s] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
+      ∑' z, Pr{let x ← (impl t).run s}[x = z] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
     (oa : OracleComp spec α) (b : Budget)
     (hoa : WithinBudget (P₁ := P₁) (P₂ := P₂) (P₃ := P₃) (P₄ := P₄) oa b) (s : σ) :
-    ∑' z, Pr[= z | (simulateQ impl oa).run s] * Φ 0 z.2 ≤ Φ b s := by
+    ∑' z, Pr{let x ← (simulateQ impl oa).run s}[x = z] * Φ 0 z.2 ≤ Φ b s := by
   induction oa using OracleComp.inductionOn generalizing b s with
   | pure x =>
       simp only [simulateQ_pure, StateT.run_pure]
-      rw [tsum_eq_single (x, s) (fun z hz => by simp [hz])]
-      simpa using hmono 0 b s (by simp [Prod.le_def])
+      rw [tsum_eq_single (x, s) (fun z hz => by
+        let : Decidable ((x, s) = z) := Classical.dec _
+        rw [prEvent_pure]; simp [hz.symm])]
+      simpa using hmono 0 b s (by simp)
   | query_bind t oa ih =>
       obtain ⟨b', rfl, hb'⟩ := hoa.query_bind
       rw [simulateQ_query_bind, StateT.run_bind]
-      calc ∑' z, Pr[= z | (impl t).run s >>= fun u => (simulateQ impl (oa u.1)).run u.2] *
+      calc ∑' z, Pr{let x ← (impl t).run s >>= fun u => (simulateQ impl (oa u.1)).run u.2}[x = z] *
             Φ 0 z.2
-          = ∑' z, (∑' u, Pr[= u | (impl t).run s] *
-              Pr[= z | (simulateQ impl (oa u.1)).run u.2]) * Φ 0 z.2 :=
-            tsum_congr fun z => by rw [probOutput_bind_eq_tsum]
-        _ = ∑' u, Pr[= u | (impl t).run s] *
-              ∑' z, Pr[= z | (simulateQ impl (oa u.1)).run u.2] * Φ 0 z.2 := by
+          = ∑' z, (∑' u, Pr{let x ← (impl t).run s}[x = u] *
+              Pr{let x ← (simulateQ impl (oa u.1)).run u.2}[x = z]) * Φ 0 z.2 :=
+            tsum_congr fun z => by rw [OracleComp.prEvent_bind_eq_tsum]
+        _ = ∑' u, Pr{let x ← (impl t).run s}[x = u] *
+              ∑' z, Pr{let x ← (simulateQ impl (oa u.1)).run u.2}[x = z] * Φ 0 z.2 := by
             simp_rw [← ENNReal.tsum_mul_right]
-            rw [ENNReal.tsum_comm]
+            rw [tsum_comm]
             refine tsum_congr fun u => ?_
             rw [← ENNReal.tsum_mul_left]
             exact tsum_congr fun z => by ring
-        _ ≤ ∑' u, Pr[= u | (impl t).run s] * Φ b' u.2 := by
+        _ ≤ ∑' u, Pr{let x ← (impl t).run s}[x = u] * Φ b' u.2 := by
             gcongr with u
             exact ih u.1 b' (hb' u.1) u.2
         _ ≤ Φ (b' + queryCost P₁ P₂ P₃ P₄ t) s := hstep t b' s
@@ -112,14 +114,14 @@ of a program within budget `b` is at most the potential of the initial state at 
 theorem probEvent_le_potential_budget (impl : QueryImpl spec (StateT σ ProbComp))
     (Φ : Budget → σ → ℝ≥0∞) (hmono : ∀ b b' s, b ≤ b' → Φ b s ≤ Φ b' s)
     (hstep : ∀ (t : ι) (b : Budget) (s : σ),
-      ∑' z, Pr[= z | (impl t).run s] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
+      ∑' z, Pr{let x ← (impl t).run s}[x = z] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
     (P : α × σ → Prop) (hP : ∀ z, P z → 1 ≤ Φ 0 z.2) (oa : OracleComp spec α) (b : Budget)
     (hoa : WithinBudget (P₁ := P₁) (P₂ := P₂) (P₃ := P₃) (P₄ := P₄) oa b) (s : σ) :
-    Pr[P | (simulateQ impl oa).run s] ≤ Φ b s := by
+    Pr{let x ← (simulateQ impl oa).run s}[P x] ≤ Φ b s := by
   refine le_trans ?_ (tsum_potential_simulateQ_le_budget impl Φ hmono hstep oa b hoa s)
   classical
-  rw [probEvent_eq_tsum_ite]
-  refine ENNReal.tsum_le_tsum fun z => ?_
+  rw [OracleComp.prEvent_eq_tsum_ite]
+  refine tsum_le_tsum fun z => ?_
   split_ifs with hz
   · exact le_mul_of_one_le_right' (hP z hz)
   · exact zero_le

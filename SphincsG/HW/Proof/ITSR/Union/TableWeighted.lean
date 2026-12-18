@@ -355,14 +355,14 @@ theorem sum_qInst_candTT_hlT_le (hc' : T.dig c' = some t.2.2) (hfr : T.Fresh c' 
         powSum w ((E.erase c).erase c') (fun S => gCT T w (n + 1) F c (insert c' S))
       else 0 := by
   by_cases hne : c = c'
-  · rw [hne, if_neg (show ¬ (c' ≠ c') from fun h => h rfl), add_zero]
+  · rw [hne, ite_eq_right (show ¬ (c' ≠ c') from fun h => h rfl), add_zero]
     have hself : ∀ I', candTT (hlT T c' t i I') E w n F c' = 0 := by
       intro I'
       unfold candTT
       rw [powSum_congr fun S _ => gCT_hlT_self T c' t i I' hc' w n F S, powSum_zero_fun]
     simp only [hself, mul_zero, Finset.sum_const_zero]
     exact zero_le
-  · rw [if_pos hne]
+  · rw [ite_eq_left hne]
     rcases hcc : T.dig c with _ | y_c
     · have : ∀ I', candTT (hlT T c' t i I') E w n F c = 0 := fun I' =>
         candTT_of_none _ E w n F c hcc
@@ -484,8 +484,8 @@ theorem gCT_hlT_rerecord (hc' : T.dig c' = some t.2.2) (hnf : ¬ T.Fresh c' t.2.
     have hσ : σST (hlT T c' t i I') S y_c = σST T S y_c := by
       funext j; unfold σST; rw [selTT_hit_of_mem T ht]
     by_cases h : T.Fresh c y_c
-    · rw [if_pos ((hfr c y_c).2 h), if_pos h, hcind, hσ]
-    · rw [if_neg (fun h' => h ((hfr c y_c).1 h')), if_neg h]
+    · rw [ite_eq_left ((hfr c y_c).2 h), ite_eq_left h, hcind, hσ]
+    · rw [ite_eq_right (fun h' => h ((hfr c y_c).1 h')), ite_eq_right h]
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gIT_hlT_rerecord (hc' : T.dig c' = some t.2.2) (hnf : ¬ T.Fresh c' t.2.2) (ht : t ∈ T.Q)

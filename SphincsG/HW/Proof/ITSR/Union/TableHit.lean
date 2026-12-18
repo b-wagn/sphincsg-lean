@@ -190,12 +190,12 @@ theorem gCT_hsT {c : Ent gp core} (hc : c ≠ e) (w : ℝ≥0∞) (n F : ℕ) {S
   · simp only [hsT, Table.hit_Prep, Table.add_Prep]
     rw [cindT_hsT T e t i I' _ hS]
     by_cases hfr : T.Fresh c y_c
-    · rw [if_pos ((fresh_hsT_ne T e t i I' hc y_c).2 hfr), if_pos hfr]
+    · rw [ite_eq_left ((fresh_hsT_ne T e t i I' hc y_c).2 hfr), ite_eq_left hfr]
       congr 2
       funext j
       unfold σST σShT
       rw [selTT_hsT T e t i I' _ hS]
-    · rw [if_neg (fun h => hfr ((fresh_hsT_ne T e t i I' hc y_c).1 h)), if_neg hfr]
+    · rw [ite_eq_right (fun h => hfr ((fresh_hsT_ne T e t i I' hc y_c).1 h)), ite_eq_right hfr]
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gCT_hsT_self (w : ℝ≥0∞) (n F : ℕ) (S : Finset (Ent gp core)) :
@@ -203,7 +203,7 @@ theorem gCT_hsT_self (w : ℝ≥0∞) (n F : ℕ) (S : Finset (Ent gp core)) :
   unfold gCT
   rw [hsT_dig_self]
   simp only
-  rw [if_neg]
+  rw [ite_eq_right]
   exact Table.not_fresh_hit_self _ t i I' e
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -300,7 +300,7 @@ theorem sum_gChT (hi : T.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (c : Ent g
       · obtain ⟨u, hu, hset⟩ := uCount_set_hit' T.Prep i I₀ hi
         have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σShT T I₀ ℓ S y_c =
             fun j => if leafAt y_c j ∈ insert (ℓ j) (selTT T I₀ S j) then (1 : ℝ≥0∞) else 0 := by
-          intro ℓ; funext j; unfold σShT selThT; rw [hI, if_pos rfl]
+          intro ℓ; funext j; unfold σShT selThT; rw [hI, ite_eq_left rfl]
         simp_rw [hI, hset, hσ, sum_uniform_inst_Fterm]
         rw [hu]
         have hσ' : σST T S y_c =
@@ -313,7 +313,7 @@ theorem sum_gChT (hi : T.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (c : Ent g
       · have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp,
             σShT T I₀ ℓ S y_c = σST T S y_c := by
           intro ℓ; funext j; unfold σShT selThT σST
-          rw [if_neg (show ¬ I₀ = instOf y_c from fun h => hI h.symm)]
+          rw [ite_eq_right (show ¬ I₀ = instOf y_c from fun h => hI h.symm)]
         simp_rw [hσ, sum_uniform_Fterm_other T.Prep i _ (show T.Prep[i] ≠ instOf y_c from
           fun h => hI (h.symm.trans hi))]
         exact sum_mul_const' _ sum_prod_pLeaf _
@@ -346,7 +346,7 @@ theorem sum_gIhT (hi : T.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (I : Inst 
     obtain ⟨u, hu, hset⟩ := uCount_set_hit' T.Prep i I hi
     have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σIShT T I ℓ I S =
         fun j => ((insert (ℓ j) (selTT T I S j)).card : ℝ≥0∞) * pLeaf gp := by
-      intro ℓ; funext j; unfold σIShT selThT; rw [if_pos rfl]
+      intro ℓ; funext j; unfold σIShT selThT; rw [ite_eq_left rfl]
     simp_rw [hset, hσ, sum_uniform_inst_Fterm]
     rw [hu]
     exact Fterm_hit_expect (fun _ => pLeaf gp) sum_pLeaf (σIST T I S)
@@ -354,7 +354,7 @@ theorem sum_gIhT (hi : T.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (I : Inst 
       (fun j v => card_mul_pLeaf_le_one _) (fun j => sum_revealed_insert _) u n (xw gp w) F
   · have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σIShT T I₀ ℓ I S = σIST T I S := by
       intro ℓ; funext j; unfold σIShT selThT σIST
-      rw [if_neg (show ¬ I₀ = I from fun h => hI h.symm)]
+      rw [ite_eq_right (show ¬ I₀ = I from fun h => hI h.symm)]
     simp_rw [hσ, sum_uniform_Fterm_other T.Prep i _ (show T.Prep[i] ≠ I from
       fun h => hI (h.symm.trans hi))]
     exact sum_mul_const' _ sum_prod_pLeaf _
@@ -408,9 +408,9 @@ omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableTyp
 theorem cindT_hlT (hc' : T.dig c' = some t.2.2) (I : Inst gp) (S : Finset (Ent gp core)) :
     cindT (hlT T c' t i I') I S = (if c' ∈ S then 0 else 1) * cindT T I S := by
   by_cases hmem : c' ∈ S
-  · rw [cindT_eq_zero_of_mem _ I hmem (not_candT_hlT_self T c' t i I' hc' I), if_pos hmem,
+  · rw [cindT_eq_zero_of_mem _ I hmem (not_candT_hlT_self T c' t i I' hc' I), ite_eq_left hmem,
       zero_mul]
-  · rw [if_neg hmem, one_mul]
+  · rw [ite_eq_right hmem, one_mul]
     exact cindT_congr I S fun c hc => candT_hlT_ne T c' t i I' I fun h => hmem (h ▸ hc)
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -436,16 +436,16 @@ theorem gCT_hlT_same (hc' : T.dig c' = some t.2.2) (hfr : T.Fresh c' t.2.2) {c :
   rw [gCT_setPrep]
   unfold gCT
   simp only [hlT, Table.hit_dig, Table.hit_Prep, hcc]
-  rw [cindT_hlT T c' t i I' hc', cindT_insert, if_pos hcand, one_mul]
+  rw [cindT_hlT T c' t i I' hc', cindT_insert, ite_eq_left hcand, one_mul]
   by_cases hfc : T.Fresh c y_c
-  · rw [if_pos ((fresh_hlT_ne T c' t i I' hc y_c).2 hfc), if_pos hfc]
+  · rw [ite_eq_left ((fresh_hlT_ne T c' t i I' hc y_c).2 hfc), ite_eq_left hfc]
     have hσ : σST (hlT T c' t i I') S y_c = σST T (insert c' S) y_c := by
       funext j
       unfold σST
-      rw [selTT_hlT, if_pos hI.symm, selTT_insert T _ hc']
+      rw [selTT_hlT, ite_eq_left hI.symm, selTT_insert T _ hc']
     rw [hσ]
     ring
-  · rw [if_neg (fun h => hfc ((fresh_hlT_ne T c' t i I' hc y_c).1 h)), if_neg hfc, mul_zero]
+  · rw [ite_eq_right (fun h => hfc ((fresh_hlT_ne T c' t i I' hc y_c).1 h)), ite_eq_right hfc, mul_zero]
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- The weights of a candidate on another instance are at most those of the refilled table. -/
@@ -458,21 +458,21 @@ theorem gCT_hlT_other (hc' : T.dig c' = some t.2.2) {c : Ent gp core} (hc : c �
   simp only [hlT, Table.hit_dig, Table.hit_Prep, hcc]
   rw [cindT_hlT T c' t i I' hc']
   by_cases hfc : T.Fresh c y_c
-  · rw [if_pos ((fresh_hlT_ne T c' t i I' hc y_c).2 hfc), if_pos hfc]
+  · rw [ite_eq_left ((fresh_hlT_ne T c' t i I' hc y_c).2 hfc), ite_eq_left hfc]
     have hσ : σST (hlT T c' t i I') S y_c = σST T S y_c := by
       funext j
       unfold σST
-      rw [selTT_hlT, if_neg (show ¬ instOf t.2.2 = instOf y_c from fun h => hI h.symm)]
+      rw [selTT_hlT, ite_eq_right (show ¬ instOf t.2.2 = instOf y_c from fun h => hI h.symm)]
     rw [hσ, mul_assoc]
     exact mul_le_of_le_one_left zero_le (by split_ifs <;> simp)
-  · rw [if_neg (fun h => hfc ((fresh_hlT_ne T c' t i I' hc y_c).1 h)), if_neg hfc]
+  · rw [ite_eq_right (fun h => hfc ((fresh_hlT_ne T c' t i I' hc y_c).1 h)), ite_eq_right hfc]
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gCT_hlT_self (hc' : T.dig c' = some t.2.2) (w : ℝ≥0∞) (n F : ℕ) (S : Finset (Ent gp core)) :
     gCT (hlT T c' t i I') w n F c' S = 0 := by
   unfold gCT
   simp only [hlT, Table.hit_dig, hc']
-  rw [if_neg]
+  rw [ite_eq_right]
   exact Table.not_fresh_hit_self T t i I' c'
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -484,11 +484,11 @@ theorem gIT_hlT_same (hc' : T.dig c' = some t.2.2) (hfr : T.Fresh c' t.2.2) (w :
   rw [gIT_setPrep]
   unfold gIT
   simp only [hlT, Table.hit_Prep]
-  rw [cindT_hlT T c' t i I' hc', cindT_insert, if_pos hcand, one_mul]
+  rw [cindT_hlT T c' t i I' hc', cindT_insert, ite_eq_left hcand, one_mul]
   have hσ : σIST (hlT T c' t i I') (instOf t.2.2) S = σIST T (instOf t.2.2) (insert c' S) := by
     funext j
     unfold σIST
-    rw [selTT_hlT, if_pos rfl, selTT_insert T _ hc']
+    rw [selTT_hlT, ite_eq_left rfl, selTT_insert T _ hc']
   rw [hσ]
   ring
 
@@ -503,7 +503,7 @@ theorem gIT_hlT_other (hc' : T.dig c' = some t.2.2) (I : Inst gp) (hI : I ≠ in
   have hσ : σIST (hlT T c' t i I') I S = σIST T I S := by
     funext j
     unfold σIST
-    rw [selTT_hlT, if_neg (Ne.symm hI)]
+    rw [selTT_hlT, ite_eq_right (Ne.symm hI)]
   rw [hσ, mul_assoc]
   exact mul_le_of_le_one_left zero_le (by split_ifs <;> simp)
 
@@ -529,14 +529,14 @@ theorem landing_hitT_le (hc' : T.dig c' = some t.2.2) (hfr : T.Fresh c' t.2.2)
       else 0 := by
     intro c hcE
     by_cases hne : c = c'
-    · rw [hne, if_neg (show ¬ (c' ≠ c') from fun h => h rfl), add_zero]
+    · rw [hne, ite_eq_right (show ¬ (c' ≠ c') from fun h => h rfl), add_zero]
       have hself : ∀ I', candTT (hlT T c' t i I') E w n F c' = 0 := by
         intro I'
         unfold candTT
         rw [powSum_congr fun S _ => gCT_hlT_self T c' t i I' hc' w n F S, powSum_zero_fun]
       simp only [hself, mul_zero, Finset.sum_const_zero]
       exact zero_le
-    · rw [if_pos hne]
+    · rw [ite_eq_left hne]
       rcases hcc : T.dig c with _ | y_c
       · have : ∀ I', candTT (hlT T c' t i I') E w n F c = 0 := fun I' =>
           candTT_of_none _ E w n F c hcc
@@ -652,8 +652,8 @@ theorem landing_rerecordT_le (hc' : T.dig c' = some t.2.2) (hnf : ¬ T.Fresh c' 
       have hσ : σST (hlT T c' t i I') S y_c = σST T S y_c := by
         funext j; unfold σST; rw [hsel]
       by_cases h : T.Fresh c y_c
-      · rw [if_pos ((hfr I' c y_c).2 h), if_pos h, hcind, hσ]
-      · rw [if_neg (fun h' => h ((hfr I' c y_c).1 h')), if_neg h]
+      · rw [ite_eq_left ((hfr I' c y_c).2 h), ite_eq_left h, hcind, hσ]
+      · rw [ite_eq_right (fun h' => h ((hfr I' c y_c).1 h')), ite_eq_right h]
   have hgI : ∀ (I' : Inst gp) I S,
       gIT (hlT T c' t i I') w n F I S = gIT (spT T i I') w n F I S := by
     intro I' I S

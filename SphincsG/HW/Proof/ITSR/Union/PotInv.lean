@@ -199,12 +199,12 @@ theorem isHid_inr_iff (d : HState core) (i : ℕ) :
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem wt_of_not_hid {d : HState core} {e : Ent gp core} (h : ¬ isHid d e) (ew : ℝ≥0∞) :
     wt ew d e = 1 := by
-  unfold wt; rw [if_neg h]
+  unfold wt; rw [ite_eq_right h]
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem wt_of_hid {d : HState core} {e : Ent gp core} (h : isHid d e) (ew : ℝ≥0∞) :
     wt ew d e = ew := by
-  unfold wt; rw [if_pos h]
+  unfold wt; rw [ite_eq_left h]
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem wt_le_one {d : HState core} (e : Ent gp core) {ew : ℝ≥0∞} (hew : ew ≤ 1) :
@@ -356,7 +356,7 @@ theorem length_hiddenIdx_setKey_self (pts : List (HPt gp core)) {i : ℕ} {p : H
   rw [length_hiddenIdx, length_hiddenIdx, setKey, List.modify_eq_set, List.countP_set hi, hp,
     Option.getD_some, hpi]
   simp only [HPt.hidden, hk, and_true, decide_true, reduceCtorEq, and_false, decide_false,
-    Bool.false_eq_true, if_false, add_zero, if_true]
+    Bool.false_eq_true, ite_false, add_zero, ite_true]
   simp only [HPt.hidden] at hpos
   omega
 
@@ -418,7 +418,7 @@ theorem visDig_fresh_pair (d : HState core) (R : core.Y) (M : HmsgInput core) (y
   by_cases h : (R', M') = (R, M)
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
     simp [QueryCache.cacheQuery_self]
-  · rw [if_neg h, QueryCache.cacheQuery_of_ne _ _ fun h' => h ((hIdx_inj core).1 h')]
+  · rw [ite_eq_right h, QueryCache.cacheQuery_of_ne _ _ fun h' => h ((hIdx_inj core).1 h')]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem visDig_setKey (d : HState core) {i : ℕ} {p : HPt gp core} (hp : d.pts[i]? = some p)
@@ -570,12 +570,12 @@ theorem pinv_fresh_pair {d : HState core} (hI : PInv d) {R : core.Y} {M : HmsgIn
     · subst hM
       have hused : usedKeys { d with cache := d.cache.cacheQuery (hIdx core R M') y } M' =
           insert R (usedKeys d M') :=
-        usedKeys_insert_of M' R (fun R' hR' => by rw [visDig_fresh_pair, if_neg (by simp [hR'])])
-          (by rw [visDig_fresh_pair, if_pos rfl]; rfl)
+        usedKeys_insert_of M' R (fun R' hR' => by rw [visDig_fresh_pair, ite_eq_right (by simp [hR'])])
+          (by rw [visDig_fresh_pair, ite_eq_left rfl]; rfl)
       have := card_unusedKeys_insert M' hused hv
       omega
     · exact le_of_le_of_eq (hI.hid_le M') (card_unusedKeys_congr M' (usedKeys_congr M' fun R' => by
-        rw [visDig_fresh_pair, if_neg (by simp [hM])])).symm
+        rw [visDig_fresh_pair, ite_eq_right (by simp [hM])])).symm
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 /-- Exposing a hidden point at an unused key. -/
@@ -699,26 +699,26 @@ theorem pinv_hit_fresh {d : HState core} (hI : PInv d) {R : core.Y} {M : HmsgInp
       · -- `j'` is the new point
         rw [List.getElem?_singleton] at hq'
         by_cases h0 : j' - d.pts.length = 0
-        · rw [if_pos h0] at hq'
+        · rw [ite_eq_left h0] at hq'
           obtain rfl := Option.some_injective _ hq'
           simp only [Option.some.injEq] at hk2
           subst hk2
           exact absurd (hno q (List.mem_of_getElem? hq) ⟨hk1, hMq⟩) id
-        · rw [if_neg h0] at hq'; cases hq'
+        · rw [ite_eq_right h0] at hq'; cases hq'
       · rw [List.getElem?_singleton] at hq
         by_cases h0 : i' - d.pts.length = 0
-        · rw [if_pos h0] at hq
+        · rw [ite_eq_left h0] at hq
           obtain rfl := Option.some_injective _ hq
           simp only [Option.some.injEq] at hk1
           subst hk1
           exact absurd (hno q' (List.mem_of_getElem? hq') ⟨hk2, hMq.symm⟩) id
-        · rw [if_neg h0] at hq; cases hq
+        · rw [ite_eq_right h0] at hq; cases hq
       · rw [List.getElem?_singleton] at hq hq'
         by_cases h0 : i' - d.pts.length = 0
         · by_cases h0' : j' - d.pts.length = 0
           · omega
-          · rw [if_neg h0'] at hq'; cases hq'
-        · rw [if_neg h0] at hq; cases hq
+          · rw [ite_eq_right h0'] at hq'; cases hq'
+        · rw [ite_eq_right h0] at hq; cases hq
     · intro t' ht'
       obtain ⟨R', M', y'⟩ := t'
       rw [visDig_append_key d _ R' M' (fun hv' h => by
@@ -730,7 +730,7 @@ theorem pinv_hit_fresh {d : HState core} (hI : PInv d) {R : core.Y} {M : HmsgInp
     · intro M'
       show (hiddenIdx (d.pts ++ [(⟨M, y, some R⟩ : HPt gp core)]) M').length ≤ _
       rw [length_hiddenIdx_append]
-      simp only [reduceCtorEq, and_false, if_false, add_zero]
+      simp only [reduceCtorEq, and_false, ite_false, add_zero]
       by_cases hM : M' = M
       · subst hM
         have hused : usedKeys { d with pts := d.pts ++ [(⟨M', y, some R⟩ : HPt gp core)] } M' =
@@ -763,22 +763,22 @@ theorem pinv_miss_fresh {d : HState core} (hI : PInv d) {R : core.Y} {M : HmsgIn
     · exact hI.key_inj i' j' q q' R' hq hq' hk1 hk2 hMq
     · rw [List.getElem?_singleton] at hq'
       by_cases h0 : j' - d.pts.length = 0
-      · rw [if_pos h0] at hq'
+      · rw [ite_eq_left h0] at hq'
         obtain rfl := Option.some_injective _ hq'
         cases hk2
-      · rw [if_neg h0] at hq'; cases hq'
+      · rw [ite_eq_right h0] at hq'; cases hq'
     · rw [List.getElem?_singleton] at hq
       by_cases h0 : i' - d.pts.length = 0
-      · rw [if_pos h0] at hq
+      · rw [ite_eq_left h0] at hq
         obtain rfl := Option.some_injective _ hq
         cases hk1
-      · rw [if_neg h0] at hq; cases hq
+      · rw [ite_eq_right h0] at hq; cases hq
     · rw [List.getElem?_singleton] at hq hq'
       by_cases h0 : i' - d.pts.length = 0
       · by_cases h0' : j' - d.pts.length = 0
         · omega
-        · rw [if_neg h0'] at hq'; cases hq'
-      · rw [if_neg h0] at hq; cases hq
+        · rw [ite_eq_right h0'] at hq'; cases hq'
+      · rw [ite_eq_right h0] at hq; cases hq
   · intro t' ht'
     obtain ⟨R', M', y'⟩ := t'
     rw [visDig_append_key d _ R' M' (fun _ h => by simp at h)]
@@ -793,9 +793,9 @@ theorem pinv_miss_fresh {d : HState core} (hI : PInv d) {R : core.Y} {M : HmsgIn
     rw [hcard]
     by_cases hM : M = M'
     · subst hM
-      rw [if_pos ⟨rfl, rfl⟩]
+      rw [ite_eq_left ⟨rfl, rfl⟩]
       omega
-    · rw [if_neg (fun h => hM h.1), add_zero]
+    · rw [ite_eq_right (fun h => hM h.1), add_zero]
       exact hI.hid_le M'
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in

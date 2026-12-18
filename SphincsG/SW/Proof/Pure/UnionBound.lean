@@ -474,9 +474,9 @@ theorem jointForge_le (arg : PureArg (OracleComp (romSpec core)) (GrindStatement
       (romRuntime core cini).evalDist (jointExperimentWSW core arg adv) {b | b.2.1 = true} +
       (romRuntime core cini).evalDist (jointExperimentWSW core arg adv) {b | b.2.2 = true} := by
   unfold romRuntime
-  rw [ProbCompRuntime.rom_evalDist, evalDist_apply _ MeasurableSet.of_discrete,
-    evalDist_apply _ MeasurableSet.of_discrete, evalDist_apply _ MeasurableSet.of_discrete]
-  refine (probEvent_mono ?_).trans (probEvent_or_le _ _ _)
+  rw [ProbCompRuntime.rom_evalDist, ← prEvent_eq_evalDist_of_discrete,
+    ← prEvent_eq_evalDist_of_discrete, ← prEvent_eq_evalDist_of_discrete]
+  refine (prEvent_mono_of_support _ _ _ ?_).trans (prEvent_or_le _ _ _)
   intro b hb h
   exact forge_imp core arg adv cini b hb h
 

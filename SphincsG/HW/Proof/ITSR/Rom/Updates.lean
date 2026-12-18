@@ -25,38 +25,41 @@ section expect
 variable {α β : Type}
 
 /-- The expectation of `g` under the output distribution of `x`. -/
-noncomputable def expect (x : ProbComp α) (g : α → ℝ≥0∞) : ℝ≥0∞ := ∑' z, Pr[= z | x] * g z
+noncomputable def expect (x : ProbComp α) (g : α → ℝ≥0∞) : ℝ≥0∞ := ∑' z, Pr{let y ← x}[y = z] * g z
 
 theorem expect_bind (x : ProbComp α) (f : α → ProbComp β) (g : β → ℝ≥0∞) :
     expect (x >>= f) g = expect x fun a => expect (f a) g := by
   unfold expect
-  calc ∑' z, Pr[= z | x >>= f] * g z
-      = ∑' z, (∑' a, Pr[= a | x] * Pr[= z | f a]) * g z :=
-        tsum_congr fun z => by rw [probOutput_bind_eq_tsum]
-    _ = ∑' a, Pr[= a | x] * ∑' z, Pr[= z | f a] * g z := by
+  calc ∑' z, Pr{let y ← x >>= f}[y = z] * g z
+      = ∑' z, (∑' a, Pr{let y ← x}[y = a] * Pr{let x ← f a}[x = z]) * g z :=
+        tsum_congr fun z => by rw [OracleComp.prEvent_bind_eq_tsum]
+    _ = ∑' a, Pr{let y ← x}[y = a] * ∑' z, Pr{let x ← f a}[x = z] * g z := by
         simp_rw [← ENNReal.tsum_mul_right]
-        rw [ENNReal.tsum_comm]
+        rw [tsum_comm]
         refine tsum_congr fun a => ?_
         rw [← ENNReal.tsum_mul_left]
         exact tsum_congr fun z => by ring
 
 @[simp] theorem expect_pure (a : α) (g : α → ℝ≥0∞) : expect (pure a) g = g a := by
   unfold expect
-  rw [tsum_eq_single a (fun z hz => by simp [hz])]
+  rw [tsum_eq_single a (fun z hz => by
+    let : Decidable (a = z) := Classical.dec _
+    simp [Ne.symm hz])]
+  let : Decidable (a = a) := Classical.dec _
   simp
 
 theorem expect_mono {x : ProbComp α} {g g' : α → ℝ≥0∞} (h : ∀ a ∈ support x, g a ≤ g' a) :
     expect x g ≤ expect x g' := by
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   by_cases ha : a ∈ support x
   · exact mul_le_mul_of_nonneg_left (h a ha) zero_le
-  · rw [(probOutput_eq_zero_iff x a).2 ha]
+  · rw [prEvent_eq_zero_of_not_mem_support _ ha]
     simp
 
 theorem expect_const_le (x : ProbComp α) (c : ℝ≥0∞) : expect x (fun _ => c) ≤ c := by
   unfold expect
   rw [ENNReal.tsum_mul_right]
-  exact mul_le_of_le_one_left' tsum_probOutput_le_one
+  exact mul_le_of_le_one_left' (OracleComp.tsum_prEvent_le_one _)
 
 theorem expect_le_of_le {x : ProbComp α} {g : α → ℝ≥0∞} {c : ℝ≥0∞}
     (h : ∀ a ∈ support x, g a ≤ c) : expect x g ≤ c :=
@@ -66,7 +69,7 @@ theorem expect_uniform [Fintype α] [SampleableType α] (g : α → ℝ≥0∞) 
     expect ($ᵗ α) g = ∑ a, (Fintype.card α : ℝ≥0∞)⁻¹ * g a := by
   unfold expect
   rw [tsum_fintype]
-  simp_rw [probOutput_uniformSample]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
 
 theorem expect_map (x : ProbComp α) (f : α → β) (g : β → ℝ≥0∞) :
     expect (f <$> x) g = expect x (g ∘ f) := by
@@ -182,7 +185,7 @@ theorem seedsW_cacheQuery_grind (c : Cache core) (W : core.W) (ctr : ℕ) (R : c
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem seeds_le_seedsW (c : Cache core) (W : core.W) : seeds core c ≤ seedsW core c W :=
-  ENNReal.tsum_le_tsum fun W' => by
+  tsum_le_tsum fun W' => by
     split_ifs with h1 h2 <;> simp_all
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -190,8 +193,8 @@ theorem seedsW_le (c : Cache core) (W : core.W) : seedsW core c W ≤ seeds core
   unfold seedsW seeds
   calc ∑' W', (if W' = W ∨ KnownSeed core c W' then (1 : ℝ≥0∞) else 0)
       ≤ ∑' W', ((if KnownSeed core c W' then (1 : ℝ≥0∞) else 0) + if W' = W then 1 else 0) :=
-        ENNReal.tsum_le_tsum fun W' => by split_ifs <;> simp_all
-    _ = _ := by rw [ENNReal.tsum_add, tsum_eq_single W (fun W' hW' => if_neg hW'), if_pos rfl]
+        tsum_le_tsum fun W' => by split_ifs <;> simp_all
+    _ = _ := by rw [tsum_add, tsum_eq_single W (fun W' hW' => ite_eq_right hW'), ite_eq_left rfl]
 
 omit [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem seeds_cacheQuery_grind_le (c : Cache core) (W : core.W) (ctr : ℕ) (R : core.Y) :
@@ -470,7 +473,7 @@ theorem cind_insert (s : FState core) (I : Inst gp) (a : core.Y × HmsgInput cor
     cind core s I (insert a S) = (if Cand core s I a then 1 else 0) * cind core s I S := by
   unfold cind
   by_cases ha : Cand core s I a
-  · simp only [ha, if_true, one_mul]
+  · simp only [ha, ite_true, one_mul]
     congr 1
     apply propext
     simp [ha]
@@ -481,7 +484,7 @@ theorem cind_eq_zero_of_mem (s : FState core) (I : Inst gp) {a : core.Y × HmsgI
     {S : Finset (core.Y × HmsgInput core)} (ha : a ∈ S) (h : ¬ Cand core s I a) :
     cind core s I S = 0 := by
   unfold cind
-  rw [if_neg]
+  rw [ite_eq_right]
   exact fun hS => h (hS a ha)
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -786,7 +789,7 @@ theorem one_le_candT (s : FState core) (E : Finset (core.Y × HmsgInput core)) (
     1 ≤ candT core s E w n F (R, M) := by
   unfold candT
   refine le_trans ?_ (le_powSum w _ _)
-  rw [gC_of_some core s w n F (R, M) hc, if_pos (fresh3_of_fresh core s.Q R M y hfresh), cind_empty,
+  rw [gC_of_some core s w n F (R, M) hc, ite_eq_left (fresh3_of_fresh core s.Q R M y hfresh), cind_empty,
     one_mul]
   refine le_trans (le_of_eq ?_) (term_le_Fterm _ _ _ _ _)
   exact (term_of_all_one qInst_le_one (σS_eq_one_of_covered core s ∅ y hcov) _ _).symm

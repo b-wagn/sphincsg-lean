@@ -119,13 +119,13 @@ theorem sum_powSum_erase (w : ℝ≥0∞) (T : Finset α) (g : Finset α → ℝ
     conv_rhs => rw [hT]
     rw [Finset.sum_powerset_insert (Finset.notMem_erase a T)]
     have h1 : ∑ S ∈ (T.erase a).powerset, (if a ∈ S then w ^ (S.card - 1) * g S else 0) = 0 :=
-      Finset.sum_eq_zero fun S hS => if_neg fun h =>
+      Finset.sum_eq_zero fun S hS => ite_eq_right fun h =>
         Finset.notMem_erase a T (Finset.mem_powerset.1 hS h)
     rw [h1, zero_add]
     unfold powSum
     refine Finset.sum_congr rfl fun S hS => ?_
     have haS : a ∉ S := fun h => Finset.notMem_erase a T (Finset.mem_powerset.1 hS h)
-    rw [if_pos (Finset.mem_insert_self a S), Finset.card_insert_of_notMem haS,
+    rw [ite_eq_left (Finset.mem_insert_self a S), Finset.card_insert_of_notMem haS,
       Nat.add_sub_cancel]
   rw [Finset.sum_congr rfl hinner, Finset.sum_comm]
   refine Finset.sum_congr rfl fun S hS => ?_

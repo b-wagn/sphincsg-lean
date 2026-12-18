@@ -71,10 +71,10 @@ theorem ite_exists_eq_one_sub {ι : Type} (s : Finset ι) (p : ι → Prop) [Dec
     [Decidable (∃ i ∈ s, p i)] [Decidable (∀ i ∈ s, ¬ p i)] :
     (if ∃ i ∈ s, p i then (1 : ℝ≥0∞) else 0) = 1 - if ∀ i ∈ s, ¬ p i then (1 : ℝ≥0∞) else 0 := by
   by_cases h : ∃ i ∈ s, p i
-  · rw [if_pos h, if_neg, tsub_zero]
+  · rw [ite_eq_left h, ite_eq_right, tsub_zero]
     obtain ⟨i, hi, hp⟩ := h
     exact fun h' => h' i hi hp
-  · rw [if_neg h, if_pos, tsub_self]
+  · rw [ite_eq_right h, ite_eq_left, tsub_self]
     intro i hi hp
     exact h ⟨i, hi, hp⟩
 
@@ -121,9 +121,9 @@ theorem sum_column_miss {N : ℕ} (G : Finset (Fin N)) (v : LeafIdx gp) :
       if p ∈ G then 1 - pLeaf gp else 1 := by
     intro p
     by_cases hp : p ∈ G
-    · simp only [hp, if_true]
+    · simp only [hp, ite_true]
       exact sum_pLeaf_ne v
-    · simp only [hp, if_false, mul_one]
+    · simp only [hp, ite_false, mul_one]
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       exact ENNReal.mul_inv_cancel (by exact_mod_cast Fintype.card_pos.ne') (natCast_ne_top _)
   rw [Finset.prod_congr rfl fun p _ => hfac p, Finset.prod_ite_mem, Finset.univ_inter,
@@ -184,9 +184,9 @@ theorem sum_leaves_covered {N : ℕ} (G : Finset (Fin N)) (ℓ : Fin gp.params.t
       if j ∈ F then 1 - (1 - pLeaf gp) ^ G.card else 1 := by
     intro j
     by_cases hj : j ∈ F
-    · simp only [hj, if_true]
+    · simp only [hj, ite_true]
       exact sum_column_hit G (ℓ j)
-    · simp only [hj, if_false, mul_one]
+    · simp only [hj, ite_false, mul_one]
       exact sum_card_inv_fun
   rw [Finset.prod_congr rfl fun j _ => hfac j, Finset.prod_ite_mem, Finset.univ_inter,
     Finset.prod_const]
@@ -257,7 +257,7 @@ theorem sum_uniform_digest_match (I : Inst gp) (ℓ : Fin gp.params.toParams.k �
     rw [Finset.mul_sum, Finset.mul_sum]
     exact Finset.sum_congr rfl fun ℓ' _ => by ring
   simp_rw [hI, boole_mul]
-  rw [Finset.sum_ite_eq' Finset.univ I, if_pos (Finset.mem_univ I)]
+  rw [Finset.sum_ite_eq' Finset.univ I, ite_eq_left (Finset.mem_univ I)]
   congr 1
   have hind : ∀ ℓ' : Fin gp.params.toParams.k → LeafIdx gp,
       (if ∀ j ∈ W, ℓ' j = ℓ j then (1 : ℝ≥0∞) else 0) =
@@ -274,10 +274,10 @@ theorem sum_uniform_digest_match (I : Inst gp) (ℓ : Fin gp.params.toParams.k �
       if j ∈ W then pLeaf gp else 1 := by
     intro j
     by_cases hj : j ∈ W
-    · simp only [hj, if_true]
+    · simp only [hj, ite_true]
       simp_rw [mul_ite, mul_one, mul_zero]
-      rw [Finset.sum_ite_eq' Finset.univ (ℓ j), if_pos (Finset.mem_univ _)]
-    · simp only [hj, if_false, mul_one]
+      rw [Finset.sum_ite_eq' Finset.univ (ℓ j), ite_eq_left (Finset.mem_univ _)]
+    · simp only [hj, ite_false, mul_one]
       exact sum_pLeaf
   rw [Finset.prod_congr rfl fun j _ => hfac j, Finset.prod_ite_mem, Finset.univ_inter,
     Finset.prod_const]

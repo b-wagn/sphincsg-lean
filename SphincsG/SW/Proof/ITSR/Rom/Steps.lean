@@ -277,14 +277,14 @@ theorem pot₀_cacheQuery_grind_le (b : Budget) (P : Prep gp) (Q G : Trans gp co
   have h1 := notHmsg_gIdx core W ctr
   by_cases hfin : (hmsgSet core c).Finite
   · have hfin' : (hmsgSet core (c.cacheQuery (gIdx core W ctr) R)).Finite :=
-      (finite_cacheQuery_of_notHmsg core R h1).2 hfin
+      (finite_cacheQuery_of_notHmsg core (t := gIdx core W ctr) R h1).2 hfin
     rw [pot₀_of_finite core b P Q G hfin', pot₀_of_finite core _ P Q G hfin,
       toFinset_cacheQuery_of_notHmsg core h1 hfin hfin', wgt_add_grind, nDraws_add_grind,
       Fcnt_add_grind,
       coreE_congr_cache core P Q G (fun R' M' => QueryCache.cacheQuery_of_ne _ _ (h1 R' M').symm)]
     exact add_le_add le_rfl (res_grind_le core b c W ctr R)
   · rw [pot₀_of_infinite core b P Q G (c := c.cacheQuery (gIdx core W ctr) R)
-      (fun h => hfin ((finite_cacheQuery_of_notHmsg core (c := c) R h1).1 h)),
+      (fun h => hfin ((finite_cacheQuery_of_notHmsg core (c := c) (t := gIdx core W ctr) R h1).1 h)),
       pot₀_of_infinite core _ P Q G hfin]
 
 /-! ### A fresh `H_msg` digest -/
@@ -356,7 +356,7 @@ theorem pot₀_hmsg_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cac
       unfold coreE ghostSum ghostT
       have hres : res core b (c.cacheQuery (hIdx core R M) y) = res core b c := by
         unfold res
-        rw [seeds_cacheQuery_of_notGrind core _ y (notGrind_hIdx core R M)]
+        rw [seeds_cacheQuery_of_notGrind core _ (t := hIdx core R M) y (notGrind_hIdx core R M)]
       rw [hres]
       refine add_le_add (add_le_add ?_ ?_) le_rfl
       · exact newCand_le core s R M y hE w n F
@@ -409,13 +409,13 @@ theorem expect_candT_prepared (Q' : Trans gp core) (c : Cache core)
             Fterm (pLeaf gp) (qInst gp) (σS core (mk core P' Q' c) S y) (uCount P (instOf y)) n
               (xw gp w) F := by
         funext P
-        rw [gC_of_some core (mk core P Q' c) w n F RM hy S, if_pos hfr]
+        rw [gC_of_some core (mk core P Q' c) w n F RM hy S, ite_eq_left hfr]
         rfl
-      rw [h1, if_pos hfr, expect_mul_left]
+      rw [h1, ite_eq_left hfr, expect_mul_left]
       exact mul_le_mul_of_nonneg_left (expect_Fterm_prepared (gp := gp) _ _ _ _ _ _) zero_le
-    · rw [if_neg hfr]
+    · rw [ite_eq_right hfr]
       refine expect_le_of_le fun P _ => ?_
-      rw [gC_of_some core (mk core P Q' c) w n F RM hy S, if_neg hfr]
+      rw [gC_of_some core (mk core P Q' c) w n F RM hy S, ite_eq_right hfr]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem expect_instA_prepared (Q' : Trans gp core) (c : Cache core)

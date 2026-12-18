@@ -130,25 +130,25 @@ theorem extG_withinBudget (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsHmsgQuery core) 1 := by
     intro R M
     have := htail (IsHmsgQuery core) R M
-    rwa [if_pos (by simp [IsHmsgQuery])] at this
+    rwa [ite_eq_left (by simp [IsHmsgQuery])] at this
   have hG0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec gp core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsGrindQuery core) 0 := by
     intro R M
     have := htail (IsGrindQuery core) R M
-    rwa [if_neg (by simp [IsGrindQuery])] at this
+    rwa [ite_eq_right (by simp [IsGrindQuery])] at this
   have hR0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec gp core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsResetQ core) 0 := by
     intro R M
     have := htail (IsResetQ core) R M
-    rwa [if_neg (by simp [IsResetQ])] at this
+    rwa [ite_eq_right (by simp [IsResetQ])] at this
   have hS0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec gp core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsStartQ core) 0 := by
     intro R M
     have := htail (IsStartQ core) R M
-    rwa [if_neg (by simp [IsStartQ])] at this
+    rwa [ite_eq_right (by simp [IsStartQ])] at this
   have hRes : IsQueryBoundP (adv.main Prep₀) (IsResetQ core) q₁ :=
     (isQueryBoundP_congr_pred fun t => by
       rcases t with (_ | _) | (_ | (_ | _)) <;> simp [IsResetQ]).1 (hq Prep₀).1
@@ -181,9 +181,10 @@ theorem itsrgrcs_rom_bound : ItsrgrcsRomBound core := by
   rw [advantage_eq]
   refine le_trans ?_ (pot_init_expect core q₁ q₂ qH qG)
   unfold ITSR.expect
-  refine ENNReal.tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left ?_ zero_le
+  refine tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left ?_ zero_le
   -- the winning event implies the cached winning event
-  refine (probEvent_mono (q := fun z => WinsAtG z ∧ z.2.cache (hIdx core z.1.1 z.1.2.1) = some z.1.2.2)
+  refine (prEvent_mono_of_support _ _
+    (fun z => WinsAtG z ∧ z.2.cache (hIdx core z.1.1 z.1.2.1) = some z.1.2.2)
     fun z hz hw => ⟨hw, extG_support_cache core adv Prep₀ _ z hz⟩).trans ?_
   -- the potential bound
   refine probEvent_le_potential_budget (P₁ := IsHmsgQuery core) (P₂ := IsGrindQuery core)

@@ -314,7 +314,7 @@ theorem itsr_step_hash (Q : ∀ κ : Type, (romSpec core).Domain ⊕ κ → Prop
   rcases t with t | ⟨⟩ | msg
   · have := lift_query_run_ite (spec := itsrWorldSpec core) (Q _) (Sum.inl t) s
     rwa [if_congr (hinl _ _ t) rfl rfl] at this
-  · rw [if_neg (hinr _ _)]
+  · rw [ite_eq_right (hinr _ _)]
     simp only [itsrHandler_inr, itsrTranslate, StateT.run_bind, StateT.run_lift, StateT.run_set,
       StateT.run_pure, bind_assoc, pure_bind]
     refine isQueryBoundP_bind_zero
@@ -322,7 +322,7 @@ theorem itsr_step_hash (Q : ∀ κ : Type, (romSpec core).Domain ⊕ κ → Prop
     exact isQueryBoundP_bind_zero (isQueryBoundP_embed core _ _ _
       (prepareAll_zero core (fun u => Q _ (.inl u)) (hT _) sk Prep)) fun _ =>
         isQueryBoundP_pure _ _ _
-  · rw [if_neg (hinr _ _)]
+  · rw [ite_eq_right (hinr _ _)]
     simp only [itsrHandler_inr, itsrTranslate, StateT.run_bind, StateT.run_get, StateT.run_lift,bind_assoc, pure_bind]
     refine isQueryBoundP_bind_zero (isQueryBoundP_embed core _ (Q _) _
       (isQueryBoundP_liftM_probComp (fun u => Q _ (.inl u)) (hU _) _)) fun _Opt => ?_
@@ -514,7 +514,7 @@ theorem fh_step_thash (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' cor
   rcases t with t | ⟨⟩ | msg
   · have := lift_query_run_ite (spec := fhWorldSpec core) (IsThashQuery core) (Sum.inl t) s
     rwa [if_congr (isThashQuery_inl_iff core t) rfl rfl] at this
-  · rw [if_neg (not_isThashQuery_inr core _)]
+  · rw [ite_eq_right (not_isThashQuery_inr core _)]
     simp only [fhHandler_inr, fhTranslate, fhBoot, StateT.run_bind, StateT.run_lift,
       StateT.run_set, StateT.run_pure, bind_assoc, pure_bind]
     refine isQueryBoundP_bind_zero (isQueryBoundP_embed core _ _ _
@@ -523,7 +523,7 @@ theorem fh_step_thash (pk : PublicKeyCore core) (t : (romSpec core + hwSpec' cor
     refine (isQueryBoundP_ofFnM (p := IsThashQuery core) (k := 0) _ fun i => ?_).mono (by simp)
     rw [isQueryBoundP_query_iff]
     exact fun h => absurd h (not_isThashQuery_inr core _)
-  · rw [if_neg (not_isThashQuery_inr core _)]
+  · rw [ite_eq_right (not_isThashQuery_inr core _)]
     simp only [fhHandler_inr, fhTranslate, fhSeed, fhPrepare, StateT.run_bind,StateT.run_get, StateT.run_lift,bind_assoc, pure_bind]
     refine isQueryBoundP_bind_zero (isQueryBoundP_embed core _ _ _
       (isQueryBoundP_liftM_probComp _ (fun n => not_isThashQuery_unif core n) _)) fun Opt => ?_
@@ -593,6 +593,6 @@ theorem forsHtReduction_thashQueryBound (adv : WSHS.UnforgeableAdversary (romSch
     have := isQueryBoundP_embed core (ForsHt.oracleSpec core) (IsThashQuery core) _
       (hmsg_isQueryBoundP core (fun u => IsThashQuery core (κ := (ForsHt.oracleSpec core).Domain)
         (.inl u)) σ.randomness pk.pkSeed pk.pkRoot msg)
-    rwa [if_neg (not_isThashQuery_hmsg core _ _ _ _)] at this
+    rwa [ite_eq_right (not_isThashQuery_hmsg core _ _ _ _)] at this
 
 end SphincsG.Proof

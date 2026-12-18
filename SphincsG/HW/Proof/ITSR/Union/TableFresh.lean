@@ -167,8 +167,8 @@ theorem cindT_add_insert (I : Inst gp) {S : Finset (Ent gp core)} (hS : e ∉ S)
   rw [cindT_insert, cindT_add T e y I hS]
   refine mul_le_mul_of_nonneg_right ?_ zero_le
   by_cases h : CandT (T.add e y) I e
-  · rw [if_pos h, if_pos ((candT_add_self T e y I).1 h).2]
-  · rw [if_neg h]; exact zero_le
+  · rw [ite_eq_left h, ite_eq_left ((candT_add_self T e y I).1 h).2]
+  · rw [ite_eq_right h]; exact zero_le
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gCT_add_of_notMem {c : Ent gp core} (hc : c ≠ e) (w : ℝ≥0∞) (n F : ℕ)
@@ -211,7 +211,7 @@ theorem sum_qInst_instIndT (c : Ent gp core) :
       (f := fun I₀ : Inst gp => qInst gp * if instOf y_c = I₀ then (1 : ℝ≥0∞) else 0)
       (instOf y_c) (Finset.mem_univ _) (fun I₀ _ hI₀ => by
         show qInst gp * (if instOf y_c = I₀ then (1 : ℝ≥0∞) else 0) = 0
-        rw [if_neg (Ne.symm hI₀), mul_zero])]
+        rw [ite_eq_right (Ne.symm hI₀), mul_zero])]
     simp
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -225,16 +225,16 @@ theorem gCT_add_insert {c : Ent gp core} (hc : c ≠ e) (w : ℝ≥0∞) (n F : 
   · simp
   · simp only [Table.add_Prep, Table.fresh_add]
     by_cases hfr : T.Fresh c y_c
-    · rw [if_pos hfr, if_pos hfr, σST_add_insert T e y y_c hS]
+    · rw [ite_eq_left hfr, ite_eq_left hfr, σST_add_insert T e y y_c hS]
       by_cases hI : instOf y_c = instOf y
-      · rw [if_pos hI, one_mul]
+      · rw [ite_eq_left hI, one_mul]
         refine mul_le_mul_of_nonneg_right ?_ zero_le
         refine (cindT_add_insert T e y _ hS).trans (le_of_eq ?_)
-        rw [if_pos hI.symm, one_mul]
-      · rw [if_neg hI, zero_mul]
+        rw [ite_eq_left hI.symm, one_mul]
+      · rw [ite_eq_right hI, zero_mul]
         refine le_trans (mul_le_mul_of_nonneg_right (cindT_add_insert T e y _ hS) zero_le) ?_
-        rw [if_neg (Ne.symm hI), zero_mul, zero_mul]
-    · rw [if_neg hfr, if_neg hfr, mul_zero]
+        rw [ite_eq_right (Ne.symm hI), zero_mul, zero_mul]
+    · rw [ite_eq_right hfr, ite_eq_right hfr, mul_zero]
 
 /-- The pieces of the bound on a fresh digest with instance `I₀` and leaves `ℓ`. -/
 noncomputable def candTxT (T : Table gp core) (E : Finset (Ent gp core)) (w : ℝ≥0∞) (n F : ℕ)
@@ -418,7 +418,7 @@ theorem sum_qInst_instA_pieces (w : ℝ≥0∞) (n F : ℕ) :
     rw [Finset.sum_add_distrib, mul_add]
     congr 2
     simp_rw [mul_assoc, boole_mul]
-    rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
   simp_rw [hin, mul_add]
   rw [Finset.sum_add_distrib, ← Finset.sum_mul, sum_qInst, one_mul]
   have : ∀ I₀ : Inst gp, qInst gp * (qInst gp * (w * powSum w E (gIpT T w n F I₀))) =
