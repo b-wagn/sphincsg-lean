@@ -3,9 +3,10 @@
 > [!WARNING]
 > **Not audited** This repository is part of a research project and has not been formally audited. Use at your own risk.
 
-Machine-checked security statements for the hardware-only SPHINCS-G signing strategy (a
-SPHINCS+/SLH-DSA signer with message-independent preprocessing and bounded grinding), built on
-[VCVio](https://github.com/Verified-zkEVM/VCVio) and its SLH-DSA formalization.
+Machine-checked security statements for SPHINCS-G, a SPHINCS+/SLH-DSA signer with
+message-independent preprocessing and bounded grinding, in its hardware-only and its
+software-assisted variant. Built on [VCVio](https://github.com/Verified-zkEVM/VCVio) and its
+SLH-DSA formalization.
 
 ## Build
 
@@ -14,24 +15,33 @@ lake exe cache get
 lake build
 ```
 
-Toolchain `leanprover/lean4:v4.34.0`, VCVio pinned in `lakefile.toml`.
+Toolchain `leanprover/lean4:v4.34.0`, VCVio pinned in `lakefile.toml`. The development has no
+`sorry`; `lake env lean tools/Axioms.lean` prints the axioms of the main theorems (`propext`,
+`Classical.choice`, `Quot.sound` only).
 
 ## Layout
 
-* `SphincsG/Model/` — the target security notion:
-  `Syntax.lean` (weakly stateful hardware signature schemes, correctness),
-  `Unforgeability.lean` (the forgery game with boot and sign-and-update oracles).
-* `SphincsG/Scheme/` — the construction:
-  `Params.lean` (SLH-DSA parameters plus `B`, `L`),
-  `SlhDsa.lean` (the SLH-DSA pieces used: key generation, `HTSign`, `FORSSign`, FORS-HT verification),
-  `SphincsG.lean` (boot, grind, sign-and-update; verification is SLH-DSA's, unchanged).
-* `SphincsG/Statements/` — the main theorem and what it assumes:
-  `Assumptions/PrfMsg.lean` (`PRF_msg` is a PRF),
-  `Assumptions/ForsHtCoverage.lean` (coverage unforgeability of FORS + hypertree, the part shared with SPHINCS+),
-  `Security.lean` (Theorem A; currently `sorry`).
-* `SphincsG/Proof/` — the proof, from most to least exposed:
-  `ITSR/` (ITSR with grind and reset, the novel notion, its instantiation and random-oracle bounds),
-  `Decomposition.lean` (forgery advantage ≤ PRF + seed collision + ITSR-GRC + core). See its README.
-* `docs/PLAN.md` — proof approach and proposed structure.
+Both variants have the same four layers. `Model/`, `Scheme/` and `Statements/` never import
+`Proof/`.
+
+* `SphincsG/HW/` — the hardware-only scheme.
+  * `Model/`: weakly stateful hardware signature schemes (`Syntax.lean`, with correctness) and
+    the forgery game with boot and sign-and-update oracles (`Unforgeability.lean`).
+  * `Scheme/`: SLH-DSA parameters plus `B`, `L` (`Params.lean`), the grind-seed space
+    (`Core.lean`), the SLH-DSA pieces used (`SlhDsa.lean`), and the construction: boot, grind,
+    sign-and-update; verification is SLH-DSA's, unchanged (`SphincsG.lean`).
+  * `Statements/`: the assumptions (`PRF_msg` is a PRF; coverage unforgeability of FORS and the
+    hypertree, the part shared with SPHINCS+), the closed-form random-oracle bound on ITSR-GRC
+    (`RomTerm.lean`), and the main theorem as a proposition (`Security.lean`).
+  * `Proof/`: ITSR with grind and reset (`ITSR/`, the novel notion, its instantiation and its
+    random-oracle bounds), the decomposition `forgery ≤ PRF + seed collision + ITSR-GRC + FORS-HT`
+    (`Decomposition.lean`), the query bounds of the reductions, and the main theorem
+    (`Main.lean`, `security`). See `Proof/README.md`.
+* `SphincsG/SW/` — the software-assisted scheme, which imports the hardware-only building blocks
+  and does not modify them. Its signing protocol has four moves and uses a non-interactive
+  argument of first hits with a random oracle of its own. See `SW/README.md` for the layout and
+  the main theorems (`Proof/Main.lean`: `security`, for fixed scheme hash functions, and
+  `itsrgrcsRomBound`, the random-oracle bound on ITSR-GRCS).
+* `tools/` — `Axioms.lean` (axiom audit) and build helpers.
 
 This directory is self-contained; the manuscript and reference material live outside it.
