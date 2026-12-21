@@ -56,6 +56,12 @@ theorem (`Main.lean`, `security`) depends on the axioms `propext`, `Classical.ch
 * `Main.lean` — **Theorem A** (`forgeAdvantage_le`, `security`): the decomposition with the
   ITSR-GRC summand replaced by `romTerm`.
 
-## Planned
-
-* `Correctness.lean` — correctness error `δ(ℓ)`.
+* `Correctness.lean` — correctness. `correctnessExperiment_eq_abortFree`: under the lazy random
+  oracle started from any cache (the random-oracle runtime, or fixed hash functions), the
+  correctness experiment of `Model/Syntax.lean` succeeds exactly with the probability that no
+  `SignAndUpdate` call returns `⊥` (`WSHS.abortFreeExperiment`); `correct`, `correct_runtime`:
+  the scheme is `Correct` with error `correctnessError`, the largest abort probability over all
+  lists of `ℓ` messages. Under fixed hash functions every algorithm is a pure function of its
+  coins (`simulateQ_unifFwd_*`), a signature of any hit on an honestly prepared list verifies
+  (`verifyInternal_sigOf`), and the prepared list stays honest (`HonestState`). The bound on the
+  abort probability itself (`(B + ℓ)(B - 1)/2^h + ℓ(1 - B/2^h)^L`) is not formalized.

@@ -69,6 +69,10 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
   Proof/Main.lean            `decomposition`, `security`, `itsrgrcsRomBound`,
                              `forgeAdvantage_le_of_itsrgrcs_le`
   Proof/Sanity.lean          `recomputeGrind`: the soundness notion is satisfiable
+  Proof/Correctness.lean     `correctnessExperiment_eq_abortFree`, `correct` (for every argument
+                             system, under `argRuntime core aSpec c`), `interact_abort` (with a
+                             complete argument an interaction aborts only if the grind fails, as
+                             `SignAndUpdate` of the hardware-only scheme would)
 ```
 
 `Model/`, `Scheme/` and `Statements/` never import `Proof/`. They contain no other scheme, no
@@ -150,3 +154,8 @@ world has no argument oracle. It is not part of any statement.
    adversarial review, no blocker (`Proof/PLAN.md` §14). Open: the
    correctness experiment (`Model/Syntax.lean` `signAll`) rolls back the pending session on a
    failed honest session (review §9 should-fix 2).
+6. (2026-12-18) Toolchain v4.36.0 (for `lake check --paranoid`). Correctness
+   (`Proof/Correctness.lean`): the correctness experiment succeeds exactly when no interaction
+   aborts, for every argument system; with a complete argument system an interaction aborts only
+   if the grind fails (support level; the coupling with the hardware-only abort probability is
+   not formalized).

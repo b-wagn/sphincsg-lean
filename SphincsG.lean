@@ -59,6 +59,7 @@ import SphincsG.HW.Proof.QueryBounds.Basic
 import SphincsG.HW.Proof.QueryBounds.Reductions
 import SphincsG.HW.Proof.Decomposition
 import SphincsG.HW.Proof.Main
+import SphincsG.HW.Proof.Correctness
 import SphincsG.SW.Model.Syntax
 import SphincsG.SW.Model.Unforgeability
 import SphincsG.SW.Scheme.Argument
@@ -117,3 +118,4 @@ import SphincsG.SW.Proof.Internalize.Simulation
 import SphincsG.SW.Proof.Internalize.Soundness
 import SphincsG.SW.Proof.Main
 import SphincsG.SW.Proof.Sanity
+import SphincsG.SW.Proof.Correctness

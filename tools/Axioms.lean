@@ -12,3 +12,12 @@ import SphincsG
 #print axioms SphincsG.SW.Proof.soundAdvantage_internalize_le
 #print axioms SphincsG.SW.Proof.decompositionPure
 #print axioms SphincsG.Proof.security
+#print axioms SphincsG.Proof.correct
+#print axioms SphincsG.Proof.correct_runtime
+#print axioms SphincsG.Proof.correctnessExperiment_eq_abortFree
+#print axioms SphincsG.SW.Proof.correct
+#print axioms SphincsG.SW.Proof.correct_rom
+#print axioms SphincsG.SW.Proof.correct_fixed
+#print axioms SphincsG.SW.Proof.correctnessExperiment_eq_abortFree
+#print axioms SphincsG.SW.Proof.interact_abort
+#print axioms SphincsG.SW.Proof.completeOn_of_complete

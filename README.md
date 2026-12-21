@@ -51,13 +51,16 @@ Both variants have the same four layers. `Model/`, `Scheme/` and `Statements/` n
     (`RomTerm.lean`), and the main theorem as a proposition (`Security.lean`).
   * `Proof/`: ITSR with grind and reset (`ITSR/`, the novel notion, its instantiation and its
     random-oracle bounds), the decomposition `forgery ≤ PRF + seed collision + ITSR-GRC + FORS-HT`
-    (`Decomposition.lean`), the query bounds of the reductions, and the main theorem
-    (`Main.lean`, `security`). See `Proof/README.md`.
+    (`Decomposition.lean`), the query bounds of the reductions, the main theorem
+    (`Main.lean`, `security`), and correctness (`Correctness.lean`: the correctness experiment
+    succeeds exactly when no grind fails). See `Proof/README.md`.
 * `SphincsG/SW/` — the software-assisted scheme, which imports the hardware-only building blocks
   and does not modify them. Its signing protocol has four moves and uses a non-interactive
   argument of first hits with a random oracle of its own. See `SW/README.md` for the layout and
   the main theorems (`Proof/Main.lean`: `security`, for fixed scheme hash functions, and
-  `itsrgrcsRomBound`, the random-oracle bound on ITSR-GRCS).
+  `itsrgrcsRomBound`, the random-oracle bound on ITSR-GRCS; `Proof/Correctness.lean`: the
+  correctness experiment succeeds exactly when no honest interaction aborts, and with a complete
+  argument system an interaction aborts only if the grind fails).
 * `tools/` — `Axioms.lean` (axiom audit) and build helpers.
 
 This directory is self-contained; the manuscript and reference material live outside it.
