@@ -11,6 +11,7 @@
 # Takes a few hours.  Do not `lake build` while it runs.  The project must be built.
 set -u
 cd "$(dirname "$0")/.." || exit 2
+export PATH="$HOME/.elan/bin:$PATH"             # a systemd unit starts without the user's PATH
 B="$(lake env printenv LEAN_SYSROOT)/bin"   # the toolchain's bin: leanexport and the checkers live there
 [ -x "$B/leanexport" ] || { echo "no leanexport in $B" >&2; exit 2; }
 OUT=.lake/check; mkdir -p "$OUT"
