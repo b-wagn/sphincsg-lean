@@ -27,16 +27,19 @@ is a random oracle.
   instances for the random-oracle runtime and for fixed hash functions.
 * `interact_abort` (**where completeness enters**): if the argument system is complete for the
   language of first hits in the sense of `CompleteOn` (every honest proof of a true statement is
-  accepted, for the fixed oracles at hand), an interaction can only abort because the grind
-  failed, exactly as `SignAndUpdate` of the hardware-only scheme on the same prepared list
-  would (`grindOf_eq_none_iff`). `completeOn_of_complete` derives `CompleteOn` from the
+  accepted, for the fixed oracles at hand), an interaction can only abort because a grind
+  failed: whenever `⊥` is in the support of the interaction, there is a nonce for which the
+  hardware-only grind `grindOf` on the same prepared list fails (`grindOf_eq_none_iff`), so
+  `SignAndUpdate` of the hardware-only scheme can abort there too
+  (`signAndUpdate_abort_of_interact_abort`). This is a statement about supports, not about the
+  nonce of a particular run. `completeOn_of_complete` derives `CompleteOn` from the
   distributional completeness notion `NIArg.Complete` of `Statements/Assumptions/`.
 
-What is *not* formalized: the bound on the abort probability itself (as for the hardware-only
-scheme), and the distributional statement that, for a complete argument system, the abort
-probability of the software-assisted scheme equals that of the hardware-only scheme. The second
-is a coupling of the two experiments under the lazy random oracle; `interact_abort` is its
-support-level content.
+What is *not* formalized: the distributional statement that, for a complete argument system, the
+abort probability of the software-assisted scheme equals that of the hardware-only scheme, and
+hence a numeric bound on it (the hardware-only bound is `HW/Proof/Correctness/`, theorem
+`SphincsG.correctness`). That statement is a coupling of the two experiments under the lazy
+random oracle; `interact_abort` is its support-level content.
 
 ## Method
 
@@ -972,9 +975,10 @@ theorem completeOn_of_complete (c : (hashSpec core).QueryCache)
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.Y]
   [SampleableType (Bytes gp.params.m)] [DecidableEq κ] [∀ t, SampleableType (aSpec.Range t)] in
-/-- **With a complete argument system, an honest interaction aborts only if the grind fails**:
-for the nonce the hardware sampled, the hardware-only grind `grindOf` of `SignAndUpdate` on the
-same prepared list, message and derived seed fails. -/
+/-- **With a complete argument system, an honest interaction aborts only if a grind fails**: if
+`⊥` is in the support of the interaction, there is a nonce for which the hardware-only grind
+`grindOf` of `SignAndUpdate` on the same prepared list, message and derived seed fails. (The
+proof takes the nonce of an aborting trace; the statement only records that one exists.) -/
 theorem interact_abort (hc : CompleteOn core aSpec arg f g) (pk : PublicKeyCore core)
     (sk : SecretKeyCore core) (hk : HonestKeys core f pk sk) (sst : SwState gp core)
     (hst : HwStateSW gp core) (hinv : Inv core f pk sk sst hst) (msg : List Byte)

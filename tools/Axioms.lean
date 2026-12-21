@@ -2,9 +2,10 @@ import SphincsG
 
 /-!
 A check, not an assumption: this file adds no axiom and no declaration. It fails to build if a
-headline theorem (`Statements/`) or one of the main intermediate results depends on an axiom other
-than `propext`, `Classical.choice` and `Quot.sound` (a `sorry` adds `sorryAx`). Run by `lake build`
-(library `Checks`, `lakefile.toml`).
+headline theorem (`Statements/`), one of the main intermediate results, or any declaration of any
+module of the development (every module under `SphincsG`) depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`: for instance the `sorryAx` of `sorry` or the
+`Lean.ofReduceBool` of `native_decide`. Run by `lake build` (library `Checks`, `lakefile.toml`).
 -/
 
 /-- info: 'SphincsG.SW.security' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -106,3 +107,23 @@ than `propext`, `Classical.choice` and `Quot.sound` (a `sorry` adds `sorryAx`). 
 /-- info: 'SphincsG.SW.Proof.completeOn_of_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms SphincsG.SW.Proof.completeOn_of_complete
+
+/-! ## Every declaration of the development -/
+
+open Lean in
+run_cmd do
+  let env ← getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  let mut bad : Array (Name × Name) := #[]
+  let mut modules : Nat := 0
+  for h : i in [0:env.header.moduleNames.size] do
+    let m := env.header.moduleNames[i]
+    unless m.getRoot == `SphincsG do continue
+    modules := modules + 1
+    for name in env.header.moduleData[i]!.constNames do
+      for axiomName in ← collectAxioms name do
+        unless allowed.contains axiomName do bad := bad.push (name, axiomName)
+  unless modules > 0 do throwError "no module of SphincsG in the environment"
+  unless bad.isEmpty do
+    throwError m!"declarations with axioms outside propext, Classical.choice, Quot.sound: \
+      {bad.toList}"

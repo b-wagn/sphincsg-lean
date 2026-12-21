@@ -17,9 +17,10 @@ lake build
 
 Toolchain `leanprover/lean4:v4.36.0`, VCVio pinned in `lakefile.toml` (a revision on the same
 toolchain). The development has no `sorry`. The build also runs the two checks in `tools/`:
-`Axioms.lean` (the headline theorems use only `propext`, `Classical.choice`, `Quot.sound`) and
-`StatementsCheck.lean` (the headline theorems have the statements written there); a `sorry` or a
-new axiom fails the build.
+`Axioms.lean` (the headline theorems, and every declaration of every module under `SphincsG`, use
+only `propext`, `Classical.choice`, `Quot.sound`) and `StatementsCheck.lean` (the headline theorems
+have the statements written there); a `sorry`, a `native_decide` or a new axiom anywhere in the
+development fails the build.
 
 ## What to read
 
