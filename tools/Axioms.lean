@@ -16,6 +16,18 @@ module of the development (every module under `SphincsG`) depends on an axiom ot
 #guard_msgs in
 #print axioms SphincsG.SW.Proof.decomposition
 
+/-- info: 'SphincsG.SW.correctness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms SphincsG.SW.correctness
+
+/-- info: 'SphincsG.SW.Proof.correctnessExperiment_ge' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms SphincsG.SW.Proof.correctnessExperiment_ge
+
+/-- info: 'SphincsG.SW.Proof.abortProbability_eq_hw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms SphincsG.SW.Proof.abortProbability_eq_hw
+
 /-- info: 'SphincsG.SW.itsrgrcsRomBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms SphincsG.SW.itsrgrcsRomBound

@@ -127,5 +127,8 @@ import SphincsG.SW.Proof.Internalize.Simulation
 import SphincsG.SW.Proof.Internalize.Soundness
 import SphincsG.SW.Proof.Main
 import SphincsG.SW.Statements.Security
+import SphincsG.SW.Statements.Correctness
 import SphincsG.SW.Proof.Sanity
 import SphincsG.SW.Proof.Correctness
+import SphincsG.SW.Proof.Correctness.Verifier
+import SphincsG.SW.Proof.Correctness.Hardware

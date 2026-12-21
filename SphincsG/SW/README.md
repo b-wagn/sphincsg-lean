@@ -68,6 +68,8 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
   Statements/Terms.lean      `QueryBudgetSW`, `WithinBudgetSW`
   Statements/Security.lean   the headline theorems `security` (the decomposition at `fullCache f`,
                              ∀ f) and `itsrgrcsRomBound`
+  Statements/Correctness.lean the headline theorem `correctness` (the hardware-only correctness
+                             bound, for a complete argument system, in the random-oracle model)
   Proof/Main.lean            `decomposition` (from any initial cache `c`),
                              `forgeAdvantage_le_of_itsrgrcs_le`
   Proof/Sanity.lean          `recomputeGrind`: the soundness notion is satisfiable
@@ -75,9 +77,16 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
                              system, under `argRuntime core aSpec c`), `interact_abort` (with a
                              complete argument an interaction aborts only if the grind fails, as
                              `SignAndUpdate` of the hardware-only scheme would)
+  Proof/Correctness/Verifier.lean   the verifier accepts almost surely from any caches
+                             (`proveVerify_accepts`), the grind's result is determined by its
+                             cache (`grindFrom_agrees`)
+  Proof/Correctness/Hardware.lean   with a complete argument system the abort probability equals
+                             the hardware-only one (`abortProbability_eq_hw`), hence the
+                             hardware-only bound (`correctnessExperiment_ge`)
 ```
 
-`Model/` and `Scheme/` never import `Proof/`; in `Statements/`, only `Security.lean` does. They
+`Model/` and `Scheme/` never import `Proof/`; in `Statements/`, only the theorem files
+`Security.lean` and `Correctness.lean` do. They
 contain no other scheme, no other argument notion and no other statement.
 
 ## How the proof is organised (`Proof/`, see `Proof/PLAN.md` §12–§13)
@@ -159,5 +168,13 @@ world has no argument oracle. It is not part of any statement.
 6. (2026-12-18) Toolchain v4.36.0 (for `lake check --paranoid`). Correctness
    (`Proof/Correctness.lean`): the correctness experiment succeeds exactly when no interaction
    aborts, for every argument system; with a complete argument system an interaction aborts only
-   if the grind fails (support level; the coupling with the hardware-only abort probability is
-   not formalized).
+   if the grind fails (support level).
+7. (2026-12-21) `Statements/Correctness.lean` `correctness`: the quantitative bound. With a
+   complete argument system (`NIArg.Complete`, completeness error `0`), in the random-oracle
+   model the abort probability of the honest interactions equals that of the hardware-only
+   `SignAndUpdate` on the same messages (`Proof/Correctness/Hardware.lean`,
+   `abortProbability_eq_hw`: per message, the verifier accepts almost surely, the hardware's
+   recomputation replays the software's grind from the grind's cache, and the prover's and the
+   verifier's queries are a dead prefix for the rest of the experiment), so the hardware-only
+   bound `Adv^PRF_msg(B(msgs)) + correctnessBound(ℓ)` and its distinguisher `prfCorrReduction`
+   carry over unchanged. A positive completeness error is not covered.

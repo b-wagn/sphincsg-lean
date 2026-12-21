@@ -35,11 +35,11 @@ is a random oracle.
   nonce of a particular run. `completeOn_of_complete` derives `CompleteOn` from the
   distributional completeness notion `NIArg.Complete` of `Statements/Assumptions/`.
 
-What is *not* formalized: the distributional statement that, for a complete argument system, the
-abort probability of the software-assisted scheme equals that of the hardware-only scheme, and
-hence a numeric bound on it (the hardware-only bound is `HW/Proof/Correctness/`, theorem
-`SphincsG.correctness`). That statement is a coupling of the two experiments under the lazy
-random oracle; `interact_abort` is its support-level content.
+The distributional statement, that for a complete argument system the abort probability of the
+software-assisted scheme in the random-oracle model equals that of the hardware-only scheme, and
+hence the hardware-only numeric bound, is `Correctness/Hardware.lean` (`abortProbability_eq_hw`,
+`correctnessExperiment_ge`), stated as the headline theorem `SphincsG.SW.correctness` in
+`Statements/Correctness.lean`; `interact_abort` is its support-level content.
 
 ## Method
 
