@@ -113,22 +113,14 @@ info: @SphincsG.SW.correctness : ∀ {gp : SphincsG.ValidatedParams} (core : SLH
   [inst_6 : SampleableType core.PkSeed] [inst_7 : SampleableType core.Y]
   [inst_8 : SampleableType (SLHDSA.Bytes gp.params.m)] {κ : Type} [inst_9 : DecidableEq κ] (aSpec : OracleSpec κ)
   [inst_10 : (t : κ) → SampleableType (aSpec.Range t)] {Pf : Type}
-  (arg : SphincsG.SW.NIArg (SphincsG.romSpec core) aSpec (SphincsG.SW.GrindStatement gp core) Pf),
-  arg.Complete (SphincsG.SW.grindLang core) (SphincsG.SW.argRuntime core aSpec ∅) →
+  (arg : SphincsG.SW.NIArg (SphincsG.romSpec core) aSpec (SphincsG.SW.GrindStatement gp core) Pf)
+  (f : SphincsG.SW.HashFns core),
+  arg.Complete (SphincsG.SW.grindLang core) (SphincsG.SW.fixedArgRuntime core aSpec f) →
     ∀ (msgs : List (List SLHDSA.Byte)),
-      1 -
-            ((SphincsG.prfMsg core).prfAdvantage (SphincsG.prfCorrReduction core msgs) +
-              SphincsG.correctnessBound gp (Nat.card core.Opt) (Nat.card core.W) (Nat.card core.Y) msgs.length) ≤
-          ((SphincsG.SW.argRuntime core aSpec ∅).evalDist
-              ((SphincsG.SW.scheme core aSpec arg).correctnessExperiment msgs))
-            {true} ∧
-        OracleComp.IsQueryBoundP (SphincsG.prfCorrReduction core msgs)
-          (fun x =>
-            (match x with
-              | Sum.inr val => true
-              | x => false) =
-              true)
-          msgs.length
+      ((SphincsG.SW.fixedArgRuntime core aSpec f).evalDist
+            ((SphincsG.SW.scheme core aSpec arg).correctnessExperiment msgs))
+          {true} =
+        ((SphincsG.SW.fixedRuntime core f).evalDist ((SphincsG.romScheme core).correctnessExperiment msgs)) {true}
 -/
 #guard_msgs (whitespace := lax) in
 #check @SphincsG.SW.correctness

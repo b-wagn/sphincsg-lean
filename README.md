@@ -35,8 +35,8 @@ definitions they are stated with; `Model/` and `Scheme/` say what the theorems a
 * Software-assisted (`SphincsG/SW/Statements/`): `security` (`Security.lean`, the
   decomposition for fixed scheme hash functions with the argument's oracle a random oracle),
   `itsrgrcsRomBound` (the random-oracle bound on ITSR-GRCS) and `correctness`
-  (`Correctness.lean`: with a complete argument system, the correctness experiment succeeds
-  except with probability `Adv^PRF_msg(B) + correctnessBound(ℓ)`, the hardware-only bound).
+  (`Correctness.lean`: for fixed scheme hash functions and a complete argument system, the
+  correctness experiment succeeds with exactly the probability of the hardware-only scheme's).
 
 ### Independent kernel check (optional)
 
@@ -85,9 +85,8 @@ Both variants have the same four layers. `Model/` and `Scheme/` never import `Pr
   argument of first hits with a random oracle of its own. See `SW/README.md` for the layout and
   the main theorems (`Statements/Security.lean`: `security`, for fixed scheme hash functions,
   and `itsrgrcsRomBound`, the random-oracle bound on ITSR-GRCS; `Statements/Correctness.lean`:
-  `correctness`, the hardware-only correctness bound for a complete argument system, because in
-  the random-oracle model the abort probability equals the hardware-only one,
-  `Proof/Correctness/`).
+  `correctness`, for fixed scheme hash functions and a complete argument system the correctness
+  experiment succeeds with exactly the hardware-only scheme's probability, `Proof/Correctness/`).
 * `tools/` — the two checks the build runs (`Axioms.lean`, `StatementsCheck.lean`) and
   `check.sh`.
 

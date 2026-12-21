@@ -68,8 +68,9 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
   Statements/Terms.lean      `QueryBudgetSW`, `WithinBudgetSW`
   Statements/Security.lean   the headline theorems `security` (the decomposition at `fullCache f`,
                              ∀ f) and `itsrgrcsRomBound`
-  Statements/Correctness.lean the headline theorem `correctness` (the hardware-only correctness
-                             bound, for a complete argument system, in the random-oracle model)
+  Statements/Correctness.lean the headline theorem `correctness` (for fixed hash functions `f` and
+                             an argument complete under `f`, the correctness experiment succeeds
+                             with exactly the hardware-only scheme's probability)
   Proof/Main.lean            `decomposition` (from any initial cache `c`),
                              `forgeAdvantage_le_of_itsrgrcs_le`
   Proof/Sanity.lean          `recomputeGrind`: the soundness notion is satisfiable
@@ -81,8 +82,8 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
                              (`proveVerify_accepts`), the grind's result is determined by its
                              cache (`grindFrom_agrees`)
   Proof/Correctness/Hardware.lean   with a complete argument system the abort probability equals
-                             the hardware-only one (`abortProbability_eq_hw`), hence the
-                             hardware-only bound (`correctnessExperiment_ge`)
+                             the hardware-only one, from any initial cache
+                             (`abortProbability_eq_hw`, `correctnessExperiment_eq_hw`)
 ```
 
 `Model/` and `Scheme/` never import `Proof/`; in `Statements/`, only the theorem files
@@ -169,12 +170,16 @@ world has no argument oracle. It is not part of any statement.
    (`Proof/Correctness.lean`): the correctness experiment succeeds exactly when no interaction
    aborts, for every argument system; with a complete argument system an interaction aborts only
    if the grind fails (support level).
-7. (2026-12-21) `Statements/Correctness.lean` `correctness`: the quantitative bound. With a
-   complete argument system (`NIArg.Complete`, completeness error `0`), in the random-oracle
-   model the abort probability of the honest interactions equals that of the hardware-only
-   `SignAndUpdate` on the same messages (`Proof/Correctness/Hardware.lean`,
-   `abortProbability_eq_hw`: per message, the verifier accepts almost surely, the hardware's
-   recomputation replays the software's grind from the grind's cache, and the prover's and the
-   verifier's queries are a dead prefix for the rest of the experiment), so the hardware-only
-   bound `Adv^PRF_msg(B(msgs)) + correctnessBound(ℓ)` and its distinguisher `prfCorrReduction`
-   carry over unchanged. A positive completeness error is not covered.
+7. (2026-12-21) `Statements/Correctness.lean` `correctness`: for fixed hash functions `f` and an
+   argument system complete under `f` (`NIArg.Complete`, completeness error `0`), the correctness
+   experiment succeeds with exactly the probability of the hardware-only scheme's on the same
+   messages (`Proof/Correctness/Hardware.lean`, `correctnessExperiment_eq_hw`, proved from any
+   initial cache: per message, the verifier accepts almost surely, the hardware's recomputation
+   replays the software's grind from the grind's cache, and the prover's and the verifier's
+   queries are a dead prefix for the rest of the experiment). The numeric hardware-only bound
+   (`SphincsG.correctness`, random-oracle model) is read for `f` heuristically, as for security.
+   A first version stated the equality in the random-oracle model, under completeness under
+   `argRuntime core aSpec ∅`; an adversarial review (2026-12-21) pointed out that this is
+   completeness under every instantiation of the hash functions, which no argument sound for a
+   fixed instantiation satisfies (the verifier cannot query them), so that version was dropped.
+   A positive completeness error is not covered.

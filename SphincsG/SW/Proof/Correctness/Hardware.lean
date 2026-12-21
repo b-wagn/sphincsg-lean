@@ -2,12 +2,17 @@ import SphincsG.SW.Proof.Correctness.Verifier
 import SphincsG.HW.Proof.Main
 
 /-!
-# Correctness bound (software-assisted), step 2: the hardware-only abort probability
+# Correctness (software-assisted), step 2: the hardware-only experiment
 
-**The abort probability of the software-assisted scheme in the random-oracle model, with a
-complete argument system, is the abort probability of the hardware-only scheme**
-(`abortProbability_eq_hw`), so the hardware-only union bound and its PRF distinguisher
-(`HW/Proof/Correctness/`, `prfCorrReduction`) carry over unchanged (`correctnessExperiment_ge`).
+**The correctness experiment of the software-assisted scheme, with a complete argument system,
+succeeds with exactly the probability of the hardware-only scheme's** on the same messages
+(`correctnessExperiment_eq_hw`, from `abortProbability_eq_hw`): under the lazy random oracle of
+the scheme's hash functions started from any cache `c`, with the argument's oracle a random
+oracle, for an argument system complete under `argRuntime core aSpec c`. The headline theorem
+`SphincsG.SW.correctness` (`Statements/Correctness.lean`) is the instance `c = fullCache core f`:
+fixed hash functions `f`, an argument complete for the language of first hits under `f`. (The
+instance `c = ∅` would ask for completeness under every instantiation of the hash functions,
+which no argument that is sound for a fixed instantiation satisfies, `Scheme/Argument.lean`.)
 
 An honest interaction of the software-assisted scheme consists of the moves of
 `SignAndUpdate` of the hardware-only scheme (the seed, the grind, the FORS signature and the
@@ -15,8 +20,9 @@ refill), interleaved with the prover and the verifier: the software grinds and p
 hardware verifies and recomputes the hit at the submitted counter. Message by message
 (`interact_step`):
 
-* the verifier accepts almost surely (`proveVerify_accepts`, `Correctness/Verifier.lean`), so the
-  branch in which the hardware refuses to sign has probability zero;
+* the verifier accepts almost surely (`proveVerify_accepts`, `Correctness/Verifier.lean`; the
+  grind's cache extends `c`, so completeness relative to `c` applies), so the branch in which the
+  hardware refuses to sign has probability zero;
 * the hit the hardware recomputes is the hit the software's grind found, because the grind cached
   the two hash queries of that attempt (`grindFrom_hit_step`);
 * what remains of the prover and the verifier is a prefix whose result is never read: its hash
@@ -29,7 +35,8 @@ The grind of the software is the grind of the hardware-only scheme over the same
 (`grindFrom_eq_map`), and both schemes finish a signature with the same program (`hitTail`), so
 the interaction is, in distribution and for every continuation of the experiment, `SignAndUpdate`.
 The induction over the messages (`signAll_evalDist_eq`) threads the invariant that the software
-holds the public key and the hardware's prepared list and that no session is pending.
+holds the public key and the hardware's prepared list and that no session is pending, and that
+the hash cache extends the initial one.
 -/
 
 open OracleComp OracleSpec SLHDSA ENNReal
@@ -240,27 +247,27 @@ continuation `K` of the experiment that depends on the result and the argument's
 through a continuation `KHW` of the hardware-only experiment on the projected result (`hK`, for
 the results an interaction can produce), the interaction followed by `K` has, under the lazy
 random oracle from any cache, the distribution of `SignAndUpdate` followed by `KHW`. -/
-theorem interact_step (hc : ∀ (f : HashFns core) (g : QueryImpl aSpec Id),
-      CompleteOn core aSpec arg f g)
-    (sk : SecretKeyCore core) (prep : HwState gp core) (msg : List Byte) {β : Type}
-    [MeasurableSpace β] (K : Result gp core × aSpec.QueryCache → OracleComp (romSpec core) β)
+theorem interact_step (sk : SecretKeyCore core) (prep : HwState gp core) (msg : List Byte)
+    {β : Type} [MeasurableSpace β]
+    (K : Result gp core × aSpec.QueryCache → OracleComp (romSpec core) β)
     (KHW : Option (SignatureCore gp.params.toParams core × HwState gp core) →
       OracleComp (romSpec core) β)
+    (a : aSpec.QueryCache) (c : (hashSpec core).QueryCache) (hc : CompleteFrom core aSpec arg c)
     (hK : ∀ r, GoodResult core sk prep r →
-      ∀ (a' : aSpec.QueryCache) (c' : (hashSpec core).QueryCache),
+      ∀ (a' : aSpec.QueryCache) (c' : (hashSpec core).QueryCache), c ≤ c' →
       𝒟[(simulateQ (Hrom core) (K (r, a'))).run' c'] =
-        𝒟[(simulateQ (Hrom core) (KHW (projR core r))).run' c'])
-    (a : aSpec.QueryCache) (c : (hashSpec core).QueryCache) :
+        𝒟[(simulateQ (Hrom core) (KHW (projR core r))).run' c']) :
     𝒟[(simulateQ (Hrom core) ((simulateQ (roInImpl core aSpec) ((scheme core aSpec arg).interact
       sk ⟨SecretKeyCore.pk core sk, prep⟩ ⟨prep, none⟩ msg)).run a >>= K)).run' c] =
     𝒟[(simulateQ (Hrom core) (signAndUpdate core sk prep msg >>= KHW)).run' c] := by
   simp only [StateT.run'_eq] at hK
   rw [roInImpl_interact_run, signAndUpdate_eq]
   simp only [bind_assoc, simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
-  refine evalDist_bind_congr _ _ _ fun w => ?_
+  refine evalDist_bind_congr_of_support _ _ _ fun w hw => ?_
   refine evalDist_bind_congr_of_support _ _ _ fun z hz => ?_
+  have hcw : c ≤ z.2 := (cache_le_of_mem core hw).trans (cache_le_of_mem core hz)
   rcases z with ⟨_ | ⟨ctr, i, R, d⟩, c₂⟩
-  · exact hK none trivial a c₂
+  · exact hK none trivial a c₂ hcw
   · have hagree : ∀ f : HashFns core, QueryCache.AgreesWithFn f c₂ →
         grindFromPure core f (SecretKeyCore.pk core sk) (insts prep) msg w.1 0 gp.params.L =
           some (ctr, i, R, d) :=
@@ -273,7 +280,7 @@ theorem interact_step (hc : ∀ (f : HashFns core) (g : QueryImpl aSpec Id),
     have hx : ∀ f : HashFns core, QueryCache.AgreesWithFn f c₂ →
         grindLangPure core f ⟨w.1, msg, SecretKeyCore.pk core sk, insts prep, ctr⟩ = true :=
       fun f hf => grindLangPure_of_grindFromPure core f _ _ msg w.1 ctr i R d (hagree f hf)
-    have hacc := proveVerify_accepts core aSpec arg hc _ c₂ a hx
+    have hacc := proveVerify_accepts core aSpec arg _ c₂ a (hc.mono hcw) hx
     rw [roInImpl_proveVerify_run] at hacc
     simp only [simulateQ_bind, StateT.run_bind] at hacc
     have hdead := evalDist_run'_dead_prefix (hashSpec := hashSpec core)
@@ -296,8 +303,8 @@ theorem interact_step (hc : ∀ (f : HashFns core) (g : QueryImpl aSpec Id),
         Option.map_some]
     simp only [hok, ↓reduceIte, simulateQ_bind, StateT.run_bind, hloc, pure_bind, bind_assoc,
       simulateQ_pure, StateT.run_pure]
-    refine evalDist_bind_congr _ _ _ fun t => ?_
-    refine hK _ ?_ q.1.2 t.2
+    refine evalDist_bind_congr_of_support _ _ _ fun t ht => ?_
+    refine hK _ ?_ q.1.2 t.2 (hcw.trans (hle.trans (cache_le_of_mem core ht)))
     exact ⟨i, t.1.2, rfl, rfl⟩
 
 /-! ### Signing a list of messages, and the experiments -/
@@ -365,45 +372,47 @@ theorem signAllHW_cons (sk : SecretKeyCore core) (prep : HwState gp core) (msg :
 by honest interactions of the software-assisted scheme has, for every function `K` of the
 abort-free bit, from every argument table and every hash cache, the distribution of signing by
 the hardware-only scheme. -/
-theorem signAll_evalDist_eq (hc : ∀ (f : HashFns core) (g : QueryImpl aSpec Id),
-      CompleteOn core aSpec arg f g) (sk : SecretKeyCore core) :
+theorem signAll_evalDist_eq (c₀ : (hashSpec core).QueryCache) (hc : CompleteFrom core aSpec arg c₀)
+    (sk : SecretKeyCore core) :
     ∀ (msgs : List (List Byte)) (prep : HwState gp core) (K : Bool → Bool)
-      (a : aSpec.QueryCache) (c : (hashSpec core).QueryCache),
+      (a : aSpec.QueryCache) (c : (hashSpec core).QueryCache), c₀ ≤ c →
       𝒟[(simulateQ (Hrom core) ((simulateQ (roInImpl core aSpec) ((scheme core aSpec arg).signAll
         sk ⟨SecretKeyCore.pk core sk, prep⟩ ⟨prep, none⟩ msgs)).run a >>= fun q =>
           (pure (K (q.1.1.all Option.isSome)) : OracleComp (romSpec core) Bool))).run' c] =
       𝒟[(simulateQ (Hrom core)
           ((_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).signAll sk prep msgs >>=
             fun q => (pure (K (q.1.all Option.isSome)) : OracleComp (romSpec core) Bool))).run' c]
-  | [], prep, K, a, c => by
+  | [], prep, K, a, c, _ => by
       simp only [WSSHS.signAll, WSHS.signAll, simulateQ_pure, StateT.run_pure, pure_bind,
         List.all_nil]
-  | msg :: msgs, prep, K, a, c => by
+  | msg :: msgs, prep, K, a, c, hc₀ => by
       rw [signAllSW_cons, signAllHW_cons, roInImpl_bind_run]
       simp only [bind_assoc]
-      refine interact_step core aSpec arg hc sk prep msg (β := Bool) _ _ ?_ a c
-      intro r hr a' c'
+      refine interact_step core aSpec arg sk prep msg (β := Bool) _ _ a c (hc.mono hc₀) ?_
+      intro r hr a' c' hcc'
       rcases r with _ | ⟨σ, sst', pred, hst'⟩
-      · have := signAll_evalDist_eq hc sk msgs prep (fun b => K (false && b)) a' c'
+      · have := signAll_evalDist_eq c₀ hc sk msgs prep (fun b => K (false && b)) a' c'
+          (hc₀.trans hcc')
         simpa only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, simulateQ_pure,
           StateT.run_pure, bind_assoc, pure_bind, List.all_cons, Option.isSome_none, projR,
           Option.map_none, Bool.false_and] using this
       · obtain ⟨i, fresh, rfl, rfl⟩ := hr
-        have := signAll_evalDist_eq hc sk msgs (prep.set i fresh) K a' c'
+        have := signAll_evalDist_eq c₀ hc sk msgs (prep.set i fresh) K a' c' (hc₀.trans hcc')
         simpa only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, simulateQ_pure,
           StateT.run_pure, bind_assoc, pure_bind, List.all_cons, Option.isSome_some, projR,
           Option.map_some, Bool.true_and] using this
 
-/-- **The abort-free experiments of the two schemes have the same distribution** under their
-random-oracle runtimes, with a complete argument system. -/
-theorem abortFree_evalDist_eq (hc : arg.Complete (grindLang core) (argRuntime core aSpec ∅))
-    (msgs : List (List Byte)) :
+/-- **The abort-free experiments of the two schemes have the same distribution** under the lazy
+random oracle from any cache `c`, with an argument system complete under `argRuntime core aSpec c`
+(for `c = fullCache core f`: complete for the fixed hash functions `f`). -/
+theorem abortFree_evalDist_eq (c : (hashSpec core).QueryCache)
+    (hc : arg.Complete (grindLang core) (argRuntime core aSpec c)) (msgs : List (List Byte)) :
     𝒟[(simulateQ (argWorldImpl core aSpec)
-        ((scheme core aSpec arg).abortFreeExperiment msgs)).run' (∅, ∅)] =
+        ((scheme core aSpec arg).abortFreeExperiment msgs)).run' (c, ∅)] =
       𝒟[(simulateQ (Hrom core)
         ((_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).abortFreeExperiment
-          msgs)).run' ∅] := by
-  have hc' := completeOn_of_complete_rom core aSpec arg hc
+          msgs)).run' c] := by
+  have hc' := completeFrom_of_complete core aSpec arg c hc
   rw [StateT.run'_eq, argWorldImpl_run, Functor.map_map]
   simp only [WSSHS.abortFreeExperiment, WSHS.abortFreeExperiment, SphincsG.SW.Proof.scheme_keygen,
     SphincsG.SW.Proof.scheme_hwBoot, scheme_swBoot, _root_.SphincsG.Proof.scheme_keygen,
@@ -411,21 +420,23 @@ theorem abortFree_evalDist_eq (hc : arg.Complete (grindLang core) (argRuntime co
     roInImpl_embed_run, bind_map_left, bind_assoc, pure_bind, simulateQ_pure, StateT.run_pure,
     StateT.run'_eq, map_bind]
   refine evalDist_bind_congr_of_support _ _ _ fun k hk => ?_
-  have hpk := keygen_run_pk core ∅ k hk
-  refine evalDist_bind_congr _ _ _ fun b => ?_
-  have := signAll_evalDist_eq core aSpec arg hc' k.1.2 msgs b.1 id ∅ b.2
+  have hpk := keygen_run_pk core c k hk
+  refine evalDist_bind_congr_of_support _ _ _ fun b hb => ?_
+  have := signAll_evalDist_eq core aSpec arg c hc' k.1.2 msgs b.1 id ∅ b.2
+    ((cache_le_of_mem core hk).trans (cache_le_of_mem core hb))
   rw [hpk]
   simpa only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, simulateQ_pure,
     StateT.run_pure, bind_assoc, pure_bind, id_eq, map_pure] using this
 
 /-- **The abort probability of the software-assisted scheme is that of the hardware-only
-scheme**, in the random-oracle model, with a complete argument system. -/
-theorem abortProbability_eq_hw (hc : arg.Complete (grindLang core) (argRuntime core aSpec ∅))
-    (msgs : List (List Byte)) :
-    SphincsG.SW.Proof.abortProbability core aSpec arg ∅ msgs =
-      _root_.SphincsG.Proof.abortProbability core ∅ msgs := by
+scheme**, under the lazy random oracle from any cache `c`, with an argument system complete under
+`argRuntime core aSpec c`. -/
+theorem abortProbability_eq_hw (c : (hashSpec core).QueryCache)
+    (hc : arg.Complete (grindLang core) (argRuntime core aSpec c)) (msgs : List (List Byte)) :
+    SphincsG.SW.Proof.abortProbability core aSpec arg c msgs =
+      _root_.SphincsG.Proof.abortProbability core c msgs := by
   rw [SphincsG.SW.Proof.abortProbability, _root_.SphincsG.Proof.abortProbability,
-    argRuntime_evalDist, ProbCompRuntime.rom_evalDist, abortFree_evalDist_eq core aSpec arg hc]
+    argRuntime_evalDist, ProbCompRuntime.rom_evalDist, abortFree_evalDist_eq core aSpec arg c hc]
 
 /-- The abort-free experiment succeeds with probability one minus the abort probability. -/
 theorem abortFree_true_eq (c : (hashSpec core).QueryCache) (msgs : List (List Byte)) :
@@ -435,20 +446,19 @@ theorem abortFree_true_eq (c : (hashSpec core).QueryCache) (msgs : List (List By
     ← prEvent_eq_evalDist_singleton, ← prEvent_not_eq_one_sub]
   exact prEvent_congr _ _ _ fun b => by cases b <;> simp
 
-/-- **The correctness bound** of the software-assisted scheme: with a complete argument system,
-the correctness experiment succeeds with probability at least
-`1 - Adv^PRF(B(msgs)) - correctnessBound(ℓ)`, for the distinguisher `B` and the bound of the
-hardware-only scheme. -/
-theorem correctnessExperiment_ge (hc : arg.Complete (grindLang core) (argRuntime core aSpec ∅))
-    (msgs : List (List Byte)) :
-    1 - ((prfMsg core).prfAdvantage (prfCorrReduction core msgs) +
-        correctnessBound gp (Nat.card core.Opt) (Nat.card core.W) (Nat.card core.Y)
-          msgs.length) ≤
-      (argRuntime core aSpec ∅).evalDist ((scheme core aSpec arg).correctnessExperiment msgs)
-        {true} := by
+/-- **The correctness experiments of the two schemes succeed with the same probability**, under
+the lazy random oracle from any cache `c`, with an argument system complete under
+`argRuntime core aSpec c`: the software-assisted scheme with the argument's oracle a random
+oracle, against the hardware-only scheme without it. -/
+theorem correctnessExperiment_eq_hw (c : (hashSpec core).QueryCache)
+    (hc : arg.Complete (grindLang core) (argRuntime core aSpec c)) (msgs : List (List Byte)) :
+    (argRuntime core aSpec c).evalDist ((scheme core aSpec arg).correctnessExperiment msgs)
+        {true} =
+      (romRuntime core c).evalDist ((romScheme core).correctnessExperiment msgs) {true} := by
   rw [SphincsG.SW.Proof.correctnessExperiment_eq_abortFree, abortFree_true_eq,
-    abortProbability_eq_hw core aSpec arg hc]
-  exact tsub_le_tsub_left ((abortProbability_le_table core msgs).trans
-    (add_le_add le_rfl (Corr.tableAbortProbability_le core msgs))) 1
+    abortProbability_eq_hw core aSpec arg c hc]
+  show _ = (ProbCompRuntime.rom (hashSpec core) c).evalDist
+    ((_root_.SphincsG.scheme core).correctnessExperiment msgs) {true}
+  rw [_root_.SphincsG.Proof.correctnessExperiment_eq_abortFree, Corr.abortFree_true_eq]
 
 end SphincsG.SW.Proof

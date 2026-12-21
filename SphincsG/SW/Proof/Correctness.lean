@@ -35,11 +35,12 @@ is a random oracle.
   nonce of a particular run. `completeOn_of_complete` derives `CompleteOn` from the
   distributional completeness notion `NIArg.Complete` of `Statements/Assumptions/`.
 
-The distributional statement, that for a complete argument system the abort probability of the
-software-assisted scheme in the random-oracle model equals that of the hardware-only scheme, and
-hence the hardware-only numeric bound, is `Correctness/Hardware.lean` (`abortProbability_eq_hw`,
-`correctnessExperiment_ge`), stated as the headline theorem `SphincsG.SW.correctness` in
-`Statements/Correctness.lean`; `interact_abort` is its support-level content.
+The distributional statement, that for a complete argument system the correctness experiment of
+the software-assisted scheme succeeds with exactly the probability of the hardware-only scheme's
+(from any initial cache of the hash oracles, in particular for fixed hash functions), is
+`Correctness/Hardware.lean` (`abortProbability_eq_hw`, `correctnessExperiment_eq_hw`), stated as
+the headline theorem `SphincsG.SW.correctness` in `Statements/Correctness.lean`; `interact_abort`
+is its support-level content.
 
 ## Method
 

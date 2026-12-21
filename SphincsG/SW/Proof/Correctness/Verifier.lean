@@ -3,17 +3,19 @@ import SphincsG.SW.Proof.Pure.Replay
 import SphincsG.SW.Proof.Internalize.Simulation
 
 /-!
-# Correctness bound (software-assisted), step 1: the verifier accepts almost surely
+# Correctness (software-assisted), step 1: the verifier accepts almost surely
 
-The quantitative correctness bound of the software-assisted scheme (`Correctness/Hardware.lean`)
-reduces the abort probability of the software-assisted scheme to that of the hardware-only scheme.
+The correctness theorem of the software-assisted scheme (`Correctness/Hardware.lean`) reduces
+the correctness experiment of the software-assisted scheme to that of the hardware-only scheme.
 The one place where the argument system enters is the second hardware move: the hardware runs
 the verifier on the proof the software produced and aborts if it rejects. This file shows that,
-with a complete argument system, the verifier accepts *almost surely* in the random-oracle model,
-from every pair of caches of the two oracle families, as long as the statement is in the language
-for every instantiation of the scheme's hash functions agreeing with the hash cache
-(`proveVerify_accepts`). The tool is the two-oracle bridge of `Proof/Correctness.lean`, generalized
-from an empty argument table to an arbitrary one (`evalDist_argWorldImpl_run'_eq_one_iff'`).
+with an argument system complete relative to the current hash cache (`CompleteFrom`: complete
+for every instantiation of the scheme's hash functions agreeing with the cache; for the total
+cache of `f`, complete for the fixed functions `f`), the verifier accepts *almost surely* under
+the lazy random oracles from that cache and any argument table, as long as the statement is in
+the language for every such instantiation (`proveVerify_accepts`). The tool is the two-oracle
+bridge of `Proof/Correctness.lean`, generalized from an empty argument table to an arbitrary one
+(`evalDist_argWorldImpl_run'_eq_one_iff'`).
 
 The premise on the statement is supplied by the grind: a run of the software's grind that
 returned a hit has cached all of its queries, so every hash function agreeing with its final cache
@@ -59,6 +61,29 @@ theorem evalDist_argWorldImpl_run'_eq_one_iff' (c : (hashSpec core).QueryCache)
 
 variable {Pf : Type} (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
 
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
+  [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
+/-- A hash function agreeing with a larger cache agrees with a smaller one. -/
+theorem agreesWithFn_of_le {f : HashFns core} {c c' : (hashSpec core).QueryCache} (h : c ≤ c')
+    (hf : QueryCache.AgreesWithFn f c') : QueryCache.AgreesWithFn f c :=
+  fun _ _ ht => hf (h ht)
+
+/-- **Completeness relative to a cache**: the argument system is complete (`CompleteOn`) for the
+language of first hits under every instantiation `f` of the scheme's hash functions that agrees
+with the cache `c`, and every argument oracle `g`. For `c = fullCache core f` this is
+completeness for the fixed functions `f`. -/
+def CompleteFrom (c : (hashSpec core).QueryCache) : Prop :=
+  ∀ f : HashFns core, QueryCache.AgreesWithFn f c →
+    ∀ g : QueryImpl aSpec Id, CompleteOn core aSpec arg f g
+
+variable {core aSpec arg} in
+omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
+  [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)] [DecidableEq κ]
+  [(t : κ) → SampleableType (aSpec.Range t)] in
+theorem CompleteFrom.mono {c c' : (hashSpec core).QueryCache}
+    (h : CompleteFrom core aSpec arg c) (hle : c ≤ c') : CompleteFrom core aSpec arg c' :=
+  fun f hf g => h f (agreesWithFn_of_le core hle hf) g
+
 /-- The prover followed by the verifier on its proof: the program of the world with the
 argument's oracle that the second hardware move evaluates (after the first move and the grind)
 before deciding whether to sign. -/
@@ -91,9 +116,8 @@ from any caches `(c, a)` of the two oracle families, for a statement in the lang
 hits under every hash function agreeing with `c`: every run of the prover followed by the
 verifier (interpreted in the scheme's world and simulated by the lazy random oracle from `c`)
 ends with the verdict `true`. -/
-theorem proveVerify_accepts (hc : ∀ (f : HashFns core) (g : QueryImpl aSpec Id),
-      CompleteOn core aSpec arg f g)
-    (x : GrindStatement gp core) (c : (hashSpec core).QueryCache) (a : aSpec.QueryCache)
+theorem proveVerify_accepts (x : GrindStatement gp core) (c : (hashSpec core).QueryCache)
+    (a : aSpec.QueryCache) (hc : CompleteFrom core aSpec arg c)
     (hx : ∀ f : HashFns core, QueryCache.AgreesWithFn f c → grindLangPure core f x = true) :
     ∀ z ∈ support ((simulateQ (Hrom core)
       ((simulateQ (roInImpl core aSpec) (proveVerify core aSpec arg x)).run a)).run c),
@@ -109,17 +133,17 @@ theorem proveVerify_accepts (hc : ∀ (f : HashFns core) (g : QueryImpl aSpec Id
     obtain ⟨π, hπ, hb⟩ := hb
     rw [mem_support_pure_iff] at hb
     subst hb
-    exact hc f g x (hx f hf) π hπ
+    exact hc f hf g x (hx f hf) π hπ
   rw [StateT.run'_eq, argWorldImpl_run, Functor.map_map,
     OracleComp.evalDist_apply_setOf_eq_one_iff_forall_mem_support] at h1
   intro z hz
   exact h1 _ (by rw [support_map]; exact Set.mem_image_of_mem _ hz)
 
-/-- Completeness under the random-oracle runtime gives `CompleteOn f g` for all `f` and `g`. -/
-theorem completeOn_of_complete_rom
-    (h : arg.Complete (grindLang core) (argRuntime core aSpec ∅)) :
-    ∀ (f : HashFns core) (g : QueryImpl aSpec Id), CompleteOn core aSpec arg f g :=
-  fun f g => completeOn_of_complete core aSpec arg f g ∅ h (agreesWithFn_empty (hashSpec core) f)
+/-- Completeness under `argRuntime core aSpec c` gives `CompleteFrom c`. -/
+theorem completeFrom_of_complete (c : (hashSpec core).QueryCache)
+    (h : arg.Complete (grindLang core) (argRuntime core aSpec c)) :
+    CompleteFrom core aSpec arg c :=
+  fun f hf g => completeOn_of_complete core aSpec arg f g c h hf
 
 /-! ### A run of the grind determines the pure grind -/
 
