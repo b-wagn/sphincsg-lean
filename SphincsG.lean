@@ -9,6 +9,7 @@ import SphincsG.HW.Statements.Assumptions.ForsHtCoverage
 import SphincsG.HW.Statements.Reductions
 import SphincsG.HW.Statements.RomTerm
 import SphincsG.HW.Statements.Security
+import SphincsG.HW.Statements.Correctness
 import SphincsG.HW.Proof.Infrastructure
 import SphincsG.HW.Proof.ITSR.GrindResetCounter
 import SphincsG.HW.Proof.ITSR.Instantiation
@@ -58,6 +59,13 @@ import SphincsG.HW.Proof.QueryBounds.ThashOnly
 import SphincsG.HW.Proof.QueryBounds.Basic
 import SphincsG.HW.Proof.QueryBounds.Reductions
 import SphincsG.HW.Proof.Decomposition
+import SphincsG.HW.Proof.Correctness.Table
+import SphincsG.HW.Proof.Correctness.Resources
+import SphincsG.HW.Proof.Correctness.Reserve
+import SphincsG.HW.Proof.Correctness.Step
+import SphincsG.HW.Proof.Correctness.Grind
+import SphincsG.HW.Proof.Correctness.Sign
+import SphincsG.HW.Proof.Correctness.Bound
 import SphincsG.HW.Proof.Main
 import SphincsG.HW.Proof.Correctness
 import SphincsG.SW.Model.Syntax

@@ -63,5 +63,29 @@ theorem (`Main.lean`, `security`) depends on the axioms `propext`, `Classical.ch
   the scheme is `Correct` with error `correctnessError`, the largest abort probability over all
   lists of `ℓ` messages. Under fixed hash functions every algorithm is a pure function of its
   coins (`simulateQ_unifFwd_*`), a signature of any hit on an honestly prepared list verifies
-  (`verifyInternal_sigOf`), and the prepared list stays honest (`HonestState`). The bound on the
-  abort probability itself (`(B + ℓ)(B - 1)/2^h + ℓ(1 - B/2^h)^L`) is not formalized.
+  (`verifyInternal_sigOf`), and the prepared list stays honest (`HonestState`).
+* `Correctness/` — **the bound on the abort probability** (`Statements/Correctness.lean`,
+  `CorrectnessStatement`; proved in `Main.lean`, `correctness`): the union bound
+  `Adv^PRF(B(msgs)) + C(ℓ,2)/|𝒪| + C(ℓ,2)/|𝒲| + C(ℓL,2)/|Y| + (B + ℓ)(B - 1)/2^h + ℓ(1 - B/2^h)^L`.
+  * `Table.lean` — the PRF hop: the abort probability is at most the advantage of the
+    distinguisher `prfCorrReduction` plus the abort probability of the table world, in which
+    the grind seed comes from a lazily sampled table (`abortProbability_le_table`); the
+    distinguisher makes `ℓ` function queries (`prfCorrReduction_queryBound`).
+  * `Resources.lean` — the resources of a state: entries of the seed table (`tblCount`), known
+    seeds (`seeds`, from `ITSR/Rom/State.lean`), `H_msg` entries (`hmCount`), distinct prepared
+    instances (`Nodup`); the collision probabilities of a uniform nonce, seed, randomizer, digest
+    and refill, and of the `B` booted instances (`sum_boot_le`).
+  * `Reserve.lean` — the abort budget `reserve n t s h` of `n` further signatures from resources
+    `(t, s, h)`, and that from empty resources it is within `correctnessBound`
+    (`reserve_zero_le`).
+  * `Step.lean` — running the table world under the pair-state handler `Hideal`; programs
+    without `H_msg` and `H^grind` queries (key generation, `HTSign`, `FORSSign`, `prepare`,
+    `prepareAll`) leave the resources unchanged (`Unchanged`).
+  * `Grind.lean` — the grind: from a cache with no `H^grind` entry at its counters, abort or hit
+    payoff at most `grindBound` (`expect_grindFrom_le`).
+  * `Sign.lean` — one signature: nonce, seed, grind, refill (`expect_signAndUpdate_le`), the step
+    of the induction with payoff `stepPayoff`.
+  * `Bound.lean` — the induction over the messages (`abortP_le`), key generation and `Boot`, and
+    the bound on the table world (`tableAbortProbability_le`).
+  The exact Markov-chain analysis of the manuscript's "tighter correctness" section is not
+  formalized.

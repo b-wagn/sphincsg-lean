@@ -1,5 +1,6 @@
 import SphincsG.HW.Proof.Decomposition
 import SphincsG.HW.Proof.ITSR.Union.Bound
+import SphincsG.HW.Proof.Correctness.Bound
 
 /-!
 # The main theorem
@@ -10,6 +11,12 @@ bound) with the ITSR-GRC summand bounded by the tight random-oracle bound
 adversary's budget (`itsrReduction_queryBound`, `itsrReduction_hmsgQueryBound`,
 `itsrReduction_grindQueryBound`). The first, non-tight random-oracle bound `itsrgrc_rom_bound`
 (`SphincsG.Proof.ITSR.RomBound`) is kept as an independent result and is not used here.
+
+The correctness statement (`Statements/Correctness.lean`, `CorrectnessStatement`) is proved in
+`correctness`: the correctness experiment succeeds exactly when no signing aborts
+(`correctnessExperiment_eq_abortFree`), the abort probability is at most the PRF advantage of
+`prfCorrReduction` plus the abort probability of the table world (`abortProbability_le_table`),
+and the latter is within `correctnessBound` (`tableAbortProbability_le`, `Proof/Correctness/`).
 -/
 
 open OracleComp OracleSpec SLHDSA ENNReal
@@ -47,5 +54,15 @@ theorem security : SecurityStatement core := fun adv q hq =>
     (isQueryBoundP_congr_pred fun t => by rcases t with _ | _ <;> simp [IsPrfFnQuery]).1
       (prfReduction_queryBound core adv q hq),
     forsHtReduction_queryBound core adv q hq, forsHtReduction_thashQueryBound core adv q hq⟩
+
+/-- **The correctness statement holds**: the correctness bound together with the
+distinguisher's query bound. -/
+theorem correctness : CorrectnessStatement core := fun msgs => by
+  refine ⟨?_, prfCorrReduction_queryBound core msgs⟩
+  show 1 - _ ≤ (ProbCompRuntime.rom (hashSpec core) ∅).evalDist
+    ((scheme core).correctnessExperiment msgs) {true}
+  rw [correctnessExperiment_eq_abortFree, Corr.abortFree_true_eq]
+  exact tsub_le_tsub_left ((abortProbability_le_table core msgs).trans
+    (add_le_add le_rfl (Corr.tableAbortProbability_le core msgs))) 1
 
 end SphincsG.Proof

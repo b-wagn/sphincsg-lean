@@ -31,9 +31,13 @@ lake check --paranoid  # in addition: leanchecker-paranoid, lean4lean, nanoda, c
 
 Both run inside a `bubblewrap` sandbox (`bwrap` must be installed); without it, pass
 `--inadvisably-no-sandbox`, and Lake marks the run as not trustworthy. The paranoid run takes
-well over an hour on a laptop. The checkers do not know this project: they replay every
-declaration the final environment depends on, so a failure in one of them can also come from
-Lean core or Mathlib.
+well over an hour on a laptop, and `nanoda` alone needs more than 20 GB of memory. The checkers
+do not know this project: they replay every declaration the final environment depends on, so a
+failure in one of them can also come from Lean core or Mathlib.
+
+`tools/check.sh` runs the four other checkers without `lake check`: it exports the development
+once with `leanexport` and replays the export through `leanchecker-paranoid`, `lean4lean`,
+`con-leche` and `con-ron`, one after the other (a few hours, no sandbox).
 
 ## Layout
 
@@ -48,12 +52,14 @@ Both variants have the same four layers. `Model/`, `Scheme/` and `Statements/` n
     sign-and-update; verification is SLH-DSA's, unchanged (`SphincsG.lean`).
   * `Statements/`: the assumptions (`PRF_msg` is a PRF; coverage unforgeability of FORS and the
     hypertree, the part shared with SPHINCS+), the closed-form random-oracle bound on ITSR-GRC
-    (`RomTerm.lean`), and the main theorem as a proposition (`Security.lean`).
+    (`RomTerm.lean`), the main theorem as a proposition (`Security.lean`), and the correctness
+    bound as a proposition (`Correctness.lean`).
   * `Proof/`: ITSR with grind and reset (`ITSR/`, the novel notion, its instantiation and its
     random-oracle bounds), the decomposition `forgery ≤ PRF + seed collision + ITSR-GRC + FORS-HT`
     (`Decomposition.lean`), the query bounds of the reductions, the main theorem
     (`Main.lean`, `security`), and correctness (`Correctness.lean`: the correctness experiment
-    succeeds exactly when no grind fails). See `Proof/README.md`.
+    succeeds exactly when no grind fails; `Correctness/`: the union bound on the abort
+    probability, `Main.lean`, `correctness`). See `Proof/README.md`.
 * `SphincsG/SW/` — the software-assisted scheme, which imports the hardware-only building blocks
   and does not modify them. Its signing protocol has four moves and uses a non-interactive
   argument of first hits with a random oracle of its own. See `SW/README.md` for the layout and

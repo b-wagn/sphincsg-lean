@@ -13,8 +13,9 @@ that statement for `scheme core` under the lazy random oracle started from any c
 of the security analysis, `c` the total cache of fixed hash functions is the standard model
 (`SphincsG.SW.fixedRuntime`).
 
-* `WSHS.abortFreeExperiment`: key generation, boot and signing of the message list as in the
-  correctness experiment, outputting whether every call of `SignAndUpdate` succeeded (no `⊥`).
+* `WSHS.abortFreeExperiment` (`Model/Syntax.lean`): key generation, boot and signing of the
+  message list as in the correctness experiment, outputting whether every call of `SignAndUpdate`
+  succeeded (no `⊥`).
 * `correctnessExperiment_eq_abortFree` (**main statement**): the correctness experiment
   succeeds with exactly the probability that no `SignAndUpdate` call aborts.
 * `correct`: `scheme core` has correctness error `correctnessError core c`, the largest
@@ -22,7 +23,8 @@ of the security analysis, `c` the total cache of fixed hash functions is the sta
   `runtime core`.
 
 The bound on the abort probability itself (the manuscript's `(B + ℓ)(B - 1)/2^h + ℓ(1 - B/2^h)^L`
-and the exact analysis of the "tighter correctness" section) is not formalized.
+plus the collision and PRF terms) is `Proof/Correctness/Bound.lean`; the exact analysis of the
+"tighter correctness" section is not formalized.
 
 ## Method
 
@@ -48,14 +50,6 @@ namespace SphincsG
 namespace WSHS
 
 variable {m : Type → Type} [Monad m] {M PK SK HSt S : Type}
-
-/-- Key generation, boot and signing as in the correctness experiment, outputting whether every
-call of `SignAndUpdate` returned a signature (never `⊥`). -/
-def abortFreeExperiment (scheme : WSHS m M PK SK HSt S) (msgs : List M) : m Bool := do
-  let (_, sk) ← scheme.keygen
-  let hst₀ ← scheme.boot sk
-  let (σs, _) ← scheme.signAll sk hst₀ msgs
-  return σs.all Option.isSome
 
 /-- The correctness experiment and the abort-free experiment run jointly: the verdict of the
 correctness experiment together with the abort-free bit. -/
