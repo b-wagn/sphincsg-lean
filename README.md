@@ -16,8 +16,24 @@ lake build
 ```
 
 Toolchain `leanprover/lean4:v4.36.0`, VCVio pinned in `lakefile.toml` (a revision on the same
-toolchain). The development has no `sorry`; `lake env lean tools/Axioms.lean` prints the axioms
-of the main theorems (`propext`, `Classical.choice`, `Quot.sound` only).
+toolchain). The development has no `sorry`. The build also runs the two checks in `tools/`:
+`Axioms.lean` (the headline theorems use only `propext`, `Classical.choice`, `Quot.sound`) and
+`StatementsCheck.lean` (the headline theorems have the statements written there); a `sorry` or a
+new axiom fails the build.
+
+## What to read
+
+To review the results, read `Statements/`, `Model/` and `Scheme/` of each variant: `Statements/`
+has the headline theorems, stated in full and proved in one line from `Proof/`, together with the
+definitions they are stated with; `Model/` and `Scheme/` say what the theorems are about.
+
+* Hardware-only (`SphincsG/HW/Statements/`): `security` (`Security.lean`, Theorem A: the
+  forgery advantage is at most `Adv^PRF_msg(B₁) + C(q_S,2)/|𝒪| + romTerm + Adv^ForsHt(B₃)`, with
+  the reductions' query bounds) and `correctness` (`Correctness.lean`: the correctness experiment
+  succeeds except with probability `Adv^PRF_msg(B) + correctnessBound(ℓ)`).
+* Software-assisted (`SphincsG/SW/Statements/`): `security` (`Security.lean`, the
+  decomposition for fixed scheme hash functions with the argument's oracle a random oracle) and
+  `itsrgrcsRomBound` (the random-oracle bound on ITSR-GRCS).
 
 ### Independent kernel check (optional)
 
@@ -41,8 +57,8 @@ once with `leanexport` and replays the export through `leanchecker-paranoid`, `l
 
 ## Layout
 
-Both variants have the same four layers. `Model/`, `Scheme/` and `Statements/` never import
-`Proof/`.
+Both variants have the same four layers. `Model/` and `Scheme/` never import `Proof/`; in
+`Statements/`, only the theorem files `Security.lean` and `Correctness.lean` do.
 
 * `SphincsG/HW/` — the hardware-only scheme.
   * `Model/`: weakly stateful hardware signature schemes (`Syntax.lean`, with correctness) and
@@ -50,23 +66,25 @@ Both variants have the same four layers. `Model/`, `Scheme/` and `Statements/` n
   * `Scheme/`: SLH-DSA parameters plus `B`, `L` (`Params.lean`), the grind-seed space
     (`Core.lean`), the SLH-DSA pieces used (`SlhDsa.lean`), and the construction: boot, grind,
     sign-and-update; verification is SLH-DSA's, unchanged (`SphincsG.lean`).
-  * `Statements/`: the assumptions (`PRF_msg` is a PRF; coverage unforgeability of FORS and the
-    hypertree, the part shared with SPHINCS+), the closed-form random-oracle bound on ITSR-GRC
-    (`RomTerm.lean`), the main theorem as a proposition (`Security.lean`), and the correctness
-    bound as a proposition (`Correctness.lean`).
+  * `Statements/`: the headline theorems `security` (`Security.lean`) and `correctness`
+    (`Correctness.lean`), and what they are stated with: the assumptions (`PRF_msg` is a PRF;
+    coverage unforgeability of FORS and the hypertree, the part shared with SPHINCS+), the
+    reductions (`Reductions.lean`), the query budget, the random-oracle term and the correctness
+    bound (`Terms.lean`), and the closed forms of the random-oracle analysis (`RomTerm.lean`).
   * `Proof/`: ITSR with grind and reset (`ITSR/`, the novel notion, its instantiation and its
     random-oracle bounds), the decomposition `forgery ≤ PRF + seed collision + ITSR-GRC + FORS-HT`
-    (`Decomposition.lean`), the query bounds of the reductions, the main theorem
-    (`Main.lean`, `security`), and correctness (`Correctness.lean`: the correctness experiment
+    (`Decomposition.lean`), the query bounds of the reductions, the proofs of the headline
+    theorems (`Main.lean`), and correctness (`Correctness.lean`: the correctness experiment
     succeeds exactly when no grind fails; `Correctness/`: the union bound on the abort
-    probability, `Main.lean`, `correctness`). See `Proof/README.md`.
+    probability). See `Proof/README.md`.
 * `SphincsG/SW/` — the software-assisted scheme, which imports the hardware-only building blocks
   and does not modify them. Its signing protocol has four moves and uses a non-interactive
   argument of first hits with a random oracle of its own. See `SW/README.md` for the layout and
-  the main theorems (`Proof/Main.lean`: `security`, for fixed scheme hash functions, and
-  `itsrgrcsRomBound`, the random-oracle bound on ITSR-GRCS; `Proof/Correctness.lean`: the
+  the main theorems (`Statements/Security.lean`: `security`, for fixed scheme hash functions,
+  and `itsrgrcsRomBound`, the random-oracle bound on ITSR-GRCS; `Proof/Correctness.lean`: the
   correctness experiment succeeds exactly when no honest interaction aborts, and with a complete
   argument system an interaction aborts only if the grind fails).
-* `tools/` — `Axioms.lean` (axiom audit) and build helpers.
+* `tools/` — the two checks the build runs (`Axioms.lean`, `StatementsCheck.lean`) and
+  `check.sh`.
 
 This directory is self-contained; the manuscript and reference material live outside it.

@@ -1,4 +1,5 @@
 import SphincsG.HW.Proof.Correctness.Resources
+import SphincsG.HW.Statements.Terms
 
 /-!
 # Correctness bound, step 3: the recursive bound and its closed form

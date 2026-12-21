@@ -1,7 +1,6 @@
 import SphincsG.HW.Proof.PrfIdeal
 import SphincsG.HW.Proof.Correctness
 import SphincsG.HW.Proof.QueryBounds.Reductions
-import SphincsG.HW.Statements.Correctness
 
 /-!
 # Correctness bound, step 1: the PRF hop to the table world

@@ -1,10 +1,12 @@
-import SphincsG.HW.Statements.Security
+import SphincsG.HW.Proof.Main
 
 /-!
-# SPHINCS-G: the correctness statement
+# SPHINCS-G: the correctness theorem
 
-The correctness bound of the hardware-only scheme in the random-oracle model, as a proposition
-(`CorrectnessStatement`). The proof is `SphincsG.Proof.correctness` (`Proof/Main.lean`).
+The correctness bound of the hardware-only scheme in the random-oracle model. The statement is
+written out in full below; the proof is `Proof/Main.lean` (`correctnessExperiment_ge`, from the
+union bound of `Proof/Correctness/`) together with the query bound of the distinguisher
+(`Proof/Correctness/Table.lean`). This file defines nothing.
 
 ## The statement
 
@@ -14,9 +16,10 @@ least
 
   1 - Adv^PRF_msg(B(msgs)) - correctnessBound(ℓ),
 
-where `B(msgs)` is the explicit PRF distinguisher `prfCorrReduction core msgs` (it runs the
-abort-free experiment with the grind seed obtained from its function oracle and outputs whether
-some signing aborted; it makes `ℓ` function queries) and
+where `B(msgs)` is the explicit PRF distinguisher `prfCorrReduction core msgs`
+(`Statements/Reductions.lean`: it runs the abort-free experiment with the grind seed obtained
+from its function oracle and outputs whether some signing aborted; it makes `ℓ` function
+queries) and
 
   correctnessBound(ℓ) = C(ℓ,2)/|𝒪| + C(ℓ,2)/|𝒲| + C(ℓL,2)/|Y| + (B + ℓ)(B - 1)/2^h + ℓ (1 - B/2^h)^L.
 
@@ -46,43 +49,24 @@ open OracleComp OracleSpec SLHDSA ENNReal
 
 namespace SphincsG
 
+open SphincsG.Proof
+
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
-
-/-- The closed-form part of the correctness bound for `ℓ` signatures:
-`C(ℓ,2)/|𝒪| + C(ℓ,2)/|𝒲| + C(ℓL,2)/|Y| + (B + ℓ)(B - 1)/2^h + ℓ (1 - B/2^h)^L`. -/
-noncomputable def correctnessBound (gp : ValidatedParams) (cardOpt cardW cardY : ℕ) (ℓ : ℕ) :
-    ℝ≥0∞ :=
-  (ℓ.choose 2 : ℝ≥0∞) / cardOpt + (ℓ.choose 2 : ℝ≥0∞) / cardW +
-    ((ℓ * gp.params.L).choose 2 : ℝ≥0∞) / cardY +
-    ((gp.params.B + ℓ : ℕ) : ℝ≥0∞) * ((gp.params.B - 1 : ℕ) : ℝ≥0∞) / 2 ^ gp.params.toParams.h +
-    (ℓ : ℝ≥0∞) * (1 - (gp.params.B : ℝ≥0∞) / 2 ^ gp.params.toParams.h) ^ gp.params.L
-
-section statements
-
-variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
+  [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
   [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
   [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
 
-/-- **The PRF distinguisher of the correctness analysis**: run the abort-free experiment on
-`msgs` with the grind seed obtained from the function oracle (`schemeOracleSeed`), simulating the
-scheme's hash oracles lazily (`prfSimImpl`), and output whether some signing aborted. -/
-def prfCorrReduction (msgs : List (List Byte)) :
-    PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=
-  (simulateQ (prfSimImpl core)
-    (Bool.not <$> (schemeOracleSeed core).abortFreeExperiment msgs)).run' ∅
-
-/-- **The correctness statement.** For every list of messages, the correctness experiment of the
+/-- **The correctness theorem.** For every list of messages, the correctness experiment of the
 scheme under the random-oracle runtime succeeds with probability at least
 `1 - Adv^PRF(B(msgs)) - correctnessBound(ℓ)`, and the distinguisher `B(msgs)` makes at most `ℓ`
 function queries. -/
-def CorrectnessStatement : Prop :=
-  ∀ msgs : List (List Byte),
-    1 - ((prfMsg core).prfAdvantage (prfCorrReduction core msgs) +
-        correctnessBound gp (Nat.card core.Opt) (Nat.card core.W) (Nat.card core.Y)
-          msgs.length) ≤
-      (runtime core).evalDist ((romScheme core).correctnessExperiment msgs) {true} ∧
-    (prfCorrReduction core msgs).IsQueryBoundP (· matches .inr _) msgs.length
-
-end statements
+theorem correctness :
+    ∀ msgs : List (List Byte),
+      1 - ((prfMsg core).prfAdvantage (prfCorrReduction core msgs) +
+          correctnessBound gp (Nat.card core.Opt) (Nat.card core.W) (Nat.card core.Y)
+            msgs.length) ≤
+        (runtime core).evalDist ((romScheme core).correctnessExperiment msgs) {true} ∧
+      (prfCorrReduction core msgs).IsQueryBoundP (· matches .inr _) msgs.length :=
+  fun msgs => ⟨correctnessExperiment_ge core msgs, prfCorrReduction_queryBound core msgs⟩
 
 end SphincsG

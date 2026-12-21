@@ -8,8 +8,7 @@ import SphincsG.HW.Statements.Assumptions.PrfMsg
 import SphincsG.HW.Statements.Assumptions.ForsHtCoverage
 import SphincsG.HW.Statements.Reductions
 import SphincsG.HW.Statements.RomTerm
-import SphincsG.HW.Statements.Security
-import SphincsG.HW.Statements.Correctness
+import SphincsG.HW.Statements.Terms
 import SphincsG.HW.Proof.Infrastructure
 import SphincsG.HW.Proof.ITSR.GrindResetCounter
 import SphincsG.HW.Proof.ITSR.Instantiation
@@ -67,6 +66,8 @@ import SphincsG.HW.Proof.Correctness.Grind
 import SphincsG.HW.Proof.Correctness.Sign
 import SphincsG.HW.Proof.Correctness.Bound
 import SphincsG.HW.Proof.Main
+import SphincsG.HW.Statements.Security
+import SphincsG.HW.Statements.Correctness
 import SphincsG.HW.Proof.Correctness
 import SphincsG.SW.Model.Syntax
 import SphincsG.SW.Model.Unforgeability
@@ -81,7 +82,7 @@ import SphincsG.SW.Statements.Reductions.ForsHt
 import SphincsG.SW.Statements.Reductions.Itsr
 import SphincsG.SW.Statements.Reductions.Soundness
 import SphincsG.SW.Statements.RomTerm
-import SphincsG.SW.Statements.Security
+import SphincsG.SW.Statements.Terms
 import SphincsG.SW.Proof.Rom
 import SphincsG.SW.Proof.Pure.ArgSoundness
 import SphincsG.SW.Proof.Pure.Argument
@@ -125,5 +126,6 @@ import SphincsG.SW.Proof.Internalize.Replay
 import SphincsG.SW.Proof.Internalize.Simulation
 import SphincsG.SW.Proof.Internalize.Soundness
 import SphincsG.SW.Proof.Main
+import SphincsG.SW.Statements.Security
 import SphincsG.SW.Proof.Sanity
 import SphincsG.SW.Proof.Correctness

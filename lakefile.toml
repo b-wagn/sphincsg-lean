@@ -1,5 +1,5 @@
 name = "sphincsg"
-defaultTargets = ["SphincsG"]
+defaultTargets = ["SphincsG", "Checks"]
 
 [leanOptions]
 autoImplicit = false
@@ -12,3 +12,12 @@ rev = "f1e63c780de398fb62206dd5890f27e1ad64e0e6"
 
 [[lean_lib]]
 name = "SphincsG"
+
+# The two checks, with warnings as errors: `tools/Axioms.lean` (the headline theorems and the main
+# intermediate results use only `propext`, `Classical.choice`, `Quot.sound`) and
+# `tools/StatementsCheck.lean` (the headline theorems have the statements written there).
+[[lean_lib]]
+name = "Checks"
+srcDir = "tools"
+roots = ["Axioms", "StatementsCheck"]
+leanOptions = { warningAsError = true }

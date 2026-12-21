@@ -108,6 +108,15 @@ def prfReduction (adv : WSHS.UnforgeableAdversary
     PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=
   (simulateQ (prfSimImpl core) (prfWorldGame core adv)).run' ∅
 
+/-- **The PRF distinguisher of the correctness analysis** (B₄): run the abort-free experiment
+on `msgs` with the grind seed obtained from the function oracle (`schemeOracleSeed`),
+simulating the scheme's hash oracles lazily (`prfSimImpl`), and output whether some signing
+aborted. -/
+def prfCorrReduction (msgs : List (List Byte)) :
+    PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=
+  (simulateQ (prfSimImpl core)
+    (Bool.not <$> (schemeOracleSeed core).abortFreeExperiment msgs)).run' ∅
+
 end prf
 
 section forsHt

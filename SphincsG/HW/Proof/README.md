@@ -1,8 +1,9 @@
 # Proof
 
-The proof of the main theorem (`Statements/Security.lean`, `SecurityStatement`), in layers from
-most to least exposed. Everything below is proved; the development has no `sorry` and the main
-theorem (`Main.lean`, `security`) depends on the axioms `propext`, `Classical.choice`,
+The proofs of the headline theorems `security` and `correctness` (`Statements/Security.lean`,
+`Statements/Correctness.lean`, which state them in full and prove them in one line from
+`Main.lean`), in layers from most to least exposed. Everything below is proved; the development
+has no `sorry` and the headline theorems depend on the axioms `propext`, `Classical.choice`,
 `Quot.sound` only.
 
 * `ITSR/GrindResetCounter.lean` — the intermediate notion ITSR-GRC (manuscript Def. itsrgrc,
@@ -53,8 +54,8 @@ theorem (`Main.lean`, `security`) depends on the axioms `propext`, `Classical.ch
   forwarded one-to-one) and B₃ (`B(q_B + 1) + q_S` `HtSign`, `q_S` `ForsSign`, `T_ℓ` forwarded
   one-to-one). `ThashOnly` shows via VCVio's naturality lemmas that the SLH-DSA subroutines only
   query `T_ℓ`.
-* `Main.lean` — **Theorem A** (`forgeAdvantage_le`, `security`): the decomposition with the
-  ITSR-GRC summand replaced by `romTerm`.
+* `Main.lean` — **Theorem A** (`forgeAdvantage_le`): the decomposition with the ITSR-GRC
+  summand replaced by `romTerm`; and the correctness bound (`correctnessExperiment_ge`).
 
 * `Correctness.lean` — correctness. `correctnessExperiment_eq_abortFree`: under the lazy random
   oracle started from any cache (the random-oracle runtime, or fixed hash functions), the
@@ -65,7 +66,7 @@ theorem (`Main.lean`, `security`) depends on the axioms `propext`, `Classical.ch
   coins (`simulateQ_unifFwd_*`), a signature of any hit on an honestly prepared list verifies
   (`verifyInternal_sigOf`), and the prepared list stays honest (`HonestState`).
 * `Correctness/` — **the bound on the abort probability** (`Statements/Correctness.lean`,
-  `CorrectnessStatement`; proved in `Main.lean`, `correctness`): the union bound
+  `correctness`, via `Main.lean`): the union bound
   `Adv^PRF(B(msgs)) + C(ℓ,2)/|𝒪| + C(ℓ,2)/|𝒲| + C(ℓL,2)/|Y| + (B + ℓ)(B - 1)/2^h + ℓ(1 - B/2^h)^L`.
   * `Table.lean` — the PRF hop: the abort probability is at most the advantage of the
     distinguisher `prfCorrReduction` plus the abort probability of the table world, in which

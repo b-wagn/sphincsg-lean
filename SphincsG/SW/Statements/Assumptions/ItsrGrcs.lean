@@ -38,7 +38,7 @@ is first replaced by local grinding on the hardware (the soundness hop), after w
 session is exactly a `Finish` call.
 
 The query bounds `q₁` (resets), `q₂` (starts) and `q₃` (finishes) are structural hypotheses on
-the adversary; the random-oracle bound (`ItsrgrcsRomBound`, proved in `Proof/ITSR/RomBound.lean`)
+the adversary; the random-oracle bound (`itsrgrcsRomBound`, `Statements/Security.lean`)
 does not depend on `q₃`.
 -/
 

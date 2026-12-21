@@ -1,4 +1,4 @@
-import SphincsG.HW.Statements.Security
+import SphincsG.HW.Statements.Terms
 
 /-!
 # The SLH-DSA subroutines only query the tweakable hash

@@ -1,4 +1,4 @@
-import SphincsG.HW.Statements.Security
+import SphincsG.HW.Statements.Terms
 import SphincsG.HW.Proof.ITSR.GrindResetCounter
 
 /-!
