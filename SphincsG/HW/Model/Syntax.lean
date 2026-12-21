@@ -24,7 +24,8 @@ uniform sampling and random oracles):
   random-oracle model, key generation itself queries the oracle, so we instead sample the key
   pair inside the correctness experiment (as `SignatureAlg.Complete` does in VCVio). This is the
   standard averaged form.
-* Messages have a fixed type `M`; the manuscript's `{0,1}^ℓ` is one instance.
+* Messages have a fixed type `M`; the manuscript's `{0,1}^meslen` is one instance (the scheme
+  uses byte lists of any length).
 -/
 
 open OracleComp OracleSpec ENNReal
