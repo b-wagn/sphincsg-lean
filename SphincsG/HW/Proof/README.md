@@ -35,7 +35,7 @@ has no `sorry` and the headline theorems depend on the axioms `propext`, `Classi
   * `Steps.lean` — the easy steps and `Reset`; `Fresh.lean` — a fresh `H_msg` digest
     (`step_hmsg`); `Target.lean` — hits and landings; `Loop.lean` — the grinding loop,
     `step_target`, and the step inequality for every query (`step_all`).
-* `Reductions/Itsr.lean` — reduction B₂ (B₁ and B₃ are in `Statements/Reductions.lean`).
+* `Reductions/Itsr.lean` — reduction B₂ (B₁, B₃ and B₄ are in `Statements/Reductions.lean`).
 * `Infrastructure.lean`, `Games.lean`, `Common.lean` — generic `simulateQ`/`StateT` lemmas and the
   joint instrumented game `J`, which outputs the three win bits `(forge, itsr, forsHt)`.
 * `Faithful/Itsr.lean`, `Faithful/ForsHt.lean` — the ITSR-GRC experiment with B₂ and the FORS-HT
@@ -60,7 +60,8 @@ has no `sorry` and the headline theorems depend on the axioms `propext`, `Classi
 * `Correctness.lean` — correctness. `correctnessExperiment_eq_abortFree`: under the lazy random
   oracle started from any cache (the random-oracle runtime, or fixed hash functions), the
   correctness experiment of `Model/Syntax.lean` succeeds exactly with the probability that no
-  `SignAndUpdate` call returns `⊥` (`WSHS.abortFreeExperiment`); `correct`, `correct_runtime`:
+  `SignAndUpdate` call returns `⊥` (`WSHS.abortFreeExperiment`, defined with the reduction B₄ in
+  `Statements/Reductions.lean`); `correct`, `correct_runtime`:
   the scheme is `Correct` with error `correctnessError`, the largest abort probability over all
   lists of `ℓ` messages. Under fixed hash functions every algorithm is a pure function of its
   coins (`simulateQ_unifFwd_*`), a signature of any hit on an honestly prepared list verifies

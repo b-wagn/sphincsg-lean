@@ -20,6 +20,11 @@ The main theorem (`SphincsG.Statements.Security`) bounds the forgery advantage o
 
 Both are standalone programs; their query counts in terms of `A`'s budget are stated next to the
 main theorem.
+
+The correctness theorem (`SphincsG.Statements.Correctness`) names a third algorithm,
+`prfCorrReduction msgs` (B₄): a distinguisher against `PRF_msg` that signs `msgs` with grind seeds
+from its function oracle and outputs whether some signing aborted. The experiment it runs,
+`WSHS.abortFreeExperiment`, is defined here as well.
 -/
 
 open OracleComp OracleSpec SLHDSA
@@ -107,6 +112,18 @@ def prfReduction (adv : WSHS.UnforgeableAdversary
     (scheme (gp := gp) core (m := OracleComp (romSpec core)))) :
     PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=
   (simulateQ (prfSimImpl core) (prfWorldGame core adv)).run' ∅
+
+/-- The abort-free experiment of a scheme: key generation, boot and signing of the message list
+as in `WSHS.correctnessExperiment`, outputting whether every call of `signAndUpdate` succeeded
+(no `⊥`), without verifying anything. The correctness analysis shows that the correctness
+experiment succeeds exactly when this bit is set, and bounds the probability that it is not; the
+reduction B₄ below watches this bit. -/
+def WSHS.abortFreeExperiment {m : Type → Type} [Monad m] {M PK SK HSt S : Type}
+    (scheme : WSHS m M PK SK HSt S) (msgs : List M) : m Bool := do
+  let (_, sk) ← scheme.keygen
+  let hst₀ ← scheme.boot sk
+  let (σs, _) ← scheme.signAll sk hst₀ msgs
+  return σs.all Option.isSome
 
 /-- **The PRF distinguisher of the correctness analysis** (B₄): run the abort-free experiment
 on `msgs` with the grind seed obtained from the function oracle (`schemeOracleSeed`),

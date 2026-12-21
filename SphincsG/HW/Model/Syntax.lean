@@ -77,16 +77,6 @@ def correctnessExperiment (scheme : WSHS m M PK SK HSt S) (msgs : List M) : m Bo
   let results ← (msgs.zip σs).mapM fun (msg, σ?) => scheme.verifyOpt pk msg σ?
   return results.all id
 
-/-- The abort-free experiment: key generation, boot and signing of the message list as in the
-correctness experiment, outputting whether every call of `signAndUpdate` succeeded (no `⊥`).
-The correctness analysis shows that the correctness experiment succeeds exactly when this bit is
-set, and bounds the probability that it is not. -/
-def abortFreeExperiment (scheme : WSHS m M PK SK HSt S) (msgs : List M) : m Bool := do
-  let (_, sk) ← scheme.keygen
-  let hst₀ ← scheme.boot sk
-  let (σs, _) ← scheme.signAll sk hst₀ msgs
-  return σs.all Option.isSome
-
 /-- The scheme has correctness error at most `δ` when, for every list of `ℓ` messages, the
 correctness experiment succeeds with probability at least `1 - δ ℓ` under `runtime`. -/
 def Correct (scheme : WSHS m M PK SK HSt S) (runtime : ProbCompRuntime m)
