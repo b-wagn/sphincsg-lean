@@ -393,11 +393,11 @@ open MeasureTheory in
 prepared list. -/
 theorem advantage_eq (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L) :
     ITSRGRC.advantage (runtime core) adv =
-      ∑' Prep₀, Pr[= Prep₀ | $ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B] *
-        Pr[WinsAt | (simulateQ (KF core) (ext core adv Prep₀)).run (init core Prep₀)] := by
+      ∑' Prep₀, Pr{let x ← $ᵗ ITSRGRC.Prepared (Inst gp) gp.params.B}[x = Prep₀] *
+        Pr{let x ← (simulateQ (KF core) (ext core adv Prep₀)).run (init core Prep₀)}[WinsAt x] := by
   unfold ITSRGRC.advantage runtime
-  rw [ProbCompRuntime.rom_evalDist, evalDist_apply _ MeasurableSet.of_discrete, experiment_eq]
-  rw [simulateQ_bind, roSim.run'_liftM_bind, probEvent_bind_eq_tsum]
+  rw [ProbCompRuntime.rom_evalDist, ← prEvent_eq_evalDist_of_discrete, experiment_eq]
+  rw [simulateQ_bind, roSim.run'_liftM_bind, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun Prep₀ => ?_
   congr 1
   rw [simulateQ_bind, StateT.run'_eq, simulateQ_run_simulateQ, StateT.run_bind,
@@ -407,11 +407,9 @@ theorem advantage_eq (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.
     map_run_simulateQ_eq_of_query_map_eq (KF core) (KR core) FState.real (KF_proj core)
       (ext core adv Prep₀) (init core Prep₀)
   rw [← hproj]
-  simp only [simulateQ_pure, StateT.run_pure,bind_pure_comp, Functor.map_map,
-    probEvent_map]
-  congr 1
-  funext z
-  simp only [WinsAt, Set.mem_singleton_iff, Function.comp_apply]
-  exact propext ⟨of_decide_eq_true, decide_eq_true⟩
+  simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, Functor.map_map]
+  refine prEvent_congr _ _ _ fun z => ?_
+  simp only [WinsAt]
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
 
 end SphincsG.Proof.ITSR

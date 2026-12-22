@@ -183,7 +183,7 @@ theorem σST_eq_one_of_covered (T : Table gp core) (S : Finset (Ent gp core)) (y
     (h : ITSRGRC.Covered (hmsgProblem core) T.Q y) (j : Fin gp.params.toParams.k) :
     σST T S y j = 1 := by
   unfold σST selTT
-  rw [if_pos]
+  rw [ite_eq_left]
   refine Finset.mem_union_left _ ?_
   obtain ⟨t, ht, hinst, hl⟩ := h (j, forsIdx gp.params.toParams
       (splitDigest gp.params.toParams y).md.toList j.val)
@@ -377,7 +377,7 @@ theorem cindT_insert (T : Table gp core) (I : Inst gp) (a : Ent gp core) (S : Fi
     cindT T I (insert a S) = (if CandT T I a then 1 else 0) * cindT T I S := by
   unfold cindT
   by_cases ha : CandT T I a
-  · simp only [ha, if_true, one_mul]
+  · simp only [ha, ite_true, one_mul]
     congr 1
     apply propext
     simp [ha]
@@ -387,7 +387,7 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [
 theorem cindT_eq_zero_of_mem (T : Table gp core) (I : Inst gp) {a : Ent gp core} {S : Finset (Ent gp core)}
     (ha : a ∈ S) (h : ¬ CandT T I a) : cindT T I S = 0 := by
   unfold cindT
-  rw [if_neg]
+  rw [ite_eq_right]
   exact fun hS => h (hS a ha)
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -548,7 +548,7 @@ theorem one_le_candTT (T : Table gp core) (E : Finset (Ent gp core)) (w : ℝ≥
     1 ≤ candTT T E w n F e := by
   unfold candTT
   refine le_trans ?_ (le_powSum w _ _)
-  rw [gCT_of_some T w n F e hc, if_pos hfresh, cindT_empty, one_mul]
+  rw [gCT_of_some T w n F e hc, ite_eq_left hfresh, cindT_empty, one_mul]
   refine le_trans (le_of_eq ?_) (term_le_Fterm _ _ _ _ _)
   exact (term_of_all_one qInst_le_one (σST_eq_one_of_covered T ∅ y hcov) _ _).symm
 

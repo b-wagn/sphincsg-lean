@@ -108,10 +108,10 @@ theorem setKey_setKeys_comm (pts : List (HPt gp core)) {hs : List ℕ} {i : ℕ}
   by_cases hk : k = i
   · subst hk
     rw [getElem?_setKeys_of_notMem _ κ hi]
-    simp only [setKey, List.getElem?_modify, if_true]
+    simp only [setKey, List.getElem?_modify, ite_true]
     rw [getElem?_setKeys_of_notMem _ κ hi]
   · rw [getElem?_setKeys]
-    simp only [setKey, List.getElem?_modify, if_neg (Ne.symm hk)]
+    simp only [setKey, List.getElem?_modify, ite_eq_right (Ne.symm hk)]
     rw [getElem?_setKeys]
     rcases pts[k]? with _ | p <;> rfl
 
@@ -177,11 +177,11 @@ theorem mlocal_appendPt (M : HmsgInput core) (y : Dig gp) (k : Option core.Y) :
     rw [visDig_append_ne d M y k (fun R hR h' => h (Prod.mk.inj h').2)]
   · unfold appendPt
     simp only
-    rw [hiddenIdx_append, if_neg (fun h' => h h'.1.symm), List.append_nil]
+    rw [hiddenIdx_append, ite_eq_right (fun h' => h h'.1.symm), List.append_nil]
   · have hhs : hiddenIdx (appendPt M y k d).pts M' = hiddenIdx d.pts M' := by
       unfold appendPt
       simp only
-      rw [hiddenIdx_append, if_neg (fun h' => h h'.1.symm), List.append_nil]
+      rw [hiddenIdx_append, ite_eq_right (fun h' => h h'.1.symm), List.append_nil]
     unfold setKeysM
     rw [hhs]
     unfold appendPt
@@ -232,7 +232,7 @@ theorem hlen_expose (d : HState core) (M : HmsgInput core) {j i : ℕ}
   rw [hiddenIdx_expose d M hj R, List.length_eraseIdx]
   have hjlt : j < (hiddenIdx d.pts M).length := by
     rw [List.getElem?_eq_some_iff] at hj; exact hj.1
-  rw [if_pos hjlt]
+  rw [ite_eq_left hjlt]
   omega
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
@@ -290,14 +290,14 @@ theorem hiddenIdx_appendPt_none (d : HState core) (M : HmsgInput core) (y : Dig 
     hiddenIdx (appendPt M y none d).pts M = hiddenIdx d.pts M ++ [d.pts.length] := by
   unfold appendPt
   simp only
-  rw [hiddenIdx_append, if_pos ⟨rfl, rfl⟩]
+  rw [hiddenIdx_append, ite_eq_left ⟨rfl, rfl⟩]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem hiddenIdx_appendPt_some (d : HState core) (M : HmsgInput core) (y : Dig gp) (R : core.Y) :
     hiddenIdx (appendPt M y (some R) d).pts M = hiddenIdx d.pts M := by
   unfold appendPt
   simp only
-  rw [hiddenIdx_append, if_neg (fun h => by simp [HPt.hidden] at h), List.append_nil]
+  rw [hiddenIdx_append, ite_eq_right (fun h => by simp [HPt.hidden] at h), List.append_nil]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 theorem unusedKeys_appendPt_none (d : HState core) (M : HmsgInput core) (y : Dig gp) :
@@ -383,7 +383,7 @@ theorem setKeysM_appendPt_none (d : HState core) (M : HmsgInput core) (y : Dig g
       rw [ext_of_lt κ n (by omega)]
       rfl
     · have h1 : (k - d.pts.length) ≠ 0 := by omega
-      rw [List.getElem?_singleton, if_neg h1, List.getElem?_singleton, if_neg h1]
+      rw [List.getElem?_singleton, ite_eq_right h1, List.getElem?_singleton, ite_eq_right h1]
       rfl
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
@@ -419,14 +419,14 @@ theorem setKeysM_expose (d : HState core) (M : HmsgInput core) {n : ℕ} (hn : h
     rcases d.pts[k]? with _ | p
     · rfl
     · show some (updKey (extK κ j.val) p) = some (updKey none (if k = k then { p with key := some R } else p))
-      rw [ext_of_lt κ j.val j.isLt, if_pos rfl]
+      rw [ext_of_lt κ j.val j.isLt, ite_eq_left rfl]
       simp [hκ]
   · rcases hp : d.pts[k]? with _ | p
     · rfl
     · show Option.map (updKey (posIn (hiddenIdx d.pts M) k >>= extK κ)) (some p) =
         Option.map (updKey (posIn ((hiddenIdx d.pts M).eraseIdx j.val) k >>= extK (Fin.removeNth j κ)))
           (some (if i = k then { p with key := some R } else p))
-      rw [if_neg (Ne.symm hk)]
+      rw [ite_eq_right (Ne.symm hk)]
       simp only [Option.map_some, Option.some.injEq]
       congr 1
       rcases hpos : posIn (hiddenIdx d.pts M) k with _ | j'
@@ -450,11 +450,11 @@ theorem setKeysM_expose (d : HState core) (M : HmsgInput core) {n : ℕ} (hn : h
           · rw [posIn_eq_some_iff hnd', List.getElem?_eraseIdx]
             have hv : (j.succAbove j'').val = j' := by rw [hj'']
             by_cases hlt : j''.val < j.val
-            · rw [if_pos hlt]
+            · rw [ite_eq_left hlt]
               rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 (by simpa using hlt))] at hv
-              simp only [Fin.coe_castSucc] at hv
+              simp only [Fin.val_castSucc] at hv
               rw [hv]; exact hj'
-            · rw [if_neg hlt]
+            · rw [ite_eq_right hlt]
               rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (by simpa using not_lt.1 hlt))] at hv
               simp only [Fin.val_succ] at hv
               rw [hv]; exact hj'

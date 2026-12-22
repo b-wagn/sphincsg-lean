@@ -184,14 +184,14 @@ theorem KG_proj_start (M : HmsgInput core) (g : GState core) :
       simp only [bind_map_left, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind,
         map_pure, GState.real, Prod.map_apply, id_eq]
     by_cases hk : KnownSeed core c W
-    · rw [if_pos hk]
+    · rw [ite_eq_left hk]
       show Prod.map id GState.real <$>
           ((gLoop core M W 0 gp.params.L >>= fun hit? =>
             (modify fun g => ({ g with sess := some (M, W, hit?) } : GState core) :
               StateT (GState core) ProbComp Unit) >>= fun _ => pure (some W)).run
             ⟨P, Q, c, true, G, none⟩) = _
       rw [hLHS true]
-    · rw [if_neg hk]
+    · rw [ite_eq_right hk]
       show Prod.map id GState.real <$>
           ((gLoop core M W 0 gp.params.L >>= fun hit? =>
             (modify fun g => ({ g with sess := some (M, W, hit?) } : GState core) :
@@ -235,12 +235,12 @@ open MeasureTheory in
 initial prepared list. -/
 theorem advantage_eq (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params.B gp.params.L) :
     ITSRGRCS.advantage (runtime core) adv =
-      ∑' Prep₀, Pr[= Prep₀ | $ᵗ Prep gp] *
-        Pr[WinsAtG | (simulateQ (KG core) (extG core adv Prep₀)).run (initG core Prep₀)] := by
+      ∑' Prep₀, Pr{let x ← $ᵗ Prep gp}[x = Prep₀] *
+        Pr{let x ← (simulateQ (KG core) (extG core adv Prep₀)).run (initG core Prep₀)}[WinsAtG x] := by
   rw [ITSRGRCS.advantage, experiment_eq_eager]
   unfold runtime
-  rw [ProbCompRuntime.rom_evalDist, evalDist_apply _ MeasurableSet.of_discrete, eager_experiment_eq]
-  rw [simulateQ_bind, roSim.run'_liftM_bind, probEvent_bind_eq_tsum]
+  rw [ProbCompRuntime.rom_evalDist, ← prEvent_eq_evalDist_of_discrete, eager_experiment_eq]
+  rw [simulateQ_bind, roSim.run'_liftM_bind, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun Prep₀ => ?_
   congr 1
   rw [simulateQ_bind, StateT.run'_eq, simulateQ_run_simulateQ, StateT.run_bind,
@@ -255,11 +255,10 @@ theorem advantage_eq (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params.B gp
     intro t g
     rw [KG_proj core t g]
   rw [← hproj]
-  simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, Functor.map_map, probEvent_map]
-  congr 1
-  funext z
-  simp only [WinsAtG, Set.mem_singleton_iff, Function.comp_apply]
-  exact propext ⟨of_decide_eq_true, decide_eq_true⟩
+  simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, Functor.map_map]
+  refine prEvent_congr _ _ _ fun z => ?_
+  simp only [WinsAtG]
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
 
 
 end SphincsG.SW.Proof.ITSR

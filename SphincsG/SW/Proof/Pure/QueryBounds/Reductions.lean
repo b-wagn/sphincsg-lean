@@ -81,7 +81,7 @@ theorem withBoot_boot_boundSW (adv : WSSHS.UnforgeableAdversary (schemePure core
     IsQueryBoundP (withBootPure core arg adv pk) (IsBootQSW core (Pf := Pf)) (q.boot + 1) := by
   unfold withBootPure
   rw [isQueryBoundP_query_bind_iff]
-  exact ⟨Or.inr (Nat.succ_pos _), fun r => by simpa using adv_boot_boundSW core arg adv q hq pk r.1 r.2⟩
+  exact ⟨Or.inr (Nat.succ_pos _), fun ⟨bm, hst⟩ => by simpa using adv_boot_boundSW core arg adv q hq pk bm hst⟩
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The initial `Boot` is not a `Sig₁` query. -/
@@ -90,7 +90,7 @@ theorem withBoot_sig1_boundSW (adv : WSSHS.UnforgeableAdversary (schemePure core
     IsQueryBoundP (withBootPure core arg adv pk) (IsSig1QSW core (Pf := Pf)) q.sig1 := by
   unfold withBootPure
   rw [isQueryBoundP_query_bind_iff]
-  exact ⟨Or.inl (by simp), fun r => by simpa using adv_sig1_boundSW core arg adv q hq pk r.1 r.2⟩
+  exact ⟨Or.inl (by simp), fun ⟨bm, hst⟩ => by simpa using adv_sig1_boundSW core arg adv q hq pk bm hst⟩
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [SampleableType core.Y] in
 /-- The initial `Boot` is not a hash query. -/
@@ -101,7 +101,7 @@ theorem withBoot_hash_boundSW (adv : WSSHS.UnforgeableAdversary (schemePure core
     IsQueryBoundP (withBootPure core arg adv pk) P n := by
   unfold withBootPure
   rw [isQueryBoundP_query_bind_iff]
-  exact ⟨Or.inl (hP _), fun r => by simpa [hP] using h r.1 r.2⟩
+  exact ⟨Or.inl (hP _), fun ⟨bm, hst⟩ => by simpa [hP] using h bm hst⟩
 end budget
 
 /-! ### B₁ -/
@@ -323,9 +323,9 @@ theorem itsrs_step (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp
     · simp only [itsrsHandler_inr, itsrsTranslatePure, StateT.run_bind, StateT.run_get,
         pure_bind]
       by_cases h1 : ctr < gp.params.L
-      · rw [if_pos h1]
+      · rw [ite_eq_left h1]
         by_cases h2 : arg.verify { W := W, msg := m, pk := pk, insts := insts prep, ctr := ctr } π = true
-        · rw [if_pos h2]
+        · rw [ite_eq_left h2]
           simp only [StateT.run_bind, StateT.run_lift,
             bind_assoc, pure_bind]
           refine isQueryBoundP_bind (n := _) (m := 0) (isQueryBoundP_liftM_query_ite _)
@@ -339,8 +339,8 @@ theorem itsrs_step (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp
               isQueryBoundP_bind_zero (isQueryBoundP_embed core _ _ _
                 (prepare_zero core (fun u => P (.inl u)) hT sk I')) fun _ =>
                   isQueryBoundP_pure _ _ _
-        · rw [if_neg h2]; simp
-      · rw [if_neg h1]; simp
+        · rw [ite_eq_right h2]; simp
+      · rw [ite_eq_right h1]; simp
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
 /-- B₂ transfers a source bound to a world bound through its handler. -/
@@ -535,9 +535,9 @@ theorem fhs_step (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp c
     · simp only [fhsHandler_inr, fhsTranslatePure, StateT.run_bind, StateT.run_get,
         pure_bind]
       by_cases h1 : ctr < gp.params.L
-      · rw [if_pos h1]
+      · rw [ite_eq_left h1]
         by_cases h2 : arg.verify { W := W, msg := m, pk := pk, insts := insts prep, ctr := ctr } π = true
-        · rw [if_pos h2]
+        · rw [ite_eq_left h2]
           simp only [StateT.run_bind, StateT.run_lift,
             bind_assoc, pure_bind]
           refine isQueryBoundP_bind_zero_left (isQueryBoundP_embed core _ _ _
@@ -554,8 +554,8 @@ theorem fhs_step (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp c
               (Sum.inr (Sum.inr ((splitDigest gp.params.toParams digest).forsInstance,
                 (splitDigest gp.params.toParams digest).md)))
             simpa [hFo] using h
-        · rw [if_neg h2]; simp
-      · rw [if_neg h1]; simp
+        · rw [ite_eq_right h2]; simp
+      · rw [ite_eq_right h1]; simp
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
 /-- **B₃ makes at most `B · (q_B + 1) + q_F` hypertree and `q_F` FORS signing queries.** -/
@@ -632,7 +632,7 @@ theorem forsHtReductionPure_thashQueryBound (arg : PureArg (OracleComp (romSpec 
     have := isQueryBoundP_embed core (ForsHt.oracleSpec core) (IsThashQuery core) _
       (hmsg_isQueryBoundP core (fun u => IsThashQuery core (κ := (ForsHt.oracleSpec core).Domain)
         (.inl u)) σ.randomness pk.pkSeed pk.pkRoot msg)
-    rwa [if_neg (not_isThashQuery_hmsg core _ _ _ _)] at this
+    rwa [ite_eq_right (not_isThashQuery_hmsg core _ _ _ _)] at this
 
 /-! ### S
 

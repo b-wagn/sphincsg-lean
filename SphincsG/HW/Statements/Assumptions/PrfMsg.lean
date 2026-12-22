@@ -21,7 +21,7 @@ This file only packages `PRF_msg` as a `PRFScheme`. The game and the advantage a
 * `prfAdvantage prf A := 𝒟[real].boolDist 𝒟[ideal]`, the distinguishing distance of the two
   output-bit distributions, i.e. `|Pr[A^{PRF_k} = 1] − Pr[A^{random function} = 1]|`.
 
-For `prfMsg core` below, `K = SK.prf`, `D = Y × List Byte` (the pair `(opt, m)`), `R = Y`, and the
+For `prfMsg core` below, `K = SK.prf`, `D = Opt × List Byte` (the pair `(opt, m)`), `R = 𝒲`, and the
 key is sampled uniformly, exactly as in `SphincsG.keygen`.
 
 This is the same assumption SPHINCS+ makes on `PRF_msg`. The PRF `PRF(SK.seed, ·)` for the

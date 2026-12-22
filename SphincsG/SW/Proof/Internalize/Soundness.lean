@@ -197,14 +197,14 @@ suffices to compare the continuations on the support of the prefix, from every c
 theorem probOutput_true_rom_bind_mono {γ : Type} (P : OracleComp (romSpec core) γ)
     (f g : γ → OracleComp (romSpec core) Bool)
     (h : ∀ y ∈ support P, ∀ c' : (hashSpec core).QueryCache,
-      Pr[= true | (simulateQ (hashSpec core).romImpl (f y)).run' c'] ≤
-        Pr[= true | (simulateQ (hashSpec core).romImpl (g y)).run' c'])
+      Pr{let x ← (simulateQ (hashSpec core).romImpl (f y)).run' c'}[x = true] ≤
+        Pr{let x ← (simulateQ (hashSpec core).romImpl (g y)).run' c'}[x = true])
     (c : (hashSpec core).QueryCache) :
-    Pr[= true | (simulateQ (hashSpec core).romImpl (P >>= f)).run' c] ≤
-      Pr[= true | (simulateQ (hashSpec core).romImpl (P >>= g)).run' c] := by
+    Pr{let x ← (simulateQ (hashSpec core).romImpl (P >>= f)).run' c}[x = true] ≤
+      Pr{let x ← (simulateQ (hashSpec core).romImpl (P >>= g)).run' c}[x = true] := by
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
-  rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  rw [OracleComp.prEvent_bind_eq_tsum_prEvent, OracleComp.prEvent_bind_eq_tsum_prEvent]
+  refine tsum_le_tsum fun p => ?_
   by_cases hp : p ∈ support ((simulateQ (hashSpec core).romImpl P).run c)
   · have hy : p.1 ∈ support P := by
       refine support_simulateQ_run'_subset (hashSpec core).romImpl P c ?_
@@ -213,7 +213,7 @@ theorem probOutput_true_rom_bind_mono {γ : Type} (P : OracleComp (romSpec core)
     have := h p.1 hy p.2
     simp only [StateT.run'_eq] at this
     gcongr
-  · rw [(probOutput_eq_zero_iff _ _).2 hp, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hp, zero_mul, zero_mul]
 
 /-! ### The two soundness experiments over the same run -/
 
@@ -329,7 +329,7 @@ theorem soundAdvantage_internalize_le [Nonempty Pf]
   rw [argRuntime_evalDist_eq, soundExperiment_roInImpl_eq, soundExperiment_internalize_eq]
   unfold romRuntime
   simp only [ProbCompRuntime.rom_evalDist]
-  rw [evalDist_apply_singleton, evalDist_apply_singleton]
+  rw [← prEvent_eq_evalDist_singleton, ← prEvent_eq_evalDist_singleton]
   refine probOutput_true_rom_bind_mono core _ _ _ (fun pksk _ c₁ => ?_) c
   refine probOutput_true_rom_bind_mono core _ _ _ (fun r₀ _ c₂ => ?_) c₁
   refine probOutput_true_rom_bind_mono core _ _ _ (fun z hz c₃ => ?_) c₂
@@ -340,8 +340,8 @@ theorem soundAdvantage_internalize_le [Nonempty Pf]
   rcases w with _ | ⟨x, π⟩
   · -- nothing recorded: the default proof is rejected by the verdict argument
     refine le_of_eq_of_le ?_ zero_le
-    rw [probOutput_eq_zero_iff]
-    intro hmem
+    refine (prEvent_eq_zero_iff _ _).2 fun b hmem hb => ?_
+    subst hb
     have := support_simulateQ_run'_subset _ _ _ hmem
     simp [sndEndV, sndFallback] at this
   · -- a recorded break: the verifier still accepts on the final table

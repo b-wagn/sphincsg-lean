@@ -9,9 +9,10 @@ its building blocks (`Prepared`, `HwState`, `boot`, `prepare`, `hgrind`, `seedPr
 There is **one** software-assisted scheme, `scheme core aSpec arg`. Its argument system `arg`
 has a random oracle `aSpec` of its own, used only inside the argument system (`NIArg`).
 
-**Main theorems** (`Proof/Main.lean`):
+**Main theorems** (`Statements/Security.lean`, stated in full there and proved in one line from
+`Proof/Main.lean` and `Proof/ITSR/RomBound.lean`):
 
-* `security : SecurityStatementSW core aSpec arg`: for every *fixed* instantiation `f` of the
+* `security`: for every *fixed* instantiation `f` of the
   scheme's hash functions (`T_ℓ`, `H_msg`, `H^grind`), with the argument's oracle a random oracle
   (`fixedArgRuntime core aSpec f`),
 
@@ -20,7 +21,7 @@ has a random oracle `aSpec` of its own, used only inside the argument system (`N
 
   with the reductions' query bounds. The soundness term is ordinary soundness in the
   random-oracle model of the argument's oracle, for the language of first hits under `f`;
-* `itsrgrcsRomBound : ItsrgrcsRomBound core`: the closed-form bound on ITSR-GRCS in the
+* `itsrgrcsRomBound`: the closed-form bound on ITSR-GRCS in the
   random-oracle model of the scheme's hash functions.
 
 They are composed only heuristically (`forgeAdvantage_le_of_itsrgrcs_le`, hypothesis =
@@ -63,16 +64,31 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
   Statements/Reductions/{Itsr,ForsHt,Soundness}.lean   B₂ `itsrsReductionSW` (`itsrsTranslate`,
                              `itsrsFinish`), B₃ `forsHtReductionSW` (`fhsTranslate`, `fhsFinish`),
                              S `soundnessAdvSW` (`sndImpl`, `sndFinish`)
-  Statements/RomTerm.lean    `itsrgrcsBound` (closed form) and `ItsrgrcsRomBound`
-  Statements/Security.lean   `QueryBudgetSW`, `WithinBudgetSW`, `DecompositionSW core aSpec arg c`,
-                             `SecurityStatementSW` (= `DecompositionSW` at `fullCache f`, ∀ f)
-  Proof/Main.lean            `decomposition`, `security`, `itsrgrcsRomBound`,
+  Statements/RomTerm.lean    `itsrgrcsBound` (closed form)
+  Statements/Terms.lean      `QueryBudgetSW`, `WithinBudgetSW`
+  Statements/Security.lean   the headline theorems `security` (the decomposition at `fullCache f`,
+                             ∀ f) and `itsrgrcsRomBound`
+  Statements/Correctness.lean the headline theorem `correctness` (for fixed hash functions `f` and
+                             an argument complete under `f`, the correctness experiment succeeds
+                             with exactly the hardware-only scheme's probability)
+  Proof/Main.lean            `decomposition` (from any initial cache `c`),
                              `forgeAdvantage_le_of_itsrgrcs_le`
   Proof/Sanity.lean          `recomputeGrind`: the soundness notion is satisfiable
+  Proof/Correctness.lean     `correctnessExperiment_eq_abortFree`, `correct` (for every argument
+                             system, under `argRuntime core aSpec c`), `interact_abort` (with a
+                             complete argument an interaction aborts only if the grind fails, as
+                             `SignAndUpdate` of the hardware-only scheme would)
+  Proof/Correctness/Verifier.lean   the verifier accepts almost surely from any caches
+                             (`proveVerify_accepts`), the grind's result is determined by its
+                             cache (`grindFrom_agrees`)
+  Proof/Correctness/Hardware.lean   with a complete argument system the abort probability equals
+                             the hardware-only one, from any initial cache
+                             (`abortProbability_eq_hw`, `correctnessExperiment_eq_hw`)
 ```
 
-`Model/`, `Scheme/` and `Statements/` never import `Proof/`. They contain no other scheme, no
-other argument notion and no other statement.
+`Model/` and `Scheme/` never import `Proof/`; in `Statements/`, only the theorem files
+`Security.lean` and `Correctness.lean` do. They
+contain no other scheme, no other argument notion and no other statement.
 
 ## How the proof is organised (`Proof/`, see `Proof/PLAN.md` §12–§13)
 
@@ -150,3 +166,20 @@ world has no argument oracle. It is not part of any statement.
    adversarial review, no blocker (`Proof/PLAN.md` §14). Open: the
    correctness experiment (`Model/Syntax.lean` `signAll`) rolls back the pending session on a
    failed honest session (review §9 should-fix 2).
+6. (2026-12-18) Toolchain v4.36.0 (for `lake check --paranoid`). Correctness
+   (`Proof/Correctness.lean`): the correctness experiment succeeds exactly when no interaction
+   aborts, for every argument system; with a complete argument system an interaction aborts only
+   if the grind fails (support level).
+7. (2026-12-21) `Statements/Correctness.lean` `correctness`: for fixed hash functions `f` and an
+   argument system complete under `f` (`NIArg.Complete`, completeness error `0`), the correctness
+   experiment succeeds with exactly the probability of the hardware-only scheme's on the same
+   messages (`Proof/Correctness/Hardware.lean`, `correctnessExperiment_eq_hw`, proved from any
+   initial cache: per message, the verifier accepts almost surely, the hardware's recomputation
+   replays the software's grind from the grind's cache, and the prover's and the verifier's
+   queries are a dead prefix for the rest of the experiment). The numeric hardware-only bound
+   (`SphincsG.correctness`, random-oracle model) is read for `f` heuristically, as for security.
+   A first version stated the equality in the random-oracle model, under completeness under
+   `argRuntime core aSpec ∅`; an adversarial review (2026-12-21) pointed out that this is
+   completeness under every instantiation of the hash functions, which no argument sound for a
+   fixed instantiation satisfies (the verifier cannot query them), so that version was dropped.
+   A positive completeness error is not covered.

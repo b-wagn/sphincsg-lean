@@ -107,7 +107,7 @@ theorem fh_step_boot (arg : PureArg (OracleComp (romSpec core)) (GrindStatement 
   simp only [StateT.run_bind, StateT.run_lift, StateT.run_modify, StateT.run_pure, StateT.run_set,
     bind_assoc, pure_bind, map_bind, map_pure, simulateQ_bind, simulateQ_pure, simulateQ_spec_query,
     QueryImpl.add_apply_inr, simulateQ_liftTarget, simulateQ_id', liftM_run_StateT',
-    simulateQ_add_embed, monadLift_self, simulateQ_ofFnM]
+    simulateQ_add_embed, monadLift_self, SphincsG.Proof.simulateQ_ofFnM]
   refine bind_congr fun Is => ?_
   rw [jBootFold_run_exact core sk (fun i => Is[i]) s]
   simp only [bind_map_left]

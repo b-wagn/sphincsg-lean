@@ -7,13 +7,17 @@ import SphincsG.SW.Proof.Internalize.QueryBounds
 /-!
 # The main theorems (software-assisted)
 
+The proofs of the headline theorems `security` and `itsrgrcsRomBound` of
+`Statements/Security.lean`, whose statements are written out there, and the heuristic
+composition of the two.
+
 The software-assisted scheme `scheme core aSpec arg` (`Scheme/SphincsGSW.lean`) uses an argument
 system whose prover and verifier have access to a random oracle `aSpec` of their own (`NIArg`,
 `Scheme/Argument.lean`). This oracle is used only inside the argument system; it is not one of
 the scheme's hash functions (`T_ℓ`, `H_msg`, `H^grind`). Two theorems, under two different
 treatments of the scheme's hash functions (`Scheme/Runtime.lean`):
 
-1. **`security`** (the decomposition, `SecurityStatementSW`): for every fixed instantiation `f`
+1. **`security`** (the decomposition): for every fixed instantiation `f`
    of the scheme's hash functions, with the argument's oracle a random oracle
    (`fixedArgRuntime core aSpec f`),
 
@@ -22,7 +26,7 @@ treatments of the scheme's hash functions (`Scheme/Runtime.lean`):
 
    with the reductions' query bounds. It is the instance at the total cache of `f` of
    `decomposition`, which holds from every initial cache of the scheme's hash oracles.
-2. **`itsrgrcsRomBound`** (`ItsrgrcsRomBound`, proved in `Proof/ITSR/RomBound.lean`): with the
+2. **`itsrgrcsRomBound`** (proved in `Proof/ITSR/RomBound.lean`): with the
    scheme's hash functions modelled as random oracles, every ITSR-GRCS adversary within the
    budget `(q₁, q₂, q_H, q_G)` has advantage at most the closed form `itsrgrcsBound`.
 
@@ -73,7 +77,7 @@ instances fresh, after the adversary's dependent choices, and evaluates the winn
 itself under `f`. It is stated as the explicit hypothesis of `forgeAdvantage_le_of_itsrgrcs_le`,
 the only place where the two treatments meet; it is not a theorem.
 
-**Reading of the budgets under a fixed `f`:** the query bounds of `DecompositionSW` count
+**Reading of the budgets under a fixed `f`:** the query bounds of `decomposition` count
 *oracle* queries, and are theorems; an adversary that evaluates `f` inline instead of querying
 satisfies `WithinBudgetSW` with `q_H = q_G = 0`, so the hypothesis above has content only if
 `q_H`, `q_G` count all hash *evaluations* of `A`, i.e. `A` reaches `f` only through the oracle
@@ -129,7 +133,31 @@ oracles, with the argument's oracle a random oracle: the inequality and the redu
 bounds. -/
 theorem decomposition [Nonempty Pf]
     (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf)
-    (c : (hashSpec core).QueryCache) : DecompositionSW core aSpec arg c := fun adv q hq => by
+    (c : (hashSpec core).QueryCache) :
+    ∀ (adv : WSSHS.UnforgeableAdversary (scheme core aSpec arg)) (q : QueryBudgetSW),
+      adv.WithinBudgetSW arg q →
+      WSSHS.forgeAdvantage (argRuntime core aSpec c) adv ≤
+        arg.soundAdvantage (grindLang core) (argRuntime core aSpec c)
+          (soundnessAdvSW core aSpec arg adv) +
+        (prfMsg core).prfAdvantage (prfReductionSW core aSpec arg adv c) +
+        (q.sig0.choose 2 : ℝ≥0∞) / (Nat.card core.Opt : ℝ≥0∞) +
+        ITSRGRCS.advantage (romRuntime core c) (itsrsReductionSW core aSpec arg adv) +
+        ForsHt.advantage core (romRuntime core c) (forsHtReductionSW core aSpec arg adv) ∧
+      (soundnessAdvSW core aSpec arg adv).main.IsQueryBoundP (IsHmsgQuery core)
+        (q.hmsg + q.sig1 * (gp.params.L + 1)) ∧
+      (soundnessAdvSW core aSpec arg adv).main.IsQueryBoundP (IsGrindQuery core)
+        (q.grind + q.sig1 * (gp.params.L + 1)) ∧
+      (∀ v : ℕ, (∀ x π, (arg.verify x π).IsQueryBoundP (fun _ => True) v) →
+        (soundnessAdvSW core aSpec arg adv).main.IsQueryBoundP IsArgQuery
+          (q.arg + q.sig1 * v)) ∧
+      (prfReductionSW core aSpec arg adv c).IsQueryBoundP (· matches .inr _) q.sig0 ∧
+      (itsrsReductionSW core aSpec arg adv).QueryBound q.boot q.sig0 q.sig1 ∧
+      SW.ITSR.HmsgQueryBound (itsrsReductionSW core aSpec arg adv) q.hmsg ∧
+      SW.ITSR.GrindQueryBound (itsrsReductionSW core aSpec arg adv) q.grind ∧
+      (forsHtReductionSW core aSpec arg adv).QueryBound
+        (gp.params.B * (q.boot + 1) + q.sig1) q.sig1 ∧
+      ∀ pk, ((forsHtReductionSW core aSpec arg adv).main pk).IsQueryBoundP (IsThashQuery core)
+        q.thash := fun adv q hq => by
   have hq' := internalize_withinBudget core aSpec arg adv q hq
   obtain ⟨hineq, -, -, hB1, hB2, hB2h, hB2g, hB3, hB3t⟩ :=
     decompositionPure core (verdictArg core Pf) c (internalize core aSpec arg adv)
@@ -146,21 +174,6 @@ theorem decomposition [Nonempty Pf]
   rw [forgeAdvantage_internalize]
   exact hineq.trans (add_le_add (add_le_add (add_le_add (add_le_add
     (soundAdvantage_internalize_le core aSpec arg adv c) le_rfl) le_rfl) le_rfl) le_rfl)
-
-/-- **Main theorem 1, for an argument system in the random-oracle model: the security statement
-holds.** For every fixed instantiation `f` of the scheme's hash functions, with the argument's
-oracle a random oracle, the decomposition holds, with the reductions' query bounds. -/
-theorem security [Nonempty Pf]
-    (arg : NIArg (romSpec core) aSpec (GrindStatement gp core) Pf) :
-    SecurityStatementSW core aSpec arg := fun f =>
-  decomposition core aSpec arg (fullCache core f)
-
-omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
-/-- **Main theorem 2: the random-oracle bound on ITSR-GRCS** (`Proof/ITSR/RomBound.lean`): with
-the scheme's hash functions modelled as random oracles, every ITSR-GRCS adversary within the
-budget `(q₁, q₂, q_H, q_G)` has advantage at most the closed form `itsrgrcsBound`. -/
-theorem itsrgrcsRomBound : ItsrgrcsRomBound core :=
-  ITSR.itsrgrcs_rom_bound core
 
 /-! ### The heuristic composition -/
 
@@ -188,6 +201,7 @@ theorem forgeAdvantage_le_of_itsrgrcs_le [Nonempty Pf]
       itsrgrcsBound gp.params.toParams gp.params.B gp.params.L q.boot q.sig0 q.hmsg q.grind
         (Nat.card core.Y) (Nat.card core.W) +
       ForsHt.advantage core (fixedRuntime core f) (forsHtReductionSW core aSpec arg adv) :=
-  (security core aSpec arg f adv q hq).1.trans (add_le_add (add_le_add le_rfl hitsr) le_rfl)
+  (decomposition core aSpec arg (fullCache core f) adv q hq).1.trans
+    (add_le_add (add_le_add le_rfl hitsr) le_rfl)
 
 end SphincsG.SW.Proof

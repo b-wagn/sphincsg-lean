@@ -182,8 +182,8 @@ theorem cind_cq_insert (I : Inst gp) {S : Finset (core.Y × HmsgInput core)} (hS
   rw [cind_insert, cind_cq core s R M y I hS]
   refine mul_le_mul_of_nonneg_right ?_ zero_le
   by_cases h : Cand core (cq core s R M y) I (R, M)
-  · rw [if_pos h, if_pos ((cand_cacheQuery_hmsg_self core s R M y I).1 h).2]
-  · rw [if_neg h]; exact zero_le
+  · rw [ite_eq_left h, ite_eq_left ((cand_cacheQuery_hmsg_self core s R M y I).1 h).2]
+  · rw [ite_eq_right h]; exact zero_le
 
 omit [Fintype core.Y] [Fintype core.W] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- The weights of an old candidate `c` in the new state: unchanged on subsets avoiding `(R, M)`. -/
@@ -226,7 +226,7 @@ theorem sum_qInst_instInd (c : core.Y × HmsgInput core) :
     rw [Finset.sum_eq_single_of_mem (f := fun I₀ : Inst gp => qInst gp * if instOf y_c = I₀ then (1 : ℝ≥0∞) else 0)
       (instOf y_c) (Finset.mem_univ _) (fun I₀ _ hI₀ => by
         show qInst gp * (if instOf y_c = I₀ then (1 : ℝ≥0∞) else 0) = 0
-        rw [if_neg (Ne.symm hI₀), mul_zero])]
+        rw [ite_eq_right (Ne.symm hI₀), mul_zero])]
     simp
 
 omit [Fintype core.Y] [Fintype core.W] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -241,16 +241,16 @@ theorem gC_cq_insert {c : core.Y × HmsgInput core} (hc : c ≠ (R, M)) (w : ℝ
   · simp
   · simp only
     by_cases hfr : Fresh3 core s.Q c y_c
-    · rw [if_pos hfr, if_pos hfr, σS_cq_insert core s R M y y_c hS]
+    · rw [ite_eq_left hfr, ite_eq_left hfr, σS_cq_insert core s R M y y_c hS]
       by_cases hI : instOf y_c = instOf y
-      · rw [if_pos hI, one_mul]
+      · rw [ite_eq_left hI, one_mul]
         refine mul_le_mul_of_nonneg_right ?_ zero_le
         refine (cind_cq_insert core s R M y _ hS).trans (le_of_eq ?_)
-        rw [if_pos hI.symm, one_mul]
-      · rw [if_neg hI, zero_mul]
+        rw [ite_eq_left hI.symm, one_mul]
+      · rw [ite_eq_right hI, zero_mul]
         refine le_trans (mul_le_mul_of_nonneg_right (cind_cq_insert core s R M y _ hS) zero_le) ?_
-        rw [if_neg (Ne.symm hI), zero_mul, zero_mul]
-    · rw [if_neg hfr, if_neg hfr, mul_zero]
+        rw [ite_eq_right (Ne.symm hI), zero_mul, zero_mul]
+    · rw [ite_eq_right hfr, ite_eq_right hfr, mul_zero]
 
 /-- The pieces of the bound on a fresh digest with instance `I₀` and leaves `ℓ`. -/
 noncomputable def candTx (s : FState core) (E : Finset (core.Y × HmsgInput core)) (w : ℝ≥0∞)
@@ -544,7 +544,7 @@ theorem sum_qInst_innerB (w : ℝ≥0∞) (n F : ℕ) :
       rw [Finset.sum_add_distrib, mul_add, mul_add]
       congr 2
       simp_rw [mul_assoc, boole_mul]
-      rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+      rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
     simp_rw [hin, mul_add]
     rw [Finset.sum_add_distrib, ← Finset.sum_mul, sum_qInst, one_mul]
     have : ∀ I₀ : Inst gp, qInst gp * ((F : ℝ≥0∞) * (qInst gp * (w * powSum w E (gIp core s w n F I₀)))) =
@@ -612,7 +612,7 @@ theorem step_hmsg (R : core.Y) (M : HmsgInput core) (b : Budget) (s : FState cor
           rw [Φ_of_finite core b (s := cq core s R M y) hf' (hfin' y),
             toFinset_cacheQuery_hmsg core hfin (hfin' y)]
           unfold ΦE
-          rw [seeds_cacheQuery_of_notGrind core _ y (notGrind_hIdx core R M)]
+          rw [seeds_cacheQuery_of_notGrind core _ (t := hIdx core R M) y (notGrind_hIdx core R M)]
           exact add_le_add (newCand_le core s R M y hE _ _ _) le_rfl
         refine (expect_mono fun y _ => hΦ y).trans ?_
         rw [expect_add, expect_uniform, sum_uniform_digest]

@@ -642,8 +642,8 @@ theorem tbl_miss_fresh (d : HState core) (M : HmsgInput core) (y : Dig gp) :
       dsimp only
       rw [List.getElem?_append]
       by_cases hj : j < d.pts.length
-      · rw [if_pos hj]
-      · rw [if_neg hj]
+      · rw [ite_eq_left hj]
+      · rw [ite_eq_right hj]
         by_cases hj' : j = d.pts.length
         · subst hj'
           simp

@@ -28,10 +28,12 @@ noncomputable def uniformOf (α : Type) [Fintype α] [Nonempty α] : ProbComp α
   (Fintype.equivFin α).symm <$> ($ᵗ Fin (Fintype.card α))
 
 theorem probOutput_uniformOf (α : Type) [Fintype α] [Nonempty α] (x : α) :
-    Pr[= x | uniformOf α] = (Fintype.card α : ℝ≥0∞)⁻¹ := by
+    Pr{let y ← uniformOf α}[y = x] = (Fintype.card α : ℝ≥0∞)⁻¹ := by
   have : NeZero (Fintype.card α) := ⟨Fintype.card_ne_zero⟩
   unfold uniformOf
-  rw [probOutput_map_equiv, probOutput_uniformSample, Fintype.card_fin]
+  rw [prEvent_map, prEvent_congr _ _ (fun y => y = Fintype.equivFin α x)
+    (fun y => (Fintype.equivFin α).symm_apply_eq), SampleableType.prEvent_uniformSample_eq_singleton,
+    Fintype.card_fin]
 
 variable {S : Type} [DecidableEq S] [Fintype S] [Nonempty S]
 
@@ -44,18 +46,18 @@ noncomputable def pickF (A : Finset S) (d : S) : ProbComp S :=
 
 omit [Fintype S] [Nonempty S] in
 theorem probOutput_pickF {A : Finset S} (hA : A.Nonempty) (d x : S) :
-    Pr[= x | pickF A d] = if x ∈ A then (A.card : ℝ≥0∞)⁻¹ else 0 := by
+    Pr{let y ← pickF A d}[y = x] = if x ∈ A then (A.card : ℝ≥0∞)⁻¹ else 0 := by
   have : Nonempty {x // x ∈ A} := hA.to_subtype
   unfold pickF
-  rw [dif_pos hA, probOutput_map_eq_sum_fintype_ite]
+  rw [dite_eq_left hA, prEvent_map, OracleComp.prEvent_eq_tsum_ite, tsum_fintype]
   simp_rw [probOutput_uniformOf, Fintype.card_coe]
   by_cases hx : x ∈ A
-  · rw [if_pos hx, Finset.sum_eq_single ⟨x, hx⟩ (fun y _ hy => by
-      rw [if_neg]; intro h; exact hy (Subtype.ext h.symm)) (fun h => absurd (Finset.mem_univ _) h)]
+  · rw [ite_eq_left hx, Finset.sum_eq_single ⟨x, hx⟩ (fun y _ hy => by
+      rw [ite_eq_right]; intro h; exact hy (Subtype.ext h)) (fun h => absurd (Finset.mem_univ _) h)]
     simp
-  · rw [if_neg hx]
+  · rw [ite_eq_right hx]
     exact Finset.sum_eq_zero fun y _ => by
-      rw [if_neg]; intro h; exact hx (by rw [h]; exact y.2)
+      rw [ite_eq_right]; intro h; exact hx (by rw [← h]; exact y.2)
 
 /-- The slots taken by an assignment. -/
 def used {h : ℕ} (κ : Fin h → S) : Finset S := Finset.univ.image κ
@@ -127,54 +129,54 @@ theorem valid_snoc_iff (A : Finset S) {h : ℕ} (κ : Fin h → S) (k : S) :
 /-- **The law of the sequential assignment is uniform on injections.** -/
 theorem probOutput_assignF (A : Finset S) :
     ∀ (h : ℕ), h ≤ A.card → ∀ κ : Fin h → S,
-      Pr[= κ | assignF A h] = if Valid A κ then ((A.card.descFactorial h : ℕ) : ℝ≥0∞)⁻¹ else 0
+      Pr{let x ← assignF A h}[x = κ] = if Valid A κ then ((A.card.descFactorial h : ℕ) : ℝ≥0∞)⁻¹ else 0
   | 0, _, κ => by
-      simp only [assignF, probOutput_pure, Nat.descFactorial_zero, Nat.cast_one, inv_one]
+      simp only [assignF, prEvent_pure, Nat.descFactorial_zero, Nat.cast_one, inv_one]
       have hv : Valid A κ := ⟨fun i => i.elim0, fun i => i.elim0⟩
-      rw [if_pos hv, if_pos (Subsingleton.elim _ _)]
+      rw [ite_eq_left hv, ite_eq_left (Subsingleton.elim _ _)]
   | h + 1, hle, κ => by
-      simp only [assignF, probOutput_bind_eq_tsum, tsum_fintype]
+      simp only [assignF, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
       -- only the initial segment and the last value of `κ` contribute
       rw [Finset.sum_eq_single (Fin.init κ)]
       · rw [Finset.sum_eq_single (κ (Fin.last h))]
-        · rw [Fin.snoc_init_self, probOutput_pure, if_pos rfl, mul_one,
+        · rw [Fin.snoc_init_self, prEvent_pure, ite_eq_left rfl, mul_one,
             probOutput_assignF A h (Nat.le_of_succ_le hle)]
           by_cases hv : Valid A κ
           · have hv' := (valid_snoc_iff A (Fin.init κ) (κ (Fin.last h))).1
               (by rwa [Fin.snoc_init_self])
             have hne : (A \ used (Fin.init κ)).Nonempty := ⟨_, hv'.2⟩
-            rw [probOutput_pickF hne, if_pos hv, if_pos hv'.1, if_pos hv'.2, Finset.card_sdiff_of_subset
+            rw [probOutput_pickF hne, ite_eq_left hv, ite_eq_left hv'.1, ite_eq_left hv'.2, Finset.card_sdiff_of_subset
               (used_subset_of_valid hv'.1), card_used_of_injective hv'.1.1,
               Nat.descFactorial_succ, Nat.cast_mul, ENNReal.mul_inv (Or.inr (natCast_ne_top _))
               (Or.inl (natCast_ne_top _)), mul_comm]
-          · rw [if_neg hv]
+          · rw [ite_eq_right hv]
             have hv' : ¬ (Valid A (Fin.init κ) ∧ κ (Fin.last h) ∈ A \ used (Fin.init κ)) := by
               rwa [← valid_snoc_iff, Fin.snoc_init_self]
             by_cases h1 : Valid A (Fin.init κ)
-            · rw [if_pos h1]
+            · rw [ite_eq_left h1]
               have hne : (A \ used (Fin.init κ)).Nonempty := by
                 rw [← Finset.card_pos, Finset.card_sdiff_of_subset (used_subset_of_valid h1),
                   card_used_of_injective h1.1]
                 omega
-              rw [probOutput_pickF hne, if_neg fun h2 => hv' ⟨h1, h2⟩, mul_zero]
-            · rw [if_neg h1, zero_mul]
+              rw [probOutput_pickF hne, ite_eq_right fun h2 => hv' ⟨h1, h2⟩, mul_zero]
+            · rw [ite_eq_right h1, zero_mul]
         · intro k _ hk
-          rw [probOutput_pure, if_neg, mul_zero]
+          rw [prEvent_pure, ite_eq_right, mul_zero]
           intro heq
           have := congrFun heq (Fin.last h)
           rw [Fin.snoc_last] at this
-          exact hk this.symm
+          exact hk this
         · intro h; exact absurd (Finset.mem_univ _) h
       · intro κ' _ hκ'
         rw [Finset.sum_eq_zero, mul_zero]
         intro k _
-        rw [probOutput_pure, if_neg, mul_zero]
+        rw [prEvent_pure, ite_eq_right, mul_zero]
         intro heq
         apply hκ'
         funext i
         have := congrFun heq i.castSucc
         rw [Fin.snoc_castSucc] at this
-        exact this.symm
+        exact this
       · intro h; exact absurd (Finset.mem_univ _) h
 
 /-! ### Exposing one item -/
@@ -221,9 +223,9 @@ theorem valid_insertNth_iff (A : Finset S) {h : ℕ} (i : Fin (h + 1)) (R : S) (
 uniform injection into `A ∖ {R}`. -/
 theorem sum_assignF_expose (A : Finset S) (h : ℕ) (hh : h + 1 ≤ A.card) (i : Fin (h + 1)) (R : S)
     (hR : R ∈ A) (g : (Fin h → S) → ℝ≥0∞) :
-    ∑ κ : Fin (h + 1) → S, Pr[= κ | assignF A (h + 1)] *
+    ∑ κ : Fin (h + 1) → S, Pr{let x ← assignF A (h + 1)}[x = κ] *
         (if κ i = R then g (Fin.removeNth i κ) else 0) =
-      (A.card : ℝ≥0∞)⁻¹ * ∑ κ' : Fin h → S, Pr[= κ' | assignF (A.erase R) h] * g κ' := by
+      (A.card : ℝ≥0∞)⁻¹ * ∑ κ' : Fin h → S, Pr{let x ← assignF (A.erase R) h}[x = κ'] * g κ' := by
   have hcard : (A.erase R).card = A.card - 1 := Finset.card_erase_of_mem hR
   have hpos : 1 ≤ A.card := le_trans (Nat.le_add_left 1 h) hh
   simp_rw [probOutput_assignF A (h + 1) hh, probOutput_assignF (A.erase R) h (by omega)]
@@ -239,7 +241,7 @@ theorem sum_assignF_expose (A : Finset S) (h : ℕ) (hh : h + 1 ≤ A.card) (i :
       Fin.insertNthEquiv (fun _ => S) i (k, κ') = Fin.insertNth i k κ' := fun k κ' => rfl
   simp only [happ, Fin.insertNth_apply_same, Fin.removeNth_insertNth]
   rw [Finset.sum_eq_single R (fun k _ hk => by simp [hk]) (fun h => absurd (Finset.mem_univ _) h)]
-  simp only [if_true]
+  simp only [ite_true]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun κ' _ => ?_
   rw [if_congr (valid_insertNth_iff A i R hR κ') rfl rfl, hcard]

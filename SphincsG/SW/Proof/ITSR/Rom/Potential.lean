@@ -326,13 +326,13 @@ theorem gC_congr_mem {s s' : FState core} (hP : s'.Prep = s.Prep) (hc : s'.cache
   · rfl
   · simp only
     by_cases hfr : Fresh3 core s.Q RM y
-    · rw [if_pos ((fresh3_congr_mem core h RM y).2 hfr), if_pos hfr,
+    · rw [ite_eq_left ((fresh3_congr_mem core h RM y).2 hfr), ite_eq_left hfr,
         cind_congr core _ S fun c _ => cand_congr_mem core hc h _ c]
       congr 2
       funext j
       unfold σS
       rw [selT_congr_mem core hc h]
-    · rw [if_neg (fun h' => hfr ((fresh3_congr_mem core h RM y).1 h')), if_neg hfr]
+    · rw [ite_eq_right (fun h' => hfr ((fresh3_congr_mem core h RM y).1 h')), ite_eq_right hfr]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem gI_congr_mem {s s' : FState core} (hP : s'.Prep = s.Prep) (hc : s'.cache = s.cache)

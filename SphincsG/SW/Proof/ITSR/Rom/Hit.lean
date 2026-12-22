@@ -170,7 +170,7 @@ theorem pot₀_hit_le (b : Budget) (P : Prep gp) (Q G : Trans gp core) (c : Cach
   rw [pot₀_of_finite core b _ _ _ hfin', toFinset_cacheQuery_hmsg core hfin hfin']
   have hres : res core b (c.cacheQuery (hIdx core R M) y) = res core b c := by
     unfold res
-    rw [seeds_cacheQuery_of_notGrind core _ y (notGrind_hIdx core R M)]
+    rw [seeds_cacheQuery_of_notGrind core _ (t := hIdx core R M) y (notGrind_hIdx core R M)]
   rw [hres]
   refine add_le_add ?_ le_rfl
   refine (coreE_mono core _ _ _ _ _ hw le_rfl hF).trans ?_

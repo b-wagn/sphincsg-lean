@@ -27,35 +27,38 @@ theorem tsum_potential_simulateQ_le_budget_inv (impl : QueryImpl spec (StateT σ
     (Φ : Budget → σ → ℝ≥0∞) (Inv : σ → Prop) (hmono : ∀ b b' s, b ≤ b' → Φ b s ≤ Φ b' s)
     (hinv : ∀ (t : ι) (s : σ), Inv s → ∀ z ∈ support ((impl t).run s), Inv z.2)
     (hstep : ∀ (t : ι) (b : Budget) (s : σ), Inv s →
-      ∑' z, Pr[= z | (impl t).run s] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
+      ∑' z, Pr{let x ← (impl t).run s}[x = z] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
     (oa : OracleComp spec α) (b : Budget)
     (hoa : WithinBudget (P₁ := P₁) (P₂ := P₂) (P₃ := P₃) (P₄ := P₄) oa b) (s : σ) (hs : Inv s) :
-    ∑' z, Pr[= z | (simulateQ impl oa).run s] * Φ 0 z.2 ≤ Φ b s := by
+    ∑' z, Pr{let x ← (simulateQ impl oa).run s}[x = z] * Φ 0 z.2 ≤ Φ b s := by
   induction oa using OracleComp.inductionOn generalizing b s with
   | pure x =>
       simp only [simulateQ_pure, StateT.run_pure]
-      rw [tsum_eq_single (x, s) (fun z hz => by simp [hz])]
-      simpa using hmono 0 b s (by simp [Prod.le_def])
+      rw [tsum_eq_single (x, s) (fun z hz => by
+        let : Decidable ((x, s) = z) := Classical.dec _
+        simp [Ne.symm hz])]
+      let : Decidable ((x, s) = (x, s)) := Classical.dec _
+      simpa [prEvent_pure] using hmono 0 b s (by simp)
   | query_bind t oa ih =>
       obtain ⟨b', rfl, hb'⟩ := hoa.query_bind
       rw [simulateQ_query_bind, StateT.run_bind]
-      calc ∑' z, Pr[= z | (impl t).run s >>= fun u => (simulateQ impl (oa u.1)).run u.2] *
+      calc ∑' z, Pr{let x ← (impl t).run s >>= fun u => (simulateQ impl (oa u.1)).run u.2}[x = z] *
             Φ 0 z.2
-          = ∑' z, (∑' u, Pr[= u | (impl t).run s] *
-              Pr[= z | (simulateQ impl (oa u.1)).run u.2]) * Φ 0 z.2 :=
-            tsum_congr fun z => by rw [probOutput_bind_eq_tsum]
-        _ = ∑' u, Pr[= u | (impl t).run s] *
-              ∑' z, Pr[= z | (simulateQ impl (oa u.1)).run u.2] * Φ 0 z.2 := by
+          = ∑' z, (∑' u, Pr{let x ← (impl t).run s}[x = u] *
+              Pr{let x ← (simulateQ impl (oa u.1)).run u.2}[x = z]) * Φ 0 z.2 :=
+            tsum_congr fun z => by rw [OracleComp.prEvent_bind_eq_tsum]
+        _ = ∑' u, Pr{let x ← (impl t).run s}[x = u] *
+              ∑' z, Pr{let x ← (simulateQ impl (oa u.1)).run u.2}[x = z] * Φ 0 z.2 := by
             simp_rw [← ENNReal.tsum_mul_right]
-            rw [ENNReal.tsum_comm]
+            rw [tsum_comm]
             refine tsum_congr fun u => ?_
             rw [← ENNReal.tsum_mul_left]
             exact tsum_congr fun z => by ring
-        _ ≤ ∑' u, Pr[= u | (impl t).run s] * Φ b' u.2 := by
-            refine ENNReal.tsum_le_tsum fun u => ?_
+        _ ≤ ∑' u, Pr{let x ← (impl t).run s}[x = u] * Φ b' u.2 := by
+            refine tsum_le_tsum fun u => ?_
             by_cases hu : u ∈ support ((impl t).run s)
             · exact mul_le_mul_of_nonneg_left (ih u.1 b' (hb' u.1) u.2 (hinv t s hs u hu)) zero_le
-            · rw [(probOutput_eq_zero_iff _ _).2 hu]; simp
+            · rw [prEvent_eq_zero_of_not_mem_support _ hu]; simp
         _ ≤ Φ (b' + queryCost P₁ P₂ P₃ P₄ t) s := hstep t b' s hs
 
 /-- **Potential bound with budgets and an invariant.** -/
@@ -63,15 +66,15 @@ theorem probEvent_le_potential_budget_inv (impl : QueryImpl spec (StateT σ Prob
     (Φ : Budget → σ → ℝ≥0∞) (Inv : σ → Prop) (hmono : ∀ b b' s, b ≤ b' → Φ b s ≤ Φ b' s)
     (hinv : ∀ (t : ι) (s : σ), Inv s → ∀ z ∈ support ((impl t).run s), Inv z.2)
     (hstep : ∀ (t : ι) (b : Budget) (s : σ), Inv s →
-      ∑' z, Pr[= z | (impl t).run s] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
+      ∑' z, Pr{let x ← (impl t).run s}[x = z] * Φ b z.2 ≤ Φ (b + queryCost P₁ P₂ P₃ P₄ t) s)
     (P : α × σ → Prop) (hP : ∀ z, P z → 1 ≤ Φ 0 z.2) (oa : OracleComp spec α) (b : Budget)
     (hoa : WithinBudget (P₁ := P₁) (P₂ := P₂) (P₃ := P₃) (P₄ := P₄) oa b) (s : σ) (hs : Inv s) :
-    Pr[P | (simulateQ impl oa).run s] ≤ Φ b s := by
+    Pr{let x ← (simulateQ impl oa).run s}[P x] ≤ Φ b s := by
   refine le_trans ?_ (tsum_potential_simulateQ_le_budget_inv P₁ P₂ P₃ P₄ impl Φ Inv hmono hinv
     hstep oa b hoa s hs)
   classical
-  rw [probEvent_eq_tsum_ite]
-  refine ENNReal.tsum_le_tsum fun z => ?_
+  rw [OracleComp.prEvent_eq_tsum_ite]
+  refine tsum_le_tsum fun z => ?_
   split_ifs with hz
   · exact le_mul_of_one_le_right' (hP z hz)
   · exact zero_le
@@ -110,13 +113,13 @@ theorem ΦH_cache_other (b : Budget) (d : HState core) {t : (hashSpec core).Doma
   by_cases hb : d.bad = true
   · simp [hb]
   · have hb' : d.bad = false := by simpa using hb
-    rw [if_neg (by simp [hb']), if_neg (by simp [hb'])]
+    rw [ite_eq_right (by simp [hb']), ite_eq_right (by simp [hb'])]
     by_cases hfin : (hmsgSet core d.cache).Finite
     · have hfin' := finite_cache_other' hfin u ht
-      rw [dif_pos hfin, dif_pos hfin']
+      rw [dite_eq_left hfin, dite_eq_left hfin']
       exact ΦEH_congr hfin hfin' b (tbl_cache_other d u ht) (ents_cache_other d hfin u ht hfin')
         (visCnt_cache_other d hfin u ht hfin') (fun e => Iff.rfl)
-    · rw [dif_neg hfin, dif_neg (fun h => hfin ((finite_cacheQuery_of_notHmsg core u ht).1 h))]
+    · rw [dite_eq_right hfin, dite_eq_right (fun h => hfin ((finite_cacheQuery_of_notHmsg core u ht).1 h))]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 /-- The seed bookkeeping does not enter the potential. -/
@@ -227,13 +230,13 @@ theorem expect_pieces_prepared (ω : Ent gp core → ℝ≥0∞) (T : Table gp c
               Fterm (pLeaf gp) (qInst gp) (σST T S y) (uCount P (instOf y)) n (xw gp w) F := by
           funext P
           rw [gCT_setPrep]
-          simp only [hy, hfr, if_true]
-        rw [h1, if_pos hfr, expect_mul_left]
+          simp only [hy, hfr, ite_true]
+        rw [h1, ite_eq_left hfr, expect_mul_left]
         exact mul_le_mul_of_nonneg_left (expect_Fterm_prepared (gp := gp) _ _ _ _ _ _) zero_le
-      · rw [if_neg hfr]
+      · rw [ite_eq_right hfr]
         refine expect_le_of_le fun P _ => ?_
         rw [gCT_setPrep]
-        simp only [hy, hfr, if_false]
+        simp only [hy, hfr, ite_false]
         exact le_rfl
   · unfold instAT
     rw [expect_powSum]

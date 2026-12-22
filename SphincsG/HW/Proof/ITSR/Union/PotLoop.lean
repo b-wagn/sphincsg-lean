@@ -166,7 +166,7 @@ theorem landedEnt_spec (d : HState core) (hI : PInv d) (hfin : (hmsgSet core d.c
     subst hpq
     subst hy
     refine ⟨.inr j, (inr_mem_ents d hfin j).2 (List.getElem?_eq_some_iff.1 hj).1, ?_, ?_, ?_, ?_, ?_⟩
-    · unfold landedEnt; rw [hc]; simp only; rw [dif_pos h, hjq]
+    · unfold landedEnt; rw [hc]; simp only; rw [dite_eq_left h, hjq]
     · simp [tbl_dig, digOf, hj]
     · rintro ⟨q', hq', hk'⟩
       rw [hj] at hq'
@@ -354,7 +354,7 @@ theorem wt_append (ew : ℝ≥0∞) (d : HState core) (p : HPt gp core) :
         have h2 : ¬ isHid d (.inr j) := by
           rintro ⟨q, hq, -⟩
           exact hlt (List.getElem?_eq_some_iff.1 hq).1
-        rw [if_neg h1, if_neg h2]
+        rw [ite_eq_right h1, ite_eq_right h2]
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 /-- The weights depend on the points only. -/
@@ -480,7 +480,7 @@ theorem ΦH_hit_fresh (hv : visDig d R M = none) (y : Dig gp) (i : Fin gp.params
       hfin hfin' rfl rfl
   have hvis : visCnt d' hfin' = visCnt d hfin + 1 := by
     have h := visCnt_append d hfin (⟨M, y, some R⟩ : HPt gp core)
-    simp only [Option.isSome_some, if_true] at h
+    simp only [Option.isSome_some, ite_true] at h
     exact h
   have hew : ew b d' hfin' = ewIn b d hfin := ew_hit_eq b hfin hfin' hvis
   rw [htbl, hents, hew]

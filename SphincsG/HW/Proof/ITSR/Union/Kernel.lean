@@ -41,11 +41,11 @@ theorem thenRes_bind_assoc (Res : σ₂ → ProbComp σ₁) (x : ProbComp (α ×
 theorem probOutput_simulateQ_kernel (K₁ : QueryImpl spec (StateT σ₁ ProbComp))
     (K₂ : QueryImpl spec (StateT σ₂ ProbComp)) (Res : σ₂ → ProbComp σ₁) (Inv : σ₂ → Prop)
     (hstep : ∀ (t : spec.Domain) (d : σ₂), Inv d → ∀ p,
-      Pr[= p | Res d >>= fun s => (K₁ t).run s] = Pr[= p | thenRes Res ((K₂ t).run d)])
+      Pr{let x ← Res d >>= fun s => (K₁ t).run s}[x = p] = Pr{let x ← thenRes Res ((K₂ t).run d)}[x = p])
     (hinv : ∀ (t : spec.Domain) (d : σ₂), Inv d → ∀ z ∈ support ((K₂ t).run d), Inv z.2)
     (oa : OracleComp spec α) (d : σ₂) (hd : Inv d) (p : α × σ₁) :
-    Pr[= p | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      Pr[= p | thenRes Res ((simulateQ K₂ oa).run d)] := by
+    Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[x = p] =
+      Pr{let x ← thenRes Res ((simulateQ K₂ oa).run d)}[x = p] := by
   induction oa using OracleComp.inductionOn generalizing d with
   | pure x =>
       simp only [simulateQ_pure, StateT.run_pure, thenRes, pure_bind]
@@ -56,23 +56,23 @@ theorem probOutput_simulateQ_kernel (K₁ : QueryImpl spec (StateT σ₁ ProbCom
       have hL : (Res d >>= fun s => (K₁ t).run s >>= fun u => (simulateQ K₁ (oa u.1)).run u.2) =
           (Res d >>= fun s => (K₁ t).run s) >>= fun u => (simulateQ K₁ (oa u.1)).run u.2 := by
         simp only [bind_assoc]
-      rw [hL, probOutput_bind_eq_tsum]
+      rw [hL, OracleComp.prEvent_bind_eq_tsum]
       -- the first step commutes
-      have h1 : ∀ u, Pr[= u | Res d >>= fun s => (K₁ t).run s] *
-          Pr[= p | (simulateQ K₁ (oa u.1)).run u.2] =
-          Pr[= u | thenRes Res ((K₂ t).run d)] * Pr[= p | (simulateQ K₁ (oa u.1)).run u.2] := by
+      have h1 : ∀ u, Pr{let x ← Res d >>= fun s => (K₁ t).run s}[x = u] *
+          Pr{let x ← (simulateQ K₁ (oa u.1)).run u.2}[x = p] =
+          Pr{let x ← thenRes Res ((K₂ t).run d)}[x = u] * Pr{let x ← (simulateQ K₁ (oa u.1)).run u.2}[x = p] := by
         intro u; rw [hstep t d hd u]
-      rw [tsum_congr h1, ← probOutput_bind_eq_tsum, thenRes_bind_assoc, probOutput_bind_eq_tsum]
+      rw [tsum_congr h1, ← OracleComp.prEvent_bind_eq_tsum, thenRes_bind_assoc, OracleComp.prEvent_bind_eq_tsum]
       -- the continuations commute by the induction hypothesis
       have h2 : ∀ z : spec.Range t × σ₂,
-          Pr[= z | (K₂ t).run d] *
-            Pr[= p | Res z.2 >>= fun s => (simulateQ K₁ (oa z.1)).run s] =
-          Pr[= z | (K₂ t).run d] * Pr[= p | thenRes Res ((simulateQ K₂ (oa z.1)).run z.2)] := by
+          Pr{let x ← (K₂ t).run d}[x = z] *
+            Pr{let x ← Res z.2 >>= fun s => (simulateQ K₁ (oa z.1)).run s}[x = p] =
+          Pr{let x ← (K₂ t).run d}[x = z] * Pr{let x ← thenRes Res ((simulateQ K₂ (oa z.1)).run z.2)}[x = p] := by
         intro z
         by_cases hz : z ∈ support ((K₂ t).run d)
         · rw [ih z.1 z.2 (hinv t d hd z hz)]
-        · rw [(probOutput_eq_zero_iff _ _).2 hz, zero_mul, zero_mul]
-      rw [tsum_congr h2, ← probOutput_bind_eq_tsum]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hz, zero_mul, zero_mul]
+      rw [tsum_congr h2, ← OracleComp.prEvent_bind_eq_tsum]
       simp only [thenRes, bind_assoc]
 
 /-- The kernel preserves an event whose first-game version is determined by the second game's
@@ -80,37 +80,37 @@ state: the event probabilities agree. -/
 theorem probEvent_simulateQ_kernel (K₁ : QueryImpl spec (StateT σ₁ ProbComp))
     (K₂ : QueryImpl spec (StateT σ₂ ProbComp)) (Res : σ₂ → ProbComp σ₁) (Inv : σ₂ → Prop)
     (hstep : ∀ (t : spec.Domain) (d : σ₂), Inv d → ∀ p,
-      Pr[= p | Res d >>= fun s => (K₁ t).run s] = Pr[= p | thenRes Res ((K₂ t).run d)])
+      Pr{let x ← Res d >>= fun s => (K₁ t).run s}[x = p] = Pr{let x ← thenRes Res ((K₂ t).run d)}[x = p])
     (hinv : ∀ (t : spec.Domain) (d : σ₂), Inv d → ∀ z ∈ support ((K₂ t).run d), Inv z.2)
     (oa : OracleComp spec α) (d : σ₂) (hd : Inv d)
     (P : α × σ₁ → Prop) (P' : α × σ₂ → Prop) [DecidablePred P] [DecidablePred P']
     (hP : ∀ (z : α × σ₂), z ∈ support ((simulateQ K₂ oa).run d) →
       ∀ s ∈ support (Res z.2), (P (z.1, s) ↔ P' z)) :
-    Pr[P | Res d >>= fun s => (simulateQ K₁ oa).run s] = Pr[P' | (simulateQ K₂ oa).run d] := by
-  have hpt : ∀ p, Pr[= p | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      Pr[= p | thenRes Res ((simulateQ K₂ oa).run d)] :=
+    Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[P x] = Pr{let x ← (simulateQ K₂ oa).run d}[P' x] := by
+  have hpt : ∀ p, Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[x = p] =
+      Pr{let x ← thenRes Res ((simulateQ K₂ oa).run d)}[x = p] :=
     probOutput_simulateQ_kernel K₁ K₂ Res Inv hstep hinv oa d hd
-  rw [probEvent_eq_tsum_ite, tsum_congr fun p => by rw [hpt p], ← probEvent_eq_tsum_ite]
+  rw [OracleComp.prEvent_eq_tsum_ite, tsum_congr fun p => by rw [hpt p], ← OracleComp.prEvent_eq_tsum_ite]
   unfold thenRes
-  rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
   refine tsum_congr fun z => ?_
   by_cases hz : z ∈ support ((simulateQ K₂ oa).run d)
-  · have hin : Pr[P | Res z.2 >>= fun s => (pure (z.1, s) : ProbComp (α × σ₁))] =
+  · have hin : Pr{let x ← Res z.2 >>= fun s => (pure (z.1, s) : ProbComp (α × σ₁))}[P x] =
         if P' z then 1 else 0 := by
-      rw [probEvent_bind_eq_tsum]
-      have : ∀ s, Pr[= s | Res z.2] * Pr[P | (pure (z.1, s) : ProbComp (α × σ₁))] =
-          Pr[= s | Res z.2] * (if P' z then 1 else 0) := by
+      rw [OracleComp.prEvent_bind_eq_tsum]
+      have : ∀ s, Pr{let x ← Res z.2}[x = s] * Pr{let x ← (pure (z.1, s) : ProbComp (α × σ₁))}[P x] =
+          Pr{let x ← Res z.2}[x = s] * (if P' z then 1 else 0) := by
         intro s
         by_cases hs : s ∈ support (Res z.2)
-        · rw [probEvent_pure]
+        · rw [prEvent_pure]
           congr 1
           simp only [hP z hz s hs]
-        · rw [(probOutput_eq_zero_iff _ _).2 hs, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hs, zero_mul, zero_mul]
       rw [tsum_congr this, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' NeverFail.probFailure_eq_zero, one_mul]
+        OracleComp.tsum_prEvent_eq_one _, one_mul]
     rw [hin]
     split_ifs <;> simp
-  · rw [(probOutput_eq_zero_iff _ _).2 hz, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hz, zero_mul]
     split_ifs <;> simp
 
 /-! ### Kernels until a bad event
@@ -146,10 +146,10 @@ theorem probOutput_eq_zero_of_bad {σ : Type} (K : QueryImpl spec (StateT σ Pro
     (bad : σ → Prop)
     (hmono : ∀ (t : spec.Domain) (s : σ), bad s → ∀ z ∈ support ((K t).run s), bad z.2)
     (oa : OracleComp spec α) (s : σ) (hs : bad s) (p : α × σ) (hp : ¬ bad p.2) :
-    Pr[= p | (simulateQ K oa).run s] = 0 := by
-  rw [probOutput_eq_zero_iff]
-  intro hmem
-  exact hp (bad_of_mem_support_simulateQ K bad hmono oa s hs p hmem)
+    Pr{let x ← (simulateQ K oa).run s}[x = p] = 0 := by
+  refine (prEvent_eq_zero_iff _ _).2 fun x hmem hxp => hp ?_
+  rw [← hxp]
+  exact bad_of_mem_support_simulateQ K bad hmono oa s hs x hmem
 
 /-- **Kernel commutation until bad lifts to simulations.** -/
 theorem probOutput_simulateQ_kernel_untilBad (K₁ : QueryImpl spec (StateT σ₁ ProbComp))
@@ -159,13 +159,13 @@ theorem probOutput_simulateQ_kernel_untilBad (K₁ : QueryImpl spec (StateT σ�
     (hmono₁ : ∀ (t : spec.Domain) (s : σ₁), bad₁ s → ∀ z ∈ support ((K₁ t).run s), bad₁ z.2)
     (hmono₂ : ∀ (t : spec.Domain) (d : σ₂), bad₂ d → ∀ z ∈ support ((K₂ t).run d), bad₂ z.2)
     (hstep : ∀ (t : spec.Domain) (d : σ₂), Inv d → ¬ bad₂ d → ∀ p, ¬ bad₁ p.2 →
-      Pr[= p | Res d >>= fun s => (K₁ t).run s] = Pr[= p | thenRes Res ((K₂ t).run d)])
+      Pr{let x ← Res d >>= fun s => (K₁ t).run s}[x = p] = Pr{let x ← thenRes Res ((K₂ t).run d)}[x = p])
     (hinv : ∀ (t : spec.Domain) (d : σ₂), Inv d → ¬ bad₂ d →
       ∀ z ∈ support ((K₂ t).run d), ¬ bad₂ z.2 → Inv z.2)
     (oa : OracleComp spec α) (d : σ₂) (hd : Inv d) (hdb : ¬ bad₂ d) (p : α × σ₁)
     (hp : ¬ bad₁ p.2) :
-    Pr[= p | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      Pr[= p | thenRes Res ((simulateQ K₂ oa).run d)] := by
+    Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[x = p] =
+      Pr{let x ← thenRes Res ((simulateQ K₂ oa).run d)}[x = p] := by
   induction oa using OracleComp.inductionOn generalizing d with
   | pure x =>
       simp only [simulateQ_pure, StateT.run_pure, thenRes, pure_bind]
@@ -175,52 +175,52 @@ theorem probOutput_simulateQ_kernel_untilBad (K₁ : QueryImpl spec (StateT σ�
       have hL : (Res d >>= fun s => (K₁ t).run s >>= fun u => (simulateQ K₁ (oa u.1)).run u.2) =
           (Res d >>= fun s => (K₁ t).run s) >>= fun u => (simulateQ K₁ (oa u.1)).run u.2 := by
         simp only [bind_assoc]
-      rw [hL, probOutput_bind_eq_tsum]
+      rw [hL, OracleComp.prEvent_bind_eq_tsum]
       -- the first step commutes on good outcomes; bad outcomes contribute nothing
-      have h1 : ∀ u, Pr[= u | Res d >>= fun s => (K₁ t).run s] *
-          Pr[= p | (simulateQ K₁ (oa u.1)).run u.2] =
-          Pr[= u | thenRes Res ((K₂ t).run d)] * Pr[= p | (simulateQ K₁ (oa u.1)).run u.2] := by
+      have h1 : ∀ u, Pr{let x ← Res d >>= fun s => (K₁ t).run s}[x = u] *
+          Pr{let x ← (simulateQ K₁ (oa u.1)).run u.2}[x = p] =
+          Pr{let x ← thenRes Res ((K₂ t).run d)}[x = u] * Pr{let x ← (simulateQ K₁ (oa u.1)).run u.2}[x = p] := by
         intro u
         by_cases hu : bad₁ u.2
         · rw [probOutput_eq_zero_of_bad K₁ bad₁ hmono₁ _ _ hu p hp, mul_zero, mul_zero]
         · rw [hstep t d hd hdb u hu]
-      rw [tsum_congr h1, ← probOutput_bind_eq_tsum, thenRes_bind_assoc, probOutput_bind_eq_tsum]
+      rw [tsum_congr h1, ← OracleComp.prEvent_bind_eq_tsum, thenRes_bind_assoc, OracleComp.prEvent_bind_eq_tsum]
       have h2 : ∀ z : spec.Range t × σ₂,
-          Pr[= z | (K₂ t).run d] *
-            Pr[= p | Res z.2 >>= fun s => (simulateQ K₁ (oa z.1)).run s] =
-          Pr[= z | (K₂ t).run d] * Pr[= p | thenRes Res ((simulateQ K₂ (oa z.1)).run z.2)] := by
+          Pr{let x ← (K₂ t).run d}[x = z] *
+            Pr{let x ← Res z.2 >>= fun s => (simulateQ K₁ (oa z.1)).run s}[x = p] =
+          Pr{let x ← (K₂ t).run d}[x = z] * Pr{let x ← thenRes Res ((simulateQ K₂ (oa z.1)).run z.2)}[x = p] := by
         intro z
         by_cases hz : z ∈ support ((K₂ t).run d)
         · by_cases hzb : bad₂ z.2
           · -- both sides vanish: the first-game state is bad after `Res`, and stays bad
-            have hl : Pr[= p | Res z.2 >>= fun s => (simulateQ K₁ (oa z.1)).run s] = 0 := by
-              rw [probOutput_bind_eq_tsum]
-              refine ENNReal.tsum_eq_zero.2 fun s => ?_
+            have hl : Pr{let x ← Res z.2 >>= fun s => (simulateQ K₁ (oa z.1)).run s}[x = p] = 0 := by
+              rw [OracleComp.prEvent_bind_eq_tsum]
+              refine tsum_eq_zero_iff.2 fun s => ?_
               by_cases hs : s ∈ support (Res z.2)
               · rw [probOutput_eq_zero_of_bad K₁ bad₁ hmono₁ _ _ ((hbad z.2 s hs).2 hzb) p hp,
                   mul_zero]
-              · rw [(probOutput_eq_zero_iff _ _).2 hs, zero_mul]
-            have hr : Pr[= p | thenRes Res ((simulateQ K₂ (oa z.1)).run z.2)] = 0 := by
+              · rw [prEvent_eq_zero_of_not_mem_support _ hs, zero_mul]
+            have hr : Pr{let x ← thenRes Res ((simulateQ K₂ (oa z.1)).run z.2)}[x = p] = 0 := by
               unfold thenRes
-              rw [probOutput_bind_eq_tsum]
-              refine ENNReal.tsum_eq_zero.2 fun z' => ?_
+              rw [OracleComp.prEvent_bind_eq_tsum]
+              refine tsum_eq_zero_iff.2 fun z' => ?_
               by_cases hz' : z' ∈ support ((simulateQ K₂ (oa z.1)).run z.2)
               · have hz'b : bad₂ z'.2 :=
                   bad_of_mem_support_simulateQ K₂ bad₂ hmono₂ _ _ hzb z' hz'
-                rw [probOutput_bind_eq_tsum]
-                rw [ENNReal.tsum_eq_zero.2 fun s => ?_, mul_zero]
+                rw [OracleComp.prEvent_bind_eq_tsum]
+                rw [tsum_eq_zero_iff.2 fun s => ?_, mul_zero]
                 by_cases hs : s ∈ support (Res z'.2)
                 · rw [mul_eq_zero]
                   right
-                  rw [probOutput_eq_zero_iff, support_pure, Set.mem_singleton_iff]
-                  intro hps
-                  exact hp (by rw [hps]; exact (hbad z'.2 s hs).2 hz'b)
-                · rw [(probOutput_eq_zero_iff _ _).2 hs, zero_mul]
-              · rw [(probOutput_eq_zero_iff _ _).2 hz', zero_mul]
+                  refine (prEvent_eq_zero_iff _ _).2 fun y hy hyp => ?_
+                  rw [support_pure, Set.mem_singleton_iff] at hy
+                  exact hp (by rw [← hyp, hy]; exact (hbad z'.2 s hs).2 hz'b)
+                · rw [prEvent_eq_zero_of_not_mem_support _ hs, zero_mul]
+              · rw [prEvent_eq_zero_of_not_mem_support _ hz', zero_mul]
             rw [hl, hr]
           · rw [ih z.1 z.2 (hinv t d hd hdb z hz hzb) hzb]
-        · rw [(probOutput_eq_zero_iff _ _).2 hz, zero_mul, zero_mul]
-      rw [tsum_congr h2, ← probOutput_bind_eq_tsum]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hz, zero_mul, zero_mul]
+      rw [tsum_congr h2, ← OracleComp.prEvent_bind_eq_tsum]
       simp only [thenRes, bind_assoc]
 
 section events
@@ -232,7 +232,7 @@ variable (K₁ : QueryImpl spec (StateT σ₁ ProbComp)) (K₂ : QueryImpl spec 
   (hmono₁ : ∀ (t : spec.Domain) (s : σ₁), bad₁ s → ∀ z ∈ support ((K₁ t).run s), bad₁ z.2)
   (hmono₂ : ∀ (t : spec.Domain) (d : σ₂), bad₂ d → ∀ z ∈ support ((K₂ t).run d), bad₂ z.2)
   (hstep : ∀ (t : spec.Domain) (d : σ₂), Inv d → ¬ bad₂ d → ∀ p, ¬ bad₁ p.2 →
-    Pr[= p | Res d >>= fun s => (K₁ t).run s] = Pr[= p | thenRes Res ((K₂ t).run d)])
+    Pr{let x ← Res d >>= fun s => (K₁ t).run s}[x = p] = Pr{let x ← thenRes Res ((K₂ t).run d)}[x = p])
   (hinv : ∀ (t : spec.Domain) (d : σ₂), Inv d → ¬ bad₂ d →
     ∀ z ∈ support ((K₂ t).run d), ¬ bad₂ z.2 → Inv z.2)
   (oa : OracleComp spec α) (d : σ₂) (hd : Inv d) (hdb : ¬ bad₂ d)
@@ -245,35 +245,34 @@ theorem probEvent_simulateQ_kernel_untilBad
     (P : α × σ₁ → Prop) (P' : α × σ₂ → Prop) [DecidablePred P] [DecidablePred P']
     (hP : ∀ (z : α × σ₂), z ∈ support ((simulateQ K₂ oa).run d) → ¬ bad₂ z.2 →
       ∀ s ∈ support (Res z.2), (P (z.1, s) ↔ P' z)) :
-    Pr[fun p => P p ∧ ¬ bad₁ p.2 | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      Pr[fun z => P' z ∧ ¬ bad₂ z.2 | (simulateQ K₂ oa).run d] := by
-  have hpt : ∀ p, ¬ bad₁ p.2 → Pr[= p | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      Pr[= p | thenRes Res ((simulateQ K₂ oa).run d)] :=
+    Pr{let p ← Res d >>= fun s => (simulateQ K₁ oa).run s}[P p ∧ ¬ bad₁ p.2] =
+      Pr{let z ← (simulateQ K₂ oa).run d}[P' z ∧ ¬ bad₂ z.2] := by
+  have hpt : ∀ p, ¬ bad₁ p.2 → Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[x = p] =
+      Pr{let x ← thenRes Res ((simulateQ K₂ oa).run d)}[x = p] :=
     probOutput_simulateQ_kernel_untilBad K₁ K₂ Res Inv bad₁ bad₂ hbad hmono₁ hmono₂ hstep hinv
       oa d hd hdb
-  rw [probEvent_eq_tsum_ite]
-  have hre : ∀ p, (if P p ∧ ¬ bad₁ p.2 then Pr[= p | Res d >>= fun s => (simulateQ K₁ oa).run s]
-      else 0) = if P p ∧ ¬ bad₁ p.2 then Pr[= p | thenRes Res ((simulateQ K₂ oa).run d)]
+  rw [OracleComp.prEvent_eq_tsum_ite]
+  have hre : ∀ p, (if P p ∧ ¬ bad₁ p.2 then Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[x = p]
+      else 0) = if P p ∧ ¬ bad₁ p.2 then Pr{let x ← thenRes Res ((simulateQ K₂ oa).run d)}[x = p]
       else 0 := by
     intro p
     split_ifs with h
     · exact hpt p h.2
     · rfl
-  rw [tsum_congr hre, ← probEvent_eq_tsum_ite]
+  rw [tsum_congr hre, ← OracleComp.prEvent_eq_tsum_ite]
   unfold thenRes
-  rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
   refine tsum_congr fun z => ?_
   by_cases hz : z ∈ support ((simulateQ K₂ oa).run d)
-  · have hin : Pr[fun p => P p ∧ ¬ bad₁ p.2 |
-        Res z.2 >>= fun s => (pure (z.1, s) : ProbComp (α × σ₁))] =
+  · have hin : Pr{let p ← Res z.2 >>= fun s => (pure (z.1, s) : ProbComp (α × σ₁))}[P p ∧ ¬ bad₁ p.2] =
         if P' z ∧ ¬ bad₂ z.2 then 1 else 0 := by
-      rw [probEvent_bind_eq_tsum]
-      have : ∀ s, Pr[= s | Res z.2] *
-          Pr[fun p => P p ∧ ¬ bad₁ p.2 | (pure (z.1, s) : ProbComp (α × σ₁))] =
-          Pr[= s | Res z.2] * (if P' z ∧ ¬ bad₂ z.2 then 1 else 0) := by
+      rw [OracleComp.prEvent_bind_eq_tsum]
+      have : ∀ s, Pr{let x ← Res z.2}[x = s] *
+          Pr{let p ← (pure (z.1, s) : ProbComp (α × σ₁))}[P p ∧ ¬ bad₁ p.2] =
+          Pr{let x ← Res z.2}[x = s] * (if P' z ∧ ¬ bad₂ z.2 then 1 else 0) := by
         intro s
         by_cases hs : s ∈ support (Res z.2)
-        · rw [probEvent_pure]
+        · rw [prEvent_pure]
           congr 1
           by_cases hzb : bad₂ z.2
           · have : bad₁ s := (hbad z.2 s hs).2 hzb
@@ -281,33 +280,23 @@ theorem probEvent_simulateQ_kernel_untilBad
           · have : ¬ bad₁ s := fun h => hzb ((hbad z.2 s hs).1 h)
             simp only [this, hzb, not_false_eq_true, and_true]
             rw [if_congr (hP z hz hzb s hs) rfl rfl]
-        · rw [(probOutput_eq_zero_iff _ _).2 hs, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hs, zero_mul, zero_mul]
       rw [tsum_congr this, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' NeverFail.probFailure_eq_zero, one_mul]
+        OracleComp.tsum_prEvent_eq_one _, one_mul]
     rw [hin]
     split_ifs <;> simp
-  · rw [(probOutput_eq_zero_iff _ _).2 hz, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hz, zero_mul]
     split_ifs <;> simp
 
 /-- The bad event has the same probability in both games. -/
 theorem probEvent_bad_simulateQ_kernel :
-    Pr[fun p => bad₁ p.2 | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      Pr[fun z => bad₂ z.2 | (simulateQ K₂ oa).run d] := by
+    Pr{let p ← Res d >>= fun s => (simulateQ K₁ oa).run s}[bad₁ p.2] =
+      Pr{let z ← (simulateQ K₂ oa).run d}[bad₂ z.2] := by
   have h := probEvent_simulateQ_kernel_untilBad K₁ K₂ Res Inv bad₁ bad₂ hbad hmono₁ hmono₂ hstep
     hinv oa d hd hdb (fun _ => True) (fun _ => True) (fun _ _ _ _ _ => Iff.rfl)
   simp only [true_and] at h
-  have h1 := probEvent_compl (Res d >>= fun s => (simulateQ K₁ oa).run s) (fun p => bad₁ p.2)
-  have h2 := probEvent_compl ((simulateQ K₂ oa).run d) (fun z => bad₂ z.2)
-  rw [NeverFail.probFailure_eq_zero, tsub_zero] at h1 h2
-  rw [h] at h1
-  have hne : Pr[fun z => ¬ bad₂ z.2 | (simulateQ K₂ oa).run d] ≠ ⊤ := probEvent_ne_top
-  have h1' : Pr[fun p => bad₁ p.2 | Res d >>= fun s => (simulateQ K₁ oa).run s] =
-      1 - Pr[fun z => ¬ bad₂ z.2 | (simulateQ K₂ oa).run d] :=
-    (ENNReal.eq_sub_of_add_eq hne h1)
-  have h2' : Pr[fun z => bad₂ z.2 | (simulateQ K₂ oa).run d] =
-      1 - Pr[fun z => ¬ bad₂ z.2 | (simulateQ K₂ oa).run d] :=
-    (ENNReal.eq_sub_of_add_eq hne h2)
-  rw [h1', h2']
+  rw [OracleComp.prEvent_not_eq_one_sub, OracleComp.prEvent_not_eq_one_sub] at h
+  exact (ENNReal.sub_right_inj ENNReal.one_ne_top (prEvent_le_one _) (prEvent_le_one _)).1 h
 
 /-- **An event of the first game is at most its good part in the second game plus the
 probability of bad there.** -/
@@ -315,13 +304,13 @@ theorem probEvent_le_kernel_untilBad
     (P : α × σ₁ → Prop) (P' : α × σ₂ → Prop) [DecidablePred P] [DecidablePred P']
     (hP : ∀ (z : α × σ₂), z ∈ support ((simulateQ K₂ oa).run d) → ¬ bad₂ z.2 →
       ∀ s ∈ support (Res z.2), (P (z.1, s) ↔ P' z)) :
-    Pr[P | Res d >>= fun s => (simulateQ K₁ oa).run s] ≤
-      Pr[fun z => P' z ∧ ¬ bad₂ z.2 | (simulateQ K₂ oa).run d] +
-        Pr[fun z => bad₂ z.2 | (simulateQ K₂ oa).run d] := by
+    Pr{let x ← Res d >>= fun s => (simulateQ K₁ oa).run s}[P x] ≤
+      Pr{let z ← (simulateQ K₂ oa).run d}[P' z ∧ ¬ bad₂ z.2] +
+        Pr{let z ← (simulateQ K₂ oa).run d}[bad₂ z.2] := by
   rw [← probEvent_simulateQ_kernel_untilBad K₁ K₂ Res Inv bad₁ bad₂ hbad hmono₁ hmono₂ hstep hinv
     oa d hd hdb P P' hP, ← probEvent_bad_simulateQ_kernel K₁ K₂ Res Inv bad₁ bad₂ hbad hmono₁
     hmono₂ hstep hinv oa d hd hdb]
-  refine le_trans (probEvent_mono'' fun p hp => ?_) (probEvent_or_le _ _ _)
+  refine le_trans (prEvent_mono _ _ _ fun p hp => ?_) (prEvent_or_le _ _ _)
   by_cases h : bad₁ p.2
   · exact Or.inr h
   · exact Or.inl ⟨hp, h⟩
@@ -332,13 +321,13 @@ theorem probEvent_le_kernel_untilBad'
     (P : α × σ₁ → Prop) (P' : α × σ₂ → Prop) [DecidablePred P] [DecidablePred P']
     (hP : ∀ (z : α × σ₂), z ∈ support ((simulateQ K₂ oa).run d) → ¬ bad₂ z.2 →
       ∀ s ∈ support (Res z.2), (P (z.1, s) ↔ P' z)) :
-    Pr[P' | (simulateQ K₂ oa).run d] ≤
-      Pr[fun p => P p ∧ ¬ bad₁ p.2 | Res d >>= fun s => (simulateQ K₁ oa).run s] +
-        Pr[fun p => bad₁ p.2 | Res d >>= fun s => (simulateQ K₁ oa).run s] := by
+    Pr{let x ← (simulateQ K₂ oa).run d}[P' x] ≤
+      Pr{let p ← Res d >>= fun s => (simulateQ K₁ oa).run s}[P p ∧ ¬ bad₁ p.2] +
+        Pr{let p ← Res d >>= fun s => (simulateQ K₁ oa).run s}[bad₁ p.2] := by
   rw [probEvent_simulateQ_kernel_untilBad K₁ K₂ Res Inv bad₁ bad₂ hbad hmono₁ hmono₂ hstep hinv
     oa d hd hdb P P' hP, probEvent_bad_simulateQ_kernel K₁ K₂ Res Inv bad₁ bad₂ hbad hmono₁
     hmono₂ hstep hinv oa d hd hdb]
-  refine le_trans (probEvent_mono'' fun p hp => ?_) (probEvent_or_le _ _ _)
+  refine le_trans (prEvent_mono _ _ _ fun p hp => ?_) (prEvent_or_le _ _ _)
   by_cases h : bad₂ p.2
   · exact Or.inr h
   · exact Or.inl ⟨hp, h⟩

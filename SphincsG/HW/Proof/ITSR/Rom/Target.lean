@@ -75,7 +75,7 @@ theorem uCount_set_hit' (Prep : ITSRGRC.Prepared (Inst gp) gp.params.B) (i : Fin
   have hpos : 1 ≤ uCount Prep I₀ := hi ▸ one_le_uCount Prep i
   refine ⟨uCount Prep I₀ - 1, (Nat.sub_add_cancel hpos).symm, fun I' => ?_⟩
   have h := uCount_set Prep i I' I₀
-  rw [if_pos hi] at h
+  rw [ite_eq_left hi] at h
   omega
 
 omit [SampleableType (Bytes gp.params.m)] in
@@ -84,7 +84,7 @@ theorem uCount_set_other (Prep : ITSRGRC.Prepared (Inst gp) gp.params.B) (i : Fi
     (I' J : Inst gp) (h : Prep[i] ≠ J) :
     uCount (Prep.set i I') J = uCount Prep J + if I' = J then 1 else 0 := by
   have := uCount_set Prep i I' J
-  rwa [if_neg h, add_zero] at this
+  rwa [ite_eq_right h, add_zero] at this
 
 omit [SampleableType (Bytes gp.params.m)] in
 /-- `sum_uniform_inst` for `Fterm`. -/
@@ -276,12 +276,12 @@ theorem gC_hs {c : core.Y × HmsgInput core} (hc : c ≠ (R, M)) (w : ℝ≥0∞
   · simp only
     rw [cind_hs core s R M y i I' _ hS]
     by_cases hfr : Fresh3 core s.Q c y_c
-    · rw [if_pos ((fresh3_hs_ne core s R M y i I' hc y_c).2 hfr), if_pos hfr]
+    · rw [ite_eq_left ((fresh3_hs_ne core s R M y i I' hc y_c).2 hfr), ite_eq_left hfr]
       congr 2
       funext j
       unfold σS σSh
       rw [selT_hs core s R M y i I' _ hS]
-    · rw [if_neg (fun h => hfr ((fresh3_hs_ne core s R M y i I' hc y_c).1 h)), if_neg hfr]
+    · rw [ite_eq_right (fun h => hfr ((fresh3_hs_ne core s R M y i I' hc y_c).1 h)), ite_eq_right hfr]
 
 omit [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem gC_hs_self (w : ℝ≥0∞) (n F : ℕ) (S : Finset (core.Y × HmsgInput core)) :
@@ -289,7 +289,7 @@ theorem gC_hs_self (w : ℝ≥0∞) (n F : ℕ) (S : Finset (core.Y × HmsgInput
   unfold gC
   rw [hs_cache_self]
   simp only
-  rw [if_neg]
+  rw [ite_eq_right]
   intro h
   exact h (List.mem_append_right _ (List.mem_singleton_self _))
 
@@ -389,7 +389,7 @@ theorem sum_gCh (hi : s.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (c : core.Y
       · obtain ⟨u, hu, hset⟩ := uCount_set_hit' s.Prep i I₀ hi
         have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σSh core s I₀ ℓ S y_c =
             fun j => if leafAt y_c j ∈ insert (ℓ j) (selT core s I₀ S j) then (1 : ℝ≥0∞) else 0 := by
-          intro ℓ; funext j; unfold σSh selTh; rw [hI, if_pos rfl]
+          intro ℓ; funext j; unfold σSh selTh; rw [hI, ite_eq_left rfl]
         simp_rw [hI, hset, hσ, sum_uniform_inst_Fterm]
         rw [hu]
         have hσ' : σS core s S y_c = fun j => if leafAt y_c j ∈ selT core s I₀ S j then (1 : ℝ≥0∞) else 0 := by
@@ -400,7 +400,7 @@ theorem sum_gCh (hi : s.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (c : core.Y
           (fun j v => ite_mem_le_one _ _) (fun j => sum_indicator_insert _ _) u n (xw gp w) F
       · have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σSh core s I₀ ℓ S y_c = σS core s S y_c := by
           intro ℓ; funext j; unfold σSh selTh σS
-          rw [if_neg (show ¬ I₀ = instOf y_c from fun h => hI h.symm)]
+          rw [ite_eq_right (show ¬ I₀ = instOf y_c from fun h => hI h.symm)]
         simp_rw [hσ, sum_uniform_Fterm_other s.Prep i _ (show s.Prep[i] ≠ instOf y_c from
           fun h => hI (h.symm.trans hi))]
         exact sum_mul_const' _ sum_prod_pLeaf _
@@ -433,7 +433,7 @@ theorem sum_gIh (hi : s.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (I : Inst g
     obtain ⟨u, hu, hset⟩ := uCount_set_hit' s.Prep i I hi
     have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σISh core s I ℓ I S =
         fun j => ((insert (ℓ j) (selT core s I S j)).card : ℝ≥0∞) * pLeaf gp := by
-      intro ℓ; funext j; unfold σISh selTh; rw [if_pos rfl]
+      intro ℓ; funext j; unfold σISh selTh; rw [ite_eq_left rfl]
     simp_rw [hset, hσ, sum_uniform_inst_Fterm]
     rw [hu]
     exact Fterm_hit_expect (fun _ => pLeaf gp) sum_pLeaf (σIS core s I S)
@@ -441,7 +441,7 @@ theorem sum_gIh (hi : s.Prep[i] = I₀) (w : ℝ≥0∞) (n F : ℕ) (I : Inst g
       (fun j v => card_mul_pLeaf_le_one _) (fun j => sum_revealed_insert _) u n (xw gp w) F
   · have hσ : ∀ ℓ : Fin gp.params.toParams.k → LeafIdx gp, σISh core s I₀ ℓ I S = σIS core s I S := by
       intro ℓ; funext j; unfold σISh selTh σIS
-      rw [if_neg (show ¬ I₀ = I from fun h => hI h.symm)]
+      rw [ite_eq_right (show ¬ I₀ = I from fun h => hI h.symm)]
     simp_rw [hσ, sum_uniform_Fterm_other s.Prep i _ (show s.Prep[i] ≠ I from
       fun h => hI (h.symm.trans hi))]
     exact sum_mul_const' _ sum_prod_pLeaf _
@@ -504,9 +504,9 @@ theorem cind_hl (hc' : s.cache (hIdx core R M) = some y') (I : Inst gp)
     (S : Finset (core.Y × HmsgInput core)) :
     cind core (hl core s R M y' i I') I S = (if (R, M) ∈ S then 0 else 1) * cind core s I S := by
   by_cases hmem : (R, M) ∈ S
-  · rw [cind_eq_zero_of_mem core _ I hmem (not_cand_hl_self core s R M y' i I' hc' I), if_pos hmem,
+  · rw [cind_eq_zero_of_mem core _ I hmem (not_cand_hl_self core s R M y' i I' hc' I), ite_eq_left hmem,
       zero_mul]
-  · rw [if_neg hmem, one_mul]
+  · rw [ite_eq_right hmem, one_mul]
     exact cind_congr core I S fun c hc => cand_hl_ne core s R M y' i I' I fun h => hmem (h ▸ hc)
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
@@ -538,16 +538,16 @@ theorem gC_hl_same (hc' : s.cache (hIdx core R M) = some y') (hfr : Fresh3 core 
   rw [gC_set]
   unfold gC
   simp only [hcc]
-  rw [cind_hl core s R M y' i I' hc', cind_insert, if_pos hcand, one_mul]
+  rw [cind_hl core s R M y' i I' hc', cind_insert, ite_eq_left hcand, one_mul]
   by_cases hfc : Fresh3 core s.Q c y_c
-  · rw [if_pos ((fresh3_hl_ne core s R M y' i I' hc y_c).2 hfc), if_pos hfc]
+  · rw [ite_eq_left ((fresh3_hl_ne core s R M y' i I' hc y_c).2 hfc), ite_eq_left hfc]
     have hσ : σS core (hl core s R M y' i I') S y_c = σS core s (insert (R, M) S) y_c := by
       funext j
       unfold σS
-      rw [selT_hl, if_pos hI.symm, selT_insert core s _ (RM := (R, M)) hc']
+      rw [selT_hl, ite_eq_left hI.symm, selT_insert core s _ (RM := (R, M)) hc']
     rw [hσ]
     ring
-  · rw [if_neg (fun h => hfc ((fresh3_hl_ne core s R M y' i I' hc y_c).1 h)), if_neg hfc, mul_zero]
+  · rw [ite_eq_right (fun h => hfc ((fresh3_hl_ne core s R M y' i I' hc y_c).1 h)), ite_eq_right hfc, mul_zero]
 
 omit [Fintype core.Y] [Fintype core.W] [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- The weights of a candidate on another instance are at most those of the refilled state. -/
@@ -561,14 +561,14 @@ theorem gC_hl_other (hc' : s.cache (hIdx core R M) = some y') {c : core.Y × Hms
   simp only [hcc]
   rw [cind_hl core s R M y' i I' hc']
   by_cases hfc : Fresh3 core s.Q c y_c
-  · rw [if_pos ((fresh3_hl_ne core s R M y' i I' hc y_c).2 hfc), if_pos hfc]
+  · rw [ite_eq_left ((fresh3_hl_ne core s R M y' i I' hc y_c).2 hfc), ite_eq_left hfc]
     have hσ : σS core (hl core s R M y' i I') S y_c = σS core s S y_c := by
       funext j
       unfold σS
-      rw [selT_hl, if_neg (show ¬ instOf y' = instOf y_c from fun h => hI h.symm)]
+      rw [selT_hl, ite_eq_right (show ¬ instOf y' = instOf y_c from fun h => hI h.symm)]
     rw [hσ, mul_assoc]
     exact mul_le_of_le_one_left zero_le (by split_ifs <;> simp)
-  · rw [if_neg (fun h => hfc ((fresh3_hl_ne core s R M y' i I' hc y_c).1 h)), if_neg hfc]
+  · rw [ite_eq_right (fun h => hfc ((fresh3_hl_ne core s R M y' i I' hc y_c).1 h)), ite_eq_right hfc]
 
 omit [DecidableEq core.AdrsKey] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] [Fintype core.Y] [Fintype core.W] in
 theorem gC_hl_self (hc' : s.cache (hIdx core R M) = some y') (w : ℝ≥0∞) (n F : ℕ)
@@ -576,7 +576,7 @@ theorem gC_hl_self (hc' : s.cache (hIdx core R M) = some y') (w : ℝ≥0∞) (n
     gC core (hl core s R M y' i I') w n F (R, M) S = 0 := by
   unfold gC
   simp only [hc']
-  rw [if_neg]
+  rw [ite_eq_right]
   intro h
   exact h (List.mem_append_right _ (List.mem_singleton_self _))
 
@@ -589,12 +589,12 @@ theorem gI_hl_same (hc' : s.cache (hIdx core R M) = some y') (hfr : Fresh3 core 
   rw [gI_set]
   unfold gI
   simp only
-  rw [cind_hl core s R M y' i I' hc', cind_insert, if_pos hcand, one_mul]
+  rw [cind_hl core s R M y' i I' hc', cind_insert, ite_eq_left hcand, one_mul]
   have hσ : σIS core (hl core s R M y' i I') (instOf y') S =
       σIS core s (instOf y') (insert (R, M) S) := by
     funext j
     unfold σIS
-    rw [selT_hl, if_pos rfl, selT_insert core s _ (RM := (R, M)) hc']
+    rw [selT_hl, ite_eq_left rfl, selT_insert core s _ (RM := (R, M)) hc']
   rw [hσ]
   ring
 
@@ -609,7 +609,7 @@ theorem gI_hl_other (hc' : s.cache (hIdx core R M) = some y') (I : Inst gp) (hI 
   have hσ : σIS core (hl core s R M y' i I') I S = σIS core s I S := by
     funext j
     unfold σIS
-    rw [selT_hl, if_neg (Ne.symm hI)]
+    rw [selT_hl, ite_eq_right (Ne.symm hI)]
   rw [hσ, mul_assoc]
   exact mul_le_of_le_one_left zero_le (by split_ifs <;> simp)
 
@@ -637,14 +637,14 @@ theorem landing_hit_le (hc' : s.cache (hIdx core R M) = some y') (hfr : Fresh3 c
       else 0 := by
     intro c hcE
     by_cases hne : c = (R, M)
-    · rw [hne, if_neg (show ¬ ((R, M) ≠ (R, M)) from fun h => h rfl), add_zero]
+    · rw [hne, ite_eq_right (show ¬ ((R, M) ≠ (R, M)) from fun h => h rfl), add_zero]
       have hself : ∀ I', candT core (hl core s R M y' i I') E w n F (R, M) = 0 := by
         intro I'
         unfold candT
         rw [powSum_congr fun S _ => gC_hl_self core s R M y' i I' hc' w n F S, powSum_zero_fun]
       simp only [hself, mul_zero, Finset.sum_const_zero]
       exact zero_le
-    · rw [if_pos hne]
+    · rw [ite_eq_left hne]
       rcases hcc : s.cache (hIdx core c.1 c.2) with _ | y_c
       · have : ∀ I', candT core (hl core s R M y' i I') E w n F c = 0 := fun I' =>
           candT_of_none core _ E w n F c hcc
@@ -762,8 +762,8 @@ theorem landing_rerecord_le (hc' : s.cache (hIdx core R M) = some y')
       have hσ : σS core (hl core s R M y' i I') S y_c = σS core s S y_c := by
         funext j; unfold σS; rw [hsel]
       by_cases h : Fresh3 core s.Q c y_c
-      · rw [if_pos (hfr.2 h), if_pos h, hcind, hσ]
-      · rw [if_neg (fun h' => h (hfr.1 h')), if_neg h]
+      · rw [ite_eq_left (hfr.2 h), ite_eq_left h, hcind, hσ]
+      · rw [ite_eq_right (fun h' => h (hfr.1 h')), ite_eq_right h]
   have hgI : ∀ (I' : Inst gp) I S,
       gI core (hl core s R M y' i I') w n F I S = gI core (sp core s i I') w n F I S := by
     intro I' I S

@@ -1,6 +1,6 @@
 import SphincsG.SW.Proof.Internalize.Device
 import SphincsG.SW.Proof.Pure.QueryBounds.Reductions
-import SphincsG.SW.Statements.Security
+import SphincsG.SW.Statements.Terms
 
 /-!
 # Query bounds for the reductions of `scheme`

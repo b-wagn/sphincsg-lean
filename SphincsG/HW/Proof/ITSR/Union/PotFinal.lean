@@ -184,10 +184,9 @@ theorem ΦH_init_expect (q₁ q₂ qH qG : ℕ) :
 theorem winsH_le_ΦH_init (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L)
     (q₁ q₂ qH qG : ℕ) (hq : adv.QueryBound q₁ q₂) (hH : HmsgQueryBound adv qH)
     (hG : GrindQueryBound adv qG) (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) :
-    Pr[fun z => WinsH z ∧ z.2.bad = false |
-        (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)] ≤
+    Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[WinsH z ∧ z.2.bad = false] ≤
       ΦH (qH + 1, qG, q₁, q₂) (initH core Prep₀) := by
-  refine (probEvent_mono (q := fun z => (WinsH z ∧ z.2.bad = false) ∧ PInv z.2 ∧
+  refine (prEvent_mono_of_support _ _ (fun z => (WinsH z ∧ z.2.bad = false) ∧ PInv z.2 ∧
       visDig z.2 z.1.1 z.1.2.1 = some z.1.2.2)
     fun z hz hw => ⟨hw, simulateQ_KH_pinv _ _ (pinv_initH Prep₀) z hz,
       ext_support_vis adv Prep₀ _ (pinv_initH Prep₀) z hz hw.2⟩).trans ?_

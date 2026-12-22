@@ -142,10 +142,10 @@ theorem revealed_append (Q : ITSRGRC.Transcript core.Y (HmsgInput core) (Dig gp)
   unfold revealed
   rw [List.filter_append, List.map_append, List.toFinset_append]
   by_cases h : instOf t.2.2 = I
-  · rw [if_pos h, List.filter_cons_of_pos (by simpa using h)]
+  · rw [ite_eq_left h, List.filter_cons_of_pos (by simpa using h)]
     simp only [List.filter_nil, List.map_cons, List.map_nil, List.toFinset_cons, List.toFinset_nil]
     rw [Finset.union_comm, Finset.insert_union, Finset.empty_union]
-  · rw [if_neg h, List.filter_cons_of_neg (by simpa using h)]
+  · rw [ite_eq_right h, List.filter_cons_of_neg (by simpa using h)]
     simp
 
 /-! ### Entries, candidates, selected leaves -/
@@ -237,7 +237,7 @@ theorem σS_eq_one_of_covered (s : FState core) (S : Finset (core.Y × HmsgInput
     (h : ITSRGRC.Covered (hmsgProblem core) s.Q y) (j : Fin gp.params.toParams.k) :
     σS core s S y j = 1 := by
   unfold σS selT
-  rw [if_pos]
+  rw [ite_eq_left]
   refine Finset.mem_union_left _ ?_
   obtain ⟨t, ht, hinst, hl⟩ := h (j, forsIdx gp.params.toParams
       (splitDigest gp.params.toParams y).md.toList j.val)

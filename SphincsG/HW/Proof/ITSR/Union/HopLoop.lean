@@ -120,16 +120,16 @@ noncomputable def innerR (d₀ dP : HState core) (M : HmsgInput core) (A : Finse
     (p : HitT gp core × BState core) (R : core.Y) : ℝ≥0∞ :=
   ∑ j : Fin h, (A.card : ℝ≥0∞)⁻¹ *
       (ITSRGRC.Prepared.findSlot gp.params.B dP.Prep (instOf (ptDig dP M j.val))).elim
-        (Pr[= p | fillMsg M d₀ >>= fun d₁ => (liftL c).run (toB d₁ T)])
+        (Pr{let x ← fillMsg M d₀ >>= fun d₁ => (liftL c).run (toB d₁ T)}[x = p])
         (fun i => ∑ I' : Inst gp, (Fintype.card (Inst gp) : ℝ≥0∞)⁻¹ *
-          Pr[= p | fillMsg M (expose M j.val R d₀) >>= fun d₂ =>
-            pure (some (R, ptDig dP M j.val, i, I'), toB (recPQ (R, M, ptDig dP M j.val) i I' d₂) T)]) +
+          Pr{let x ← (fillMsg M (expose M j.val R d₀) >>= fun d₂ =>
+            pure (some (R, ptDig dP M j.val, i, I'), toB (recPQ (R, M, ptDig dP M j.val) i I' d₂) T))}[x = p]) +
     (1 - (h : ℝ≥0∞) * (A.card : ℝ≥0∞)⁻¹) * ∑ y : Dig gp, (Fintype.card (Dig gp) : ℝ≥0∞)⁻¹ *
       (ITSRGRC.Prepared.findSlot gp.params.B dP.Prep (instOf y)).elim
-        (Pr[= p | fillMsg M (appendPt M y none d₀) >>= fun d₁ => (liftL c).run (toB d₁ T)])
+        (Pr{let x ← fillMsg M (appendPt M y none d₀) >>= fun d₁ => (liftL c).run (toB d₁ T)}[x = p])
         (fun i => ∑ I' : Inst gp, (Fintype.card (Inst gp) : ℝ≥0∞)⁻¹ *
-          Pr[= p | fillMsg M (appendPt M y (some R) d₀) >>= fun d₂ =>
-            pure (some (R, y, i, I'), toB (recPQ (R, M, y) i I' d₂) T)])
+          Pr{let x ← (fillMsg M (appendPt M y (some R) d₀) >>= fun d₂ =>
+            pure (some (R, y, i, I'), toB (recPQ (R, M, y) i I' d₂) T))}[x = p])
 
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 theorem innerR_congr {M : HmsgInput core} {d d₀ : HState core} (hS : SameM M d d₀) (hF : SameFields d d₀)
@@ -145,7 +145,7 @@ theorem inner_attempt' (d₀ : HState core) (hI : PInv d₀) (M : HmsgInput core
     (c : StateT (FState core) ProbComp (HitT gp core)) (T : Finset core.W)
     (p : HitT gp core × BState core) :
     ∑ R ∈ A, (Fintype.card core.Y : ℝ≥0∞)⁻¹ *
-        Pr[= p | fillMsg M d₀ >>= fun d₁ => attS M R c (toB d₁ T)] =
+        Pr{let x ← fillMsg M d₀ >>= fun d₁ => attS M R c (toB d₁ T)}[x = p] =
       ∑ R ∈ A, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * innerR d₀ d₀ M A h c T p R :=
   inner_attempt d₀ hI M hA hh c T p
 
@@ -159,7 +159,7 @@ theorem elim_tsum {α : Type} (o : Option α) (w f : HState core → ℝ≥0∞)
   · rfl
   · simp only [Option.elim_some]
     simp_rw [← ENNReal.tsum_mul_left]
-    rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+    rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
     refine tsum_congr fun d₀ => ?_
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun I' _ => by ring
@@ -171,7 +171,7 @@ noncomputable def kT (T : Finset core.W) : HitT gp core × HState core → ProbC
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 theorem probOutput_kT_eq_thenRes (T : Finset core.W) (x : ProbComp (HitT gp core × HState core))
     (p : HitT gp core × BState core) :
-    Pr[= p | x >>= kT T] = Pr[= p | thenRes (ResT T) x] := by
+    Pr{let y ← x >>= kT T}[y = p] = Pr{let y ← thenRes (ResT T) x}[y = p] := by
   rw [thenRes_ResT_eq]; rfl
 
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
@@ -179,15 +179,15 @@ omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype co
 theorem probOutput_hit_kT (T : Finset core.W) (u : HState core → HState core) (M : HmsgInput core)
     (R : core.Y) (y : Dig gp) (i : Fin gp.params.B) (d : HState core)
     (p : HitT gp core × BState core) :
-    Pr[= p | (($ᵗ Inst gp : ProbComp _) >>= fun I' => pure (some (R, y, i, I'), recPQ (R, M, y) i I' (u d))) >>=
-        kT T] =
+    Pr{let x ← ((($ᵗ Inst gp : ProbComp _) >>= fun I' => pure (some (R, y, i, I'), recPQ (R, M, y) i I' (u d))) >>=
+        kT T)}[x = p] =
       ∑ I' : Inst gp, (Fintype.card (Inst gp) : ℝ≥0∞)⁻¹ *
-        Pr[= p | fillHidden (u d) >>= fun d₂ => pure (some (R, y, i, I'), toB (recPQ (R, M, y) i I' d₂) T)] := by
-  rw [bind_assoc, probOutput_bind_eq_tsum, tsum_fintype]
+        Pr{let x ← fillHidden (u d) >>= fun d₂ => pure (some (R, y, i, I'), toB (recPQ (R, M, y) i I' d₂) T)}[x = p] := by
+  rw [bind_assoc, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
   refine Finset.sum_congr rfl fun I' _ => ?_
-  rw [probOutput_uniformSample, pure_bind]
+  rw [SampleableType.prEvent_uniformSample_eq_singleton, pure_bind]
   congr 1
-  show Pr[= p | fillHidden (recPQ (R, M, y) i I' (u d)) >>= fun d₂ => pure (some (R, y, i, I'), toB d₂ T)] = _
+  show Pr{let x ← fillHidden (recPQ (R, M, y) i I' (u d)) >>= fun d₂ => pure (some (R, y, i, I'), toB d₂ T)}[x = p] = _
   exact probOutput_fillHidden_glocal_bind (glocal_recPQ (R, M, y) i I') (u d) _ p
 
 omit [DecidableEq core.AdrsKey] [Fintype core.W] in
@@ -195,11 +195,11 @@ omit [DecidableEq core.AdrsKey] [Fintype core.W] in
 theorem hidden_attempt_decomp (T : Finset core.W) (d : HState core) (hI : PInv d) (M : HmsgInput core)
     (R : core.Y) (hR : R ∈ unusedKeys d M) (c : StateT (FState core) ProbComp (HitT gp core))
     (contH : StateT (HState core) ProbComp (HitT gp core))
-    (ih : ∀ d', PInv d' → ∀ p, Pr[= p | ResT T d' >>= fun s => (liftL c).run s] =
-      Pr[= p | thenRes (ResT T) (contH.run d')])
+    (ih : ∀ d', PInv d' → ∀ p, Pr{let x ← ResT T d' >>= fun s => (liftL c).run s}[x = p] =
+      Pr{let x ← thenRes (ResT T) (contH.run d')}[x = p])
     (p : HitT gp core × BState core) :
-    Pr[= p | ((lookupH core R M).run d >>= attK M R contH) >>= kT T] =
-      ∑' d₀, Pr[= d₀ | fillAll ((hmsgs d).erase M) d] *
+    Pr{let x ← ((lookupH core R M).run d >>= attK M R contH) >>= kT T}[x = p] =
+      ∑' d₀, Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] *
         innerR d₀ d M (unusedKeys d M) (hiddenIdx d.pts M).length c T p R := by
   have hv : visDig d R M = none := by
     simpa [unusedKeys, usedKeys] using hR
@@ -207,16 +207,16 @@ theorem hidden_attempt_decomp (T : Finset core.W) (d : HState core) (hI : PInv d
   rw [bind_assoc, probOutput_bind_eq_expect, expect_lookupH d R M hv hhA]
   set A := unusedKeys d M with hA
   set h := (hiddenIdx d.pts M).length with hh
-  set w : HState core → ℝ≥0∞ := fun d₀ => Pr[= d₀ | fillAll ((hmsgs d).erase M) d] with hw
+  set w : HState core → ℝ≥0∞ := fun d₀ => Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] with hw
   -- the hidden points
   have hexp : ∀ j : Fin (hiddenIdx d.pts M).length,
-      Pr[= p | attK M R contH (.hidden ((hiddenIdx d.pts M).get j)
-          (Option.elim (d.pts[(hiddenIdx d.pts M).get j]?) default HPt.y), d) >>= kT T] =
+      Pr{let x ← (attK M R contH (.hidden ((hiddenIdx d.pts M).get j)
+          (Option.elim (d.pts[(hiddenIdx d.pts M).get j]?) default HPt.y), d) >>= kT T)}[x = p] =
         (ITSRGRC.Prepared.findSlot gp.params.B d.Prep (instOf (ptDig d M j.val))).elim
-          (∑' d₀, w d₀ * Pr[= p | fillMsg M d₀ >>= fun d₁ => (liftL c).run (toB d₁ T)])
+          (∑' d₀, w d₀ * Pr{let x ← fillMsg M d₀ >>= fun d₁ => (liftL c).run (toB d₁ T)}[x = p])
           (fun i => ∑ I' : Inst gp, (Fintype.card (Inst gp) : ℝ≥0∞)⁻¹ *
-            ∑' d₀, w d₀ * Pr[= p | fillMsg M (expose M j.val R d₀) >>= fun d₂ =>
-              pure (some (R, ptDig d M j.val, i, I'), toB (recPQ (R, M, ptDig d M j.val) i I' d₂) T)]) := by
+            ∑' d₀, w d₀ * Pr{let x ← (fillMsg M (expose M j.val R d₀) >>= fun d₂ =>
+              pure (some (R, ptDig d M j.val, i, I'), toB (recPQ (R, M, ptDig d M j.val) i I' d₂) T))}[x = p]) := by
     intro j
     rw [attK_hidden, ← ptDig_eq_get]
     rcases hs : ITSRGRC.Prepared.findSlot gp.params.B d.Prep (instOf (ptDig d M j.val)) with _ | i
@@ -230,12 +230,12 @@ theorem hidden_attempt_decomp (T : Finset core.W) (d : HState core) (hI : PInv d
       exact probOutput_fillHidden_decomp_bind (mlocal_expose M j.val R) d _ p
   -- the fresh digests
   have hfr : ∀ y : Dig gp,
-      Pr[= p | attK M R contH (.fresh y, d) >>= kT T] =
+      Pr{let x ← attK M R contH (.fresh y, d) >>= kT T}[x = p] =
         (ITSRGRC.Prepared.findSlot gp.params.B d.Prep (instOf y)).elim
-          (Pr[= p | thenRes (ResT T) (contH.run (appendPt M y none d))])
+          (Pr{let x ← thenRes (ResT T) (contH.run (appendPt M y none d))}[x = p])
           (fun i => ∑ I' : Inst gp, (Fintype.card (Inst gp) : ℝ≥0∞)⁻¹ *
-            ∑' d₀, w d₀ * Pr[= p | fillMsg M (appendPt M y (some R) d₀) >>= fun d₂ =>
-              pure (some (R, y, i, I'), toB (recPQ (R, M, y) i I' d₂) T)]) := by
+            ∑' d₀, w d₀ * Pr{let x ← (fillMsg M (appendPt M y (some R) d₀) >>= fun d₂ =>
+              pure (some (R, y, i, I'), toB (recPQ (R, M, y) i I' d₂) T))}[x = p]) := by
     intro y
     rw [attK_fresh]
     rcases hs : ITSRGRC.Prepared.findSlot gp.params.B d.Prep (instOf y) with _ | i
@@ -259,22 +259,22 @@ theorem hidden_attempt_decomp (T : Finset core.W) (d : HState core) (hI : PInv d
         exact_mod_cast this.ne') (ENNReal.natCast_ne_top _), tsub_self]
     rw [hz, zero_mul, add_zero]
     simp_rw [← ENNReal.tsum_mul_left]
-    rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+    rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
     refine tsum_congr fun d₀ => ?_
     unfold innerR
     rw [hz, zero_mul, add_zero, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by ring
   · -- the fresh miss continues from a state with the invariant
-    have hmiss : ∀ y : Dig gp, Pr[= p | thenRes (ResT T) (contH.run (appendPt M y none d))] =
-        ∑' d₀, w d₀ * Pr[= p | fillMsg M (appendPt M y none d₀) >>= fun d₁ => (liftL c).run (toB d₁ T)] := by
+    have hmiss : ∀ y : Dig gp, Pr{let x ← thenRes (ResT T) (contH.run (appendPt M y none d))}[x = p] =
+        ∑' d₀, w d₀ * Pr{let x ← fillMsg M (appendPt M y none d₀) >>= fun d₁ => (liftL c).run (toB d₁ T)}[x = p] := by
       intro y
       rw [← ih (appendPt M y none d) (pinv_miss_fresh hI hv hlt y) p, ResT_bind]
       exact probOutput_fillHidden_decomp_bind (mlocal_appendPt M y none) d _ p
     simp_rw [hmiss, elim_tsum]
     simp only [Finset.mul_sum]
     simp_rw [← ENNReal.tsum_mul_left]
-    rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable),
-      ← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable), ← ENNReal.tsum_add]
+    rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable),
+      ← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable), ← tsum_add]
     refine tsum_congr fun d₀ => ?_
     unfold innerR
     simp only [mul_add, Finset.mul_sum]
@@ -287,29 +287,29 @@ theorem hidden_attempt_decomp (T : Finset core.W) (d : HState core) (hI : PInv d
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 theorem probOutput_thenRes_bind_unif {α : Type} (T : Finset core.W) (f : core.Y → ProbComp (α × HState core))
     (p : α × BState core) :
-    Pr[= p | thenRes (ResT T) (($ᵗ core.Y : ProbComp _) >>= f)] =
-      ∑ R : core.Y, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * Pr[= p | thenRes (ResT T) (f R)] := by
+    Pr{let x ← thenRes (ResT T) (($ᵗ core.Y : ProbComp _) >>= f)}[x = p] =
+      ∑ R : core.Y, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * Pr{let x ← thenRes (ResT T) (f R)}[x = p] := by
   unfold thenRes
-  rw [bind_assoc, probOutput_bind_eq_tsum, tsum_fintype]
-  simp_rw [probOutput_uniformSample]
+  rw [bind_assoc, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
 
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 theorem probOutput_ResT_bind_unif {α : Type} (T : Finset core.W) (d : HState core)
     (f : core.Y → BState core → ProbComp (α × BState core)) (p : α × BState core) :
-    Pr[= p | ResT T d >>= fun s => ($ᵗ core.Y : ProbComp _) >>= fun R => f R s] =
-      ∑ R : core.Y, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * Pr[= p | ResT T d >>= f R] := by
-  rw [probOutput_bind_comm, probOutput_bind_eq_tsum, tsum_fintype]
-  simp_rw [probOutput_uniformSample]
+    Pr{let x ← ResT T d >>= fun s => ($ᵗ core.Y : ProbComp _) >>= fun R => f R s}[x = p] =
+      ∑ R : core.Y, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * Pr{let x ← ResT T d >>= f R}[x = p] := by
+  rw [probOutput_bind_comm, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
 
 omit [Fintype core.W] in
 /-- **One attempt commutes with the kernel**, given that the continuations do. -/
 theorem attempt_kernel (T : Finset core.W) (d : HState core) (hI : PInv d) (M : HmsgInput core)
     (c : StateT (FState core) ProbComp (HitT gp core)) (contH : StateT (HState core) ProbComp (HitT gp core))
-    (ih : ∀ d', PInv d' → ∀ p, Pr[= p | ResT T d' >>= fun s => (liftL c).run s] =
-      Pr[= p | thenRes (ResT T) (contH.run d')])
+    (ih : ∀ d', PInv d' → ∀ p, Pr{let x ← ResT T d' >>= fun s => (liftL c).run s}[x = p] =
+      Pr{let x ← thenRes (ResT T) (contH.run d')}[x = p])
     (p : HitT gp core × BState core) :
-    Pr[= p | ResT T d >>= fun s => ($ᵗ core.Y : ProbComp _) >>= fun R => attS M R c s] =
-      Pr[= p | thenRes (ResT T) ((attemptH core M contH).run d)] := by
+    Pr{let x ← ResT T d >>= fun s => ($ᵗ core.Y : ProbComp _) >>= fun R => attS M R c s}[x = p] =
+      Pr{let x ← thenRes (ResT T) ((attemptH core M contH).run d)}[x = p] := by
   rw [attemptH_run', probOutput_thenRes_bind_unif, probOutput_ResT_bind_unif]
   have hsplit : ∀ f : core.Y → ℝ≥0∞, ∑ R, f R =
       ∑ R ∈ unusedKeys d M, f R + ∑ R ∈ Finset.univ.filter (fun R => R ∉ unusedKeys d M), f R := by
@@ -319,23 +319,23 @@ theorem attempt_kernel (T : Finset core.W) (d : HState core) (hI : PInv d) (M : 
   rw [hsplit, hsplit]
   congr 1
   · -- invisible randomizers
-    have hH : ∀ R ∈ unusedKeys d M, Pr[= p | thenRes (ResT T) ((lookupH core R M).run d >>= attK M R contH)] =
-        ∑' d₀, Pr[= d₀ | fillAll ((hmsgs d).erase M) d] *
+    have hH : ∀ R ∈ unusedKeys d M, Pr{let x ← thenRes (ResT T) ((lookupH core R M).run d >>= attK M R contH)}[x = p] =
+        ∑' d₀, Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] *
           innerR d₀ d M (unusedKeys d M) (hiddenIdx d.pts M).length c T p R := by
       intro R hR
       rw [← probOutput_kT_eq_thenRes]
       exact hidden_attempt_decomp T d hI M R hR c contH ih p
-    have hL : ∀ R, Pr[= p | ResT T d >>= attS M R c] =
-        ∑' d₀, Pr[= d₀ | fillAll ((hmsgs d).erase M) d] *
-          Pr[= p | fillMsg M d₀ >>= fun d₁ => attS M R c (toB d₁ T)] := by
+    have hL : ∀ R, Pr{let x ← ResT T d >>= attS M R c}[x = p] =
+        ∑' d₀, Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] *
+          Pr{let x ← fillMsg M d₀ >>= fun d₁ => attS M R c (toB d₁ T)}[x = p] := by
       intro R
       rw [ResT_bind]
       exact probOutput_fillHidden_decomp_bind (MLocal.id M) d _ p
     conv_lhs => rw [Finset.sum_congr rfl fun R _ => by rw [hL R]]
     conv_rhs => rw [Finset.sum_congr rfl fun R hR => by rw [hH R hR]]
     simp_rw [← ENNReal.tsum_mul_left]
-    rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable),
-      ← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+    rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable),
+      ← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
     refine tsum_congr fun d₀ => ?_
     by_cases hd₀ : d₀ ∈ support (fillAll ((hmsgs d).erase M) d)
     · have hS := support_fillAll_M M _ (List.Nodup.not_mem_erase (hmsgs_nodup d)) d d₀ hd₀
@@ -344,13 +344,13 @@ theorem attempt_kernel (T : Finset core.W) (d : HState core) (hI : PInv d) (M : 
       have hmul : ∀ (f g : core.Y → ℝ≥0∞), (∑ R ∈ unusedKeys d M, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * f R =
           ∑ R ∈ unusedKeys d M, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * g R) →
           ∑ R ∈ unusedKeys d M, (Fintype.card core.Y : ℝ≥0∞)⁻¹ *
-              (Pr[= d₀ | fillAll ((hmsgs d).erase M) d] * f R) =
+              (Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] * f R) =
             ∑ R ∈ unusedKeys d M, (Fintype.card core.Y : ℝ≥0∞)⁻¹ *
-              (Pr[= d₀ | fillAll ((hmsgs d).erase M) d] * g R) := by
+              (Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] * g R) := by
         intro f g hfg
         have : ∀ X : core.Y → ℝ≥0∞, ∑ R ∈ unusedKeys d M, (Fintype.card core.Y : ℝ≥0∞)⁻¹ *
-            (Pr[= d₀ | fillAll ((hmsgs d).erase M) d] * X R) =
-            Pr[= d₀ | fillAll ((hmsgs d).erase M) d] *
+            (Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] * X R) =
+            Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] *
               ∑ R ∈ unusedKeys d M, (Fintype.card core.Y : ℝ≥0∞)⁻¹ * X R := by
           intro X
           rw [Finset.mul_sum]
@@ -359,7 +359,7 @@ theorem attempt_kernel (T : Finset core.W) (d : HState core) (hI : PInv d) (M : 
       refine hmul _ _ ?_
       rw [inner_attempt' d₀ hI₀ M (A := unusedKeys d M) hS.unused (h := (hiddenIdx d.pts M).length) hS.hlen c T p]
       exact Finset.sum_congr rfl fun R _ => by rw [innerR_congr hS hF]
-    · rw [(probOutput_eq_zero_iff _ _).2 hd₀]
+    · rw [prEvent_eq_zero_of_not_mem_support _ hd₀]
       simp
   · -- visible randomizers
     refine Finset.sum_congr rfl fun R hR => ?_
@@ -395,8 +395,8 @@ omit [Fintype core.W] in
 /-- **The grinding loop commutes with the kernel.** -/
 theorem loop_kernel (T : Finset core.W) (M : HmsgInput core) :
     ∀ (fuel : ℕ) (d : HState core), PInv d → ∀ p : HitT gp core × BState core,
-      Pr[= p | ResT T d >>= fun s => (liftL (sLoop core M fuel)).run s] =
-        Pr[= p | thenRes (ResT T) ((loopH core M fuel).run d)]
+      Pr{let x ← ResT T d >>= fun s => (liftL (sLoop core M fuel)).run s}[x = p] =
+        Pr{let x ← thenRes (ResT T) ((loopH core M fuel).run d)}[x = p]
   | 0, d, _, p => by
       refine kernel_glocal' T d (pure () : ProbComp Unit) (fun _ => none) (fun _ d => d)
         (fun _ => ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩) _ _ (fun d₁ _ => ?_) ?_ _

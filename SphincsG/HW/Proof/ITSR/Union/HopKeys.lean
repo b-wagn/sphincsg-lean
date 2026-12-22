@@ -317,7 +317,7 @@ theorem hiddenIdx_setKey (pts : List (HPt gp core)) (M : HmsgInput core) (i : �
   refine List.filter_congr fun k _ => ?_
   by_cases hk : k = i
   · subst hk
-    simp only [setKey, List.getElem?_modify, if_true, bne_self_eq_false, Bool.false_and]
+    simp only [setKey, List.getElem?_modify, ite_true, bne_self_eq_false, Bool.false_and]
     rw [decide_eq_false_iff_not]
     rintro ⟨p, hp, -, hh⟩
     rcases hq : pts[k]? with _ | q
@@ -349,7 +349,7 @@ theorem hiddenIdx_append (pts : List (HPt gp core)) (p : HPt gp core) (M : HmsgI
   · simp only [List.filter_cons, List.filter_nil]
     rw [List.getElem?_append_right le_rfl, Nat.sub_self, List.getElem?_cons_zero]
     by_cases h : p.M = M ∧ p.hidden
-    · rw [if_pos (by simpa using h), if_pos h]
-    · rw [if_neg (by simpa using h), if_neg h]
+    · rw [ite_eq_left (by simpa using h), ite_eq_left h]
+    · rw [ite_eq_right (by simpa using h), ite_eq_right h]
 
 end SphincsG.Proof.ITSR.Union

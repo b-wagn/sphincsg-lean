@@ -490,7 +490,7 @@ theorem visDig_setKey_self (d : HState core) {i : ℕ} {p : HPt gp core} (hp : d
       have hi'lt : i' < d.pts.length := by omega
       have hel : (setKey d.pts i R)[i']'(by simp [setKey, List.length_modify]; omega) =
           d.pts[i']'hi'lt := by
-        simp only [setKey, List.getElem_modify, if_neg (Ne.symm (ne_of_lt hi'))]
+        simp only [setKey, List.getElem_modify, ite_eq_right (Ne.symm (ne_of_lt hi'))]
       rw [hel]
       simpa using hvis d.pts[i'] (List.getElem_mem hi'lt)
   · rw [hc] at hvis; cases hvis
@@ -509,7 +509,7 @@ theorem visDig_setKey_ne (d : HState core) {i : ℕ} {p : HPt gp core} (hp : d.p
     · subst hk
       rw [hp] at ha
       obtain rfl := Option.some_injective _ ha
-      simp only [if_true, Functor.map, Option.map_some, Option.some.injEq] at ha'
+      simp only [ite_true, Functor.map, Option.map_some, Option.some.injEq] at ha'
       subst ha'
       refine ⟨?_, rfl⟩
       simp only [HPt.hidden] at hh
@@ -519,7 +519,7 @@ theorem visDig_setKey_ne (d : HState core) {i : ℕ} {p : HPt gp core} (hp : d.p
         have : ¬ p.M = M' := fun h => hne (by simp [h])
         simp [this]
       · simp [hRR]
-    · simp only [if_neg hk, Functor.map, Option.map_some, Option.some.injEq] at ha'
+    · simp only [ite_eq_right hk, Functor.map, Option.map_some, Option.some.injEq] at ha'
       subst ha'
       exact ⟨rfl, rfl⟩
   · rfl
@@ -689,10 +689,10 @@ theorem support_fillAll_unused {M : HmsgInput core} {u : HState core → HState 
 /-- Two independent samples commute. -/
 theorem probOutput_bind_comm {α β γ : Type} (a : ProbComp α) (b : ProbComp β) (f : α → β → ProbComp γ)
     (z : γ) :
-    Pr[= z | a >>= fun x => b >>= fun y => f x y] = Pr[= z | b >>= fun y => a >>= fun x => f x y] := by
-  simp only [probOutput_bind_eq_tsum]
+    Pr{let w ← a >>= fun x => b >>= fun y => f x y}[w = z] = Pr{let w ← b >>= fun y => a >>= fun x => f x y}[w = z] := by
+  simp only [OracleComp.prEvent_bind_eq_tsum]
   simp_rw [← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   exact tsum_congr fun y => tsum_congr fun x => by ring
 
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
@@ -722,8 +722,8 @@ omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype co
 /-- Two fills of different messages commute (in law). -/
 theorem probOutput_fillMsg_fillMsg_comm {γ : Type} {x y : HmsgInput core} (hne : x ≠ y)
     (d : HState core) (g : HState core → ProbComp γ) (z : γ) :
-    Pr[= z | fillMsg y d >>= fun d₁ => fillMsg x d₁ >>= g] =
-      Pr[= z | fillMsg x d >>= fun d₁ => fillMsg y d₁ >>= g] := by
+    Pr{let w ← fillMsg y d >>= fun d₁ => fillMsg x d₁ >>= g}[w = z] =
+      Pr{let w ← fillMsg x d >>= fun d₁ => fillMsg y d₁ >>= g}[w = z] := by
   have key : ∀ (a b : HmsgInput core), a ≠ b →
       (fillMsg b d >>= fun d₁ => fillMsg a d₁ >>= g) =
         (assignF (unusedKeys d b) (hlen d b) >>= fun κ => assignF (unusedKeys d a) (hlen d a) >>=
@@ -738,7 +738,7 @@ theorem probOutput_fillMsg_fillMsg_comm {γ : Type} {x y : HmsgInput core} (hne 
     refine bind_congr fun κ' => ?_
     rw [pure_bind]
   rw [key x y hne, key y x (Ne.symm hne), probOutput_bind_comm]
-  simp only [probOutput_bind_eq_tsum]
+  simp only [OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun κ' => ?_
   congr 1
   refine tsum_congr fun κ => ?_
@@ -748,7 +748,7 @@ omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype co
 /-- A fill of `M` (after an `M`-local update) commutes past the fills of other messages. -/
 theorem probOutput_fillMsg_swap {M : HmsgInput core} {u : HState core → HState core} (hu : MLocal M u) :
     ∀ (L : List (HmsgInput core)), M ∉ L → ∀ (d : HState core) (z : HState core),
-      Pr[= z | fillMsg M (u d) >>= fillAll L] = Pr[= z | fillAll L d >>= fun d₀ => fillMsg M (u d₀)]
+      Pr{let x ← fillMsg M (u d) >>= fillAll L}[x = z] = Pr{let x ← fillAll L d >>= fun d₀ => fillMsg M (u d₀)}[x = z]
   | [], _, d, z => by simp [fillAll]
   | M'' :: L, hM, d, z => by
       have hne : M'' ≠ M := fun h => hM (h ▸ List.mem_cons_self)
@@ -763,7 +763,7 @@ theorem probOutput_fillMsg_swap {M : HmsgInput core} {u : HState core → HState
         refine bind_congr fun κ => ?_
         rw [pure_bind, fillMsg_local ((MLocal.setKeysM M (extK κ)).comp hu) d hne, bind_map_left]
       rw [bind_assoc, hL1, probOutput_bind_comm]
-      simp only [probOutput_bind_eq_tsum]
+      simp only [OracleComp.prEvent_bind_eq_tsum]
       refine tsum_congr fun d₂ => ?_
       by_cases hd₂ : d₂ ∈ support (fillMsg M'' d)
       · congr 1
@@ -773,19 +773,19 @@ theorem probOutput_fillMsg_swap {M : HmsgInput core} {u : HState core → HState
           unfold fillMsg fillWith
           rw [h1, h2, bind_assoc]
           exact bind_congr fun κ => by rw [pure_bind]
-        rw [← probOutput_bind_eq_tsum, this, probOutput_fillMsg_swap hu L hL d₂ z,
-          probOutput_bind_eq_tsum]
-      · rw [(probOutput_eq_zero_iff _ _).2 hd₂, zero_mul, zero_mul]
+        rw [← OracleComp.prEvent_bind_eq_tsum, this, probOutput_fillMsg_swap hu L hL d₂ z,
+          OracleComp.prEvent_bind_eq_tsum]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hd₂, zero_mul, zero_mul]
 
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 /-- The law of `fillAll` only depends on the list up to permutation. -/
 theorem probOutput_fillAll_perm {L L' : List (HmsgInput core)} (hp : L.Perm L') :
-    ∀ (d z : HState core), Pr[= z | fillAll L d] = Pr[= z | fillAll L' d] := by
+    ∀ (d z : HState core), Pr{let x ← fillAll L d}[x = z] = Pr{let x ← fillAll L' d}[x = z] := by
   induction hp with
   | nil => intro d z; rfl
   | cons x _ ih =>
       intro d z
-      simp only [fillAll, probOutput_bind_eq_tsum]
+      simp only [fillAll, OracleComp.prEvent_bind_eq_tsum]
       exact tsum_congr fun d₁ => by rw [ih d₁ z]
   | swap x y l =>
       intro d z
@@ -827,8 +827,8 @@ all hidden points has the law: fill the other messages (of the original state), 
 after `u`. -/
 theorem probOutput_fillHidden_decomp {M : HmsgInput core} {u : HState core → HState core}
     (hu : MLocal M u) (d z : HState core) :
-    Pr[= z | fillHidden (u d)] =
-      ∑' d₀, Pr[= d₀ | fillAll ((hmsgs d).erase M) d] * Pr[= z | fillMsg M (u d₀)] := by
+    Pr{let x ← fillHidden (u d)}[x = z] =
+      ∑' d₀, Pr{let x ← fillAll ((hmsgs d).erase M) d}[x = d₀] * Pr{let x ← fillMsg M (u d₀)}[x = z] := by
   set L₀ := (hmsgs d).erase M with hL₀
   have hL₀nd : L₀.Nodup := (hmsgs_nodup d).erase M
   have hML₀ : M ∉ L₀ := fun h => (List.Nodup.not_mem_erase (hmsgs_nodup d)) h
@@ -849,11 +849,12 @@ theorem probOutput_fillHidden_decomp {M : HmsgInput core} {u : HState core → H
       (List.perm_cons_erase hM).trans (List.Perm.cons M hperm)
     rw [probOutput_fillAll_perm h1]
     simp only [fillAll]
-    rw [probOutput_fillMsg_swap hu L₀ hML₀ d z, probOutput_bind_eq_tsum]
+    rw [probOutput_fillMsg_swap hu L₀ hML₀ d z, OracleComp.prEvent_bind_eq_tsum]
   · have h1 : (hmsgs (u d)).Perm L₀ := by
       rw [List.erase_of_not_mem hM] at hperm
       exact hperm
-    rw [probOutput_fillAll_perm h1, fillAll_local hu L₀ hML₀ d, probOutput_map_eq_tsum]
+    rw [probOutput_fillAll_perm h1, fillAll_local hu L₀ hML₀ d, map_eq_pure_bind u (fillAll L₀ d),
+      OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun d₀ => ?_
     by_cases hd₀ : d₀ ∈ support (fillAll L₀ d)
     · congr 1
@@ -864,7 +865,7 @@ theorem probOutput_fillHidden_decomp {M : HmsgInput core} {u : HState core → H
         have := (mem_hmsgs (u d) M).not.1 hM
         simpa [hlen] using this
       rw [fillMsg_pure M (u d₀) h0]
-    · rw [(probOutput_eq_zero_iff _ _).2 hd₀, zero_mul, zero_mul]
+    · rw [prEvent_eq_zero_of_not_mem_support _ hd₀, zero_mul, zero_mul]
 
 /-! ### The initial state -/
 

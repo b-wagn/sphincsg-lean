@@ -2,7 +2,7 @@ import SphincsG.SW.Proof.Pure.ArgSoundness
 import SphincsG.SW.Proof.Pure.Reductions.Itsr
 import SphincsG.SW.Proof.Pure.Reductions.ForsHt
 import SphincsG.SW.Proof.Pure.Reductions.Soundness
-import SphincsG.HW.Statements.Security
+import SphincsG.HW.Statements.Terms
 import SphincsG.HW.Statements.Assumptions.PrfMsg
 import SphincsG.SW.Statements.RomTerm
 
@@ -11,7 +11,7 @@ import SphincsG.SW.Statements.RomTerm
 
 **Internal to the proof.** This file belongs to the pure-gate development (`Proof/Pure/`,
 `Proof/PLAN.md` §13), an intermediate game of the proof of the main theorem (`Proof/Main.lean`).
-The security statement of the development is `SecurityStatementSW` in `Statements/Security.lean`.
+The security theorems of the development are in `Statements/Security.lean`.
 
 `DecompositionPure core arg c`: for the pure-gate scheme `schemePure core arg` with an arbitrary
 pure gate `arg`, under the lazy random-oracle runtime for the scheme's hash functions started

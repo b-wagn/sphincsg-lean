@@ -162,7 +162,7 @@ theorem evalDist_run'_dead_prefix {α β : Type} [MeasurableSpace β]
       · simp only [OracleSpec.romImpl_apply_inr]
         have := evalDist_randomOracle_dead h c ob
         simp only [StateT.run'_eq] at this
-        convert this using 3
+        exact this
 
 /-! ### From steps to simulations -/
 

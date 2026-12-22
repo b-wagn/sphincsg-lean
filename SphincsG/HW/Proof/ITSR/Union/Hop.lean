@@ -27,11 +27,11 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 /-! ### Generic helpers -/
 
 theorem sum_mul_congr_support {α : Type} [Fintype α] (x : ProbComp α) (f g : α → ℝ≥0∞)
-    (h : ∀ a ∈ support x, f a = g a) : ∑ a, Pr[= a | x] * f a = ∑ a, Pr[= a | x] * g a := by
+    (h : ∀ a ∈ support x, f a = g a) : ∑ a, Pr{let y ← x}[y = a] * f a = ∑ a, Pr{let y ← x}[y = a] * g a := by
   refine Finset.sum_congr rfl fun a _ => ?_
   by_cases ha : a ∈ support x
   · rw [h a ha]
-  · rw [(probOutput_eq_zero_iff _ _).2 ha, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ ha, zero_mul, zero_mul]
 
 theorem used_snoc {S : Type} [DecidableEq S] [Fintype S] [Nonempty S] {n : ℕ} (κ : Fin n → S) (W : S) :
     used (Fin.snoc κ W : Fin (n + 1) → S) = insert W (used κ) := by
@@ -49,7 +49,7 @@ theorem used_snoc {S : Type} [DecidableEq S] [Fintype S] [Nonempty S] {n : ℕ} 
 /-- `sum_assignF_avoid` with a constant summand. -/
 theorem sum_assignF_avoid_const {S : Type} [DecidableEq S] [Fintype S] [Nonempty S] (A : Finset S)
     (h : ℕ) (hh : h ≤ A.card) (R : S) (hR : R ∈ A) (c : ℝ≥0∞) :
-    ∑ κ : Fin h → S, Pr[= κ | assignF A h] * (if R ∈ used κ then 0 else c) =
+    ∑ κ : Fin h → S, Pr{let x ← assignF A h}[x = κ] * (if R ∈ used κ then 0 else c) =
       (((A.card - h : ℕ) : ℝ≥0∞) / A.card) * c := by
   rw [sum_assignF_avoid A h hh R hR (fun _ => c), ← Finset.sum_mul, sum_probOutput_assignF', one_mul]
 
@@ -62,7 +62,7 @@ omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype co
 theorem probOutput_ResT_bind_congr {β : Type} (T : Finset core.W) (d : HState core)
     (k₁ k₂ : BState core → ProbComp β) (p : β)
     (h : ∀ d₁, SameFields d d₁ → k₁ (toB d₁ T) = k₂ (toB d₁ T)) :
-    Pr[= p | ResT T d >>= k₁] = Pr[= p | ResT T d >>= k₂] := by
+    Pr{let x ← ResT T d >>= k₁}[x = p] = Pr{let x ← ResT T d >>= k₂}[x = p] := by
   rw [ResT_bind, ResT_bind]
   exact probOutput_bind_congr_support _ _ _ p fun d₁ hd₁ => by
     rw [h d₁ (sameFields_of_mem_fillHidden hd₁)]
@@ -71,7 +71,7 @@ omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype co
 theorem probOutput_ResT_glocal {β : Type} {u : HState core → HState core} (hu : GLocal u)
     (T : Finset core.W) (d : HState core) (π : BState core → BState core)
     (hπ : ∀ d₁, toB (u d₁) T = π (toB d₁ T)) (k : BState core → ProbComp β) (p : β) :
-    Pr[= p | ResT T (u d) >>= k] = Pr[= p | ResT T d >>= fun s => k (π s)] := by
+    Pr{let x ← ResT T (u d) >>= k}[x = p] = Pr{let x ← ResT T d >>= fun s => k (π s)}[x = p] := by
   rw [ResT_bind, ResT_bind, probOutput_fillHidden_glocal_bind hu]
   simp only [hπ]
 
@@ -79,9 +79,9 @@ omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype co
 theorem probOutput_ResT_bind_zero {β : Type} (T : Finset core.W) (d : HState core)
     (k : BState core → ProbComp (β × BState core)) (p : β × BState core) (hp : p.2.2.bad = false)
     (hk : ∀ d₁, SameFields d d₁ → ∀ z ∈ support (k (toB d₁ T)), z.2.2.bad = true) :
-    Pr[= p | ResT T d >>= k] = 0 := by
+    Pr{let x ← ResT T d >>= k}[x = p] = 0 := by
   rw [ResT_bind]
-  refine probOutput_bind_of_all_zero _ _ p fun d₁ hd₁ => (probOutput_eq_zero_iff _ _).2 fun hpz => ?_
+  refine probOutput_bind_of_all_zero _ _ p fun d₁ hd₁ => prEvent_eq_zero_of_not_mem_support _ fun hpz => ?_
   have := hk d₁ (sameFields_of_mem_fillHidden hd₁) p hpz
   rw [hp] at this
   cases this
@@ -89,10 +89,10 @@ theorem probOutput_ResT_bind_zero {β : Type} (T : Finset core.W) (d : HState co
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] [Fintype core.W] in
 theorem probOutput_ResT_bind_unif' {α γ : Type} [SampleableType γ] [Fintype γ] (T : Finset core.W)
     (d : HState core) (f : γ → BState core → ProbComp (α × BState core)) (p : α × BState core) :
-    Pr[= p | ResT T d >>= fun s => ($ᵗ γ : ProbComp _) >>= fun R => f R s] =
-      ∑ R : γ, (Fintype.card γ : ℝ≥0∞)⁻¹ * Pr[= p | ResT T d >>= f R] := by
-  rw [probOutput_bind_comm, probOutput_bind_eq_tsum, tsum_fintype]
-  simp_rw [probOutput_uniformSample]
+    Pr{let x ← ResT T d >>= fun s => ($ᵗ γ : ProbComp _) >>= fun R => f R s}[x = p] =
+      ∑ R : γ, (Fintype.card γ : ℝ≥0∞)⁻¹ * Pr{let x ← ResT T d >>= f R}[x = p] := by
+  rw [probOutput_bind_comm, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
 
 /-! ### The kernel and the bad flag -/
 
@@ -121,10 +121,10 @@ theorem Q_of_mem_Res (d : HState core) (s : BState core) (hs : s ∈ support (Re
 omit [DecidableEq core.AdrsKey] [SampleableType (Bytes gp.params.m)] in
 theorem probOutput_thenRes_Res_zero {β : Type} (x : ProbComp (β × HState core))
     (hx : ∀ z ∈ support x, z.2.bad = true) (p : β × BState core) (hp : p.2.2.bad = false) :
-    Pr[= p | thenRes Res x] = 0 := by
+    Pr{let y ← thenRes Res x}[y = p] = 0 := by
   unfold thenRes
   refine probOutput_bind_of_all_zero _ _ p fun z hz => probOutput_bind_of_all_zero _ _ p fun s hs =>
-    (probOutput_eq_zero_iff _ _).2 fun hpz => ?_
+    prEvent_eq_zero_of_not_mem_support _ fun hpz => ?_
   rw [mem_support_pure_iff] at hpz
   have := bad_of_mem_Res z.2 s hs
   rw [hx z hz] at this
@@ -179,7 +179,7 @@ theorem grindH_run_notMem (W : core.W) (ctr : ℕ) (d : HState core) (hW : W ∉
           ($ᵗ core.Y : ProbComp _) >>= fun y => pure (y, { d with gseeds := insert W d.gseeds, bad := true })
         else (otherH core (gIdx core W ctr)).run { d with gseeds := insert W d.gseeds } := by
   unfold grindH
-  simp only [StateT.run_bind, StateT.run_get, pure_bind, hW, if_false, liftM_run_StateT', bind_assoc,
+  simp only [StateT.run_bind, StateT.run_get, pure_bind, hW, ite_false, liftM_run_StateT', bind_assoc,
     liftM_self]
   refine bind_congr fun κ => ?_
   split_ifs <;> simp [StateT.run_bind, StateT.run_set, StateT.run_lift]
@@ -190,14 +190,14 @@ theorem KH_grind_run_mem (W : core.W) (ctr : ℕ) (d : HState core) (hb : d.bad 
   rw [KH_run_good core _ hb]
   show (grindH core W ctr).run d = _
   unfold grindH
-  simp only [StateT.run_bind, StateT.run_get, pure_bind, hW, if_true]
+  simp only [StateT.run_bind, StateT.run_get, pure_bind, hW, ite_true]
 
 /-! ### The seed-free queries -/
 
 theorem step_seedfree (t : (advSpec core).Domain) (d : HState core) (hI : InvH d)
     (hseeds : ∀ z ∈ support ((KH core t).run d), SameSeeds d z.2)
     (hstep : ∀ T : Finset core.W, (∀ W ∈ T, W ∉ d.gseeds) → StepT T t d) (p) :
-    Pr[= p | Res d >>= fun s => (KS core t).run s] = Pr[= p | thenRes Res ((KH core t).run d)] := by
+    Pr{let x ← Res d >>= fun s => (KS core t).run s}[x = p] = Pr{let x ← thenRes Res ((KH core t).run d)}[x = p] := by
   rw [probOutput_Res_bind, probOutput_thenRes_Res_of_seeds_fixed d _ hseeds p]
   refine sum_mul_congr_support _ _ _ fun κs hκ => ?_
   have hval := valid_of_mem_support_assignF _ hI.2 hκ
@@ -207,49 +207,50 @@ theorem step_seedfree (t : (advSpec core).Domain) (d : HState core) (hI : InvH d
 
 theorem step_grind_notMem_hop (d : HState core) (hI : InvH d) (hb : d.bad = false) (W : core.W)
     (hW : W ∉ d.gseeds) (ctr : ℕ) (p : core.Y × BState core) (hp : p.2.2.bad = false) :
-    Pr[= p | Res d >>= fun s => (KS core (.inl (.inr (.inr (W, ctr))))).run s] =
-      Pr[= p | thenRes Res ((KH core (.inl (.inr (.inr (W, ctr))))).run d)] := by
+    Pr{let x ← Res d >>= fun s => (KS core (.inl (.inr (.inr (W, ctr))))).run s}[x = p] =
+      Pr{let x ← thenRes Res ((KH core (.inl (.inr (.inr (W, ctr))))).run d)}[x = p] := by
   have hWA : W ∈ Finset.univ \ d.gseeds := Finset.mem_sdiff.2 ⟨Finset.mem_univ _, hW⟩
   have hAe : Finset.univ \ ({ d with gseeds := insert W d.gseeds } : HState core).gseeds =
       (Finset.univ \ d.gseeds).erase W := Finset.sdiff_insert _ _ _
   -- the seedless side
-  have hL : Pr[= p | Res d >>= fun s => (KS core (.inl (.inr (.inr (W, ctr))))).run s] =
-      ∑ κ : Fin d.tcount → core.W, Pr[= κ | assignF (Finset.univ \ d.gseeds) d.tcount] *
-        (if W ∈ used κ then 0 else Pr[= p | ResT (used κ) d >>= fun s =>
-          (liftL (roStep core (gIdx core W ctr))).run (s.1, { s.2 with gseeds := insert W s.2.gseeds })]) := by
+  have hL : Pr{let x ← Res d >>= fun s => (KS core (.inl (.inr (.inr (W, ctr))))).run s}[x = p] =
+      ∑ κ : Fin d.tcount → core.W, Pr{let x ← assignF (Finset.univ \ d.gseeds) d.tcount}[x = κ] *
+        (if W ∈ used κ then 0 else Pr{let x ← (ResT (used κ) d >>= fun s =>
+          (liftL (roStep core (gIdx core W ctr))).run (s.1, { s.2 with gseeds := insert W s.2.gseeds }))}[x = p]) := by
     rw [probOutput_Res_bind]
     refine Finset.sum_congr rfl fun κ _ => ?_
     congr 1
-    rw [probOutput_ResT_bind_congr (used κ) d _ (fun s => if W ∈ s.2.tseeds then
+    rw [probOutput_ResT_bind_congr (used κ) d
+        (fun s => (KS core (.inl (.inr (.inr (W, ctr))))).run s) (fun s => if W ∈ s.2.tseeds then
         ($ᵗ core.Y : ProbComp _) >>= fun y =>
           pure (y, (s.1, { s.2 with gseeds := insert W s.2.gseeds, bad := true }))
         else (liftL (roStep core (gIdx core W ctr))).run (s.1, { s.2 with gseeds := insert W s.2.gseeds }))
       p (fun d₁ h => KS_grind_run W ctr _ (by rw [toB_bad_of_sameFields h, hb]))]
     by_cases hWT : W ∈ used κ
-    · rw [if_pos hWT]
+    · rw [ite_eq_left hWT]
       refine probOutput_ResT_bind_zero _ _ _ p hp fun d₁ h z hz => ?_
-      rw [toB_tseeds, if_pos hWT, mem_support_bind_iff] at hz
+      rw [toB_tseeds, ite_eq_left hWT, mem_support_bind_iff] at hz
       obtain ⟨y, -, hz⟩ := hz
       rw [mem_support_pure_iff] at hz
       subst hz
       rfl
-    · rw [if_neg hWT]
+    · rw [ite_eq_right hWT]
       refine probOutput_ResT_bind_congr _ _ _ _ p fun d₁ h => ?_
-      rw [toB_tseeds, if_neg hWT]
+      rw [toB_tseeds, ite_eq_right hWT]
   -- the hidden-key side
-  have hR : Pr[= p | thenRes Res ((KH core (.inl (.inr (.inr (W, ctr))))).run d)] =
-      ∑ κ : Fin d.tcount → core.W, Pr[= κ | assignF (Finset.univ \ d.gseeds) d.tcount] *
+  have hR : Pr{let x ← thenRes Res ((KH core (.inl (.inr (.inr (W, ctr))))).run d)}[x = p] =
+      ∑ κ : Fin d.tcount → core.W, Pr{let x ← assignF (Finset.univ \ d.gseeds) d.tcount}[x = κ] *
         (if W ∈ used κ then 0 else
-          Pr[= p | thenRes Res ((otherH core (gIdx core W ctr)).run { d with gseeds := insert W d.gseeds })]) := by
+          Pr{let x ← thenRes Res ((otherH core (gIdx core W ctr)).run { d with gseeds := insert W d.gseeds })}[x = p]) := by
     rw [KH_run_good core _ hb]
-    show Pr[= p | thenRes Res ((grindH core W ctr).run d)] = _
+    show Pr{let x ← thenRes Res ((grindH core W ctr).run d)}[x = p] = _
     rw [grindH_run_notMem W ctr d hW]
     unfold thenRes
-    rw [bind_assoc, probOutput_bind_eq_tsum, tsum_fintype]
+    rw [bind_assoc, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
     refine Finset.sum_congr rfl fun κ _ => ?_
     congr 1
     by_cases hWT : W ∈ used κ
-    · rw [if_pos hWT, if_pos ((mem_used κ W).1 hWT)]
+    · rw [ite_eq_left hWT, ite_eq_left ((mem_used κ W).1 hWT)]
       refine probOutput_thenRes_Res_zero (($ᵗ core.Y : ProbComp _) >>= fun y =>
         pure (y, { d with gseeds := insert W d.gseeds, bad := true })) (fun z hz => ?_) p hp
       rw [mem_support_bind_iff] at hz
@@ -257,7 +258,7 @@ theorem step_grind_notMem_hop (d : HState core) (hI : InvH d) (hb : d.bad = fals
       rw [mem_support_pure_iff] at hz
       subst hz
       rfl
-    · rw [if_neg hWT, if_neg (fun h => hWT ((mem_used κ W).2 h))]
+    · rw [ite_eq_right hWT, ite_eq_right (fun h => hWT ((mem_used κ W).2 h))]
       rfl
   rw [hL, hR, sum_assignF_avoid _ _ hI.2 W hWA, sum_assignF_avoid_const _ _ hI.2 W hWA]
   rcases eq_or_lt_of_le hI.2 with htA | htA
@@ -286,7 +287,7 @@ theorem step_grind_notMem_hop (d : HState core) (hI : InvH d) (hb : d.bad = fals
     have hstep := stepT_grind_mem (used κ) { d with gseeds := insert W d.gseeds } hT hb W
       (Finset.mem_insert_self _ _) ctr p
     rw [KH_grind_run_mem W ctr { d with gseeds := insert W d.gseeds } hb (Finset.mem_insert_self _ _)] at hstep
-    rw [← hstep]
+    refine Eq.trans ?_ hstep
     have hu : GLocal (fun d : HState core => { d with gseeds := insert W d.gseeds }) :=
       ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
     rw [probOutput_ResT_glocal hu (used κ) d (fun s => (s.1, { s.2 with gseeds := insert W s.2.gseeds }))
@@ -294,25 +295,26 @@ theorem step_grind_notMem_hop (d : HState core) (hI : InvH d) (hb : d.bad = fals
     refine probOutput_ResT_bind_congr _ _ _ _ p fun d₁ h => ?_
     have hWT : W ∉ used κ := fun h => (Finset.mem_erase.1 (used_subset_of_valid hval h)).1 rfl
     rw [KS_grind_run W ctr _ (by rw [toB_bad_of_sameFields h, hb])]
-    simp only [toB_tseeds, toB_gseeds, hWT, if_false, Finset.insert_idem]
+    simp only [toB_tseeds, toB_gseeds, hWT, ite_false, Finset.insert_idem]
 
 /-! ### The target query -/
 
 theorem step_target_hop (d : HState core) (hI : InvH d) (hb : d.bad = false) (M : HmsgInput core)
     (p : HitT gp core × BState core) (hp : p.2.2.bad = false) :
-    Pr[= p | Res d >>= fun s => (KS core (.inr (.inr M))).run s] =
-      Pr[= p | thenRes Res ((KH core (.inr (.inr M))).run d)] := by
+    Pr{let x ← Res d >>= fun s => (KS core (.inr (.inr M))).run s}[x = p] =
+      Pr{let x ← thenRes Res ((KH core (.inr (.inr M))).run d)}[x = p] := by
   -- the seedless side
-  have hL : Pr[= p | Res d >>= fun s => (KS core (.inr (.inr M))).run s] =
-      ∑ κ : Fin d.tcount → core.W, Pr[= κ | assignF (Finset.univ \ d.gseeds) d.tcount] *
+  have hL : Pr{let x ← Res d >>= fun s => (KS core (.inr (.inr M))).run s}[x = p] =
+      ∑ κ : Fin d.tcount → core.W, Pr{let x ← assignF (Finset.univ \ d.gseeds) d.tcount}[x = κ] *
         ∑ W : core.W, (Fintype.card core.W : ℝ≥0∞)⁻¹ *
           (if W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ then
-            Pr[= p | ResT (used (Fin.snoc κ W)) d >>= fun s => (liftL (sLoop core M gp.params.L)).run s]
+            Pr{let x ← ResT (used (Fin.snoc κ W)) d >>= fun s => (liftL (sLoop core M gp.params.L)).run s}[x = p]
           else 0) := by
     rw [probOutput_Res_bind]
     refine Finset.sum_congr rfl fun κ _ => ?_
     congr 1
-    rw [probOutput_ResT_bind_congr (used κ) d _ (fun s => ($ᵗ core.W : ProbComp _) >>= fun W =>
+    rw [probOutput_ResT_bind_congr (used κ) d (fun s => (KS core (.inr (.inr M))).run s)
+      (fun s => ($ᵗ core.W : ProbComp _) >>= fun W =>
         if W ∈ d.gseeds ∨ W ∈ used κ then pure (none, (s.1, { s.2 with bad := true }))
         else (liftL (sLoop core M gp.params.L)).run (s.1, { s.2 with tseeds := insert W (used κ) }))
       p (fun d₁ h => by
@@ -322,53 +324,53 @@ theorem step_target_hop (d : HState core) (hI : InvH d) (hb : d.bad = false) (M 
     refine Finset.sum_congr rfl fun W _ => ?_
     congr 1
     by_cases hc : W ∈ d.gseeds ∨ W ∈ used κ
-    · rw [if_neg (show ¬ (W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ) from
+    · rw [ite_eq_right (show ¬ (W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ) from
         fun h => hc.elim (fun h1 => (Finset.mem_sdiff.1 h.1).2 h1) h.2)]
       refine probOutput_ResT_bind_zero _ _ _ p hp fun d₁ h z hz => ?_
-      rw [if_pos hc, mem_support_pure_iff] at hz
+      rw [ite_eq_left hc, mem_support_pure_iff] at hz
       subst hz
       rfl
-    · rw [if_pos (show W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ from
+    · rw [ite_eq_left (show W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ from
         ⟨Finset.mem_sdiff.2 ⟨Finset.mem_univ _, fun h => hc (Or.inl h)⟩, fun h => hc (Or.inr h)⟩)]
-      simp only [hc, if_false]
+      simp only [hc, ite_false]
       rw [used_snoc, ResT_bind, ResT_bind]
       rfl
   -- the hidden-key side
-  have hR : Pr[= p | thenRes Res ((KH core (.inr (.inr M))).run d)] =
-      ∑ κ : Fin d.tcount → core.W, Pr[= κ | assignF (Finset.univ \ d.gseeds) d.tcount] *
+  have hR : Pr{let x ← thenRes Res ((KH core (.inr (.inr M))).run d)}[x = p] =
+      ∑ κ : Fin d.tcount → core.W, Pr{let x ← assignF (Finset.univ \ d.gseeds) d.tcount}[x = κ] *
         ∑ W : core.W, (Fintype.card core.W : ℝ≥0∞)⁻¹ *
           (if W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ then
-            Pr[= p | thenRes Res ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })]
+            Pr{let x ← thenRes Res ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })}[x = p]
           else 0) := by
     rw [KH_run_good core _ hb]
-    show Pr[= p | thenRes Res ((targetH core M).run d)] = _
+    show Pr{let x ← thenRes Res ((targetH core M).run d)}[x = p] = _
     rw [targetH_run]
     unfold thenRes
-    rw [bind_assoc, probOutput_bind_eq_tsum, tsum_fintype]
+    rw [bind_assoc, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
     refine Finset.sum_congr rfl fun κ _ => ?_
     congr 1
-    rw [bind_assoc, probOutput_bind_eq_tsum, tsum_fintype]
+    rw [bind_assoc, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
     refine Finset.sum_congr rfl fun W _ => ?_
-    rw [probOutput_uniformSample]
+    rw [SampleableType.prEvent_uniformSample_eq_singleton]
     congr 1
     by_cases hc : W ∈ d.gseeds ∨ ∃ j, κ j = W
-    · rw [if_pos hc, if_neg (show ¬ (W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ) from
+    · rw [ite_eq_left hc, ite_eq_right (show ¬ (W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ) from
         fun h => hc.elim (fun h1 => (Finset.mem_sdiff.1 h.1).2 h1) (fun h2 => h.2 ((mem_used κ W).2 h2)))]
       exact probOutput_thenRes_Res_zero (pure (none, { d with bad := true }))
         (fun z hz => by rw [mem_support_pure_iff] at hz; subst hz; rfl) p hp
-    · rw [if_neg hc, if_pos (show W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ from
+    · rw [ite_eq_right hc, ite_eq_left (show W ∈ Finset.univ \ d.gseeds ∧ W ∉ used κ from
         ⟨Finset.mem_sdiff.2 ⟨Finset.mem_univ _, fun h => hc (Or.inl h)⟩,
           fun h => hc (Or.inr ((mem_used κ W).1 h))⟩)]
   -- the constant of the hidden-key side, with its seeds sampled afterwards
-  have hc : Pr[= p | thenRes Res ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })] =
-      ∑ κ' : Fin (d.tcount + 1) → core.W, Pr[= κ' | assignF (Finset.univ \ d.gseeds) (d.tcount + 1)] *
-        Pr[= p | thenRes (ResT (used κ')) ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })] :=
+  have hc : Pr{let x ← thenRes Res ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })}[x = p] =
+      ∑ κ' : Fin (d.tcount + 1) → core.W, Pr{let x ← assignF (Finset.univ \ d.gseeds) (d.tcount + 1)}[x = κ'] *
+        Pr{let x ← thenRes (ResT (used κ')) ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })}[x = p] :=
     probOutput_thenRes_Res_of_seeds_fixed ({ d with tcount := d.tcount + 1 } : HState core) _
       (fun z hz => (support_loopH M gp.params.L (pinv_seeds hI.1 _ _ _) z hz).2) p
   -- the per-seed commutation of the loop
   have hSH : ∀ κ' : Fin (d.tcount + 1) → core.W,
-      Pr[= p | ResT (used κ') d >>= fun s => (liftL (sLoop core M gp.params.L)).run s] =
-        Pr[= p | thenRes (ResT (used κ')) ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })] := by
+      Pr{let x ← ResT (used κ') d >>= fun s => (liftL (sLoop core M gp.params.L)).run s}[x = p] =
+        Pr{let x ← thenRes (ResT (used κ')) ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })}[x = p] := by
     intro κ'
     rw [← loop_kernel (used κ') M gp.params.L _ (pinv_seeds hI.1 _ _ _) p]
     have hu : GLocal (fun d : HState core => { d with tcount := d.tcount + 1 }) :=
@@ -376,10 +378,10 @@ theorem step_target_hop (d : HState core) (hI : InvH d) (hb : d.bad = false) (M 
     exact (probOutput_ResT_glocal hu (used κ') d id (fun _ => rfl) _ p).symm
   rw [hL, hR]
   by_cases ht : d.tcount + 1 ≤ (Finset.univ \ d.gseeds).card
-  · rw [sum_assignF_snoc _ _ ht (fun κ' => Pr[= p | ResT (used κ') d >>= fun s =>
-        (liftL (sLoop core M gp.params.L)).run s]),
+  · rw [sum_assignF_snoc _ _ ht (fun κ' => Pr{let x ← (ResT (used κ') d >>= fun s =>
+        (liftL (sLoop core M gp.params.L)).run s)}[x = p]),
       sum_assignF_snoc _ _ ht (fun _ =>
-        Pr[= p | thenRes Res ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })])]
+        Pr{let x ← thenRes Res ((loopH core M gp.params.L).run { d with tcount := d.tcount + 1 })}[x = p])]
     congr 1
     rw [← Finset.sum_mul, sum_probOutput_assignF', one_mul, hc]
     exact Finset.sum_congr rfl fun κ' _ => by rw [hSH κ']
@@ -395,7 +397,7 @@ theorem step_target_hop (d : HState core) (hI : InvH d) (hb : d.bad = false) (M 
 /-- **The per-query commutation** of the kernel with the two games, on good outcomes. -/
 theorem hstep_KS_KH (t : (advSpec core).Domain) (d : HState core) (hI : InvH d)
     (hdb : ¬ d.bad = true) (p : (advSpec core).Range t × BState core) (hp : ¬ p.2.2.bad = true) :
-    Pr[= p | Res d >>= fun s => (KS core t).run s] = Pr[= p | thenRes Res ((KH core t).run d)] := by
+    Pr{let x ← Res d >>= fun s => (KS core t).run s}[x = p] = Pr{let x ← thenRes Res ((KH core t).run d)}[x = p] := by
   have hb : d.bad = false := by simpa using hdb
   have hp' : p.2.2.bad = false := by simpa using hp
   rcases t with (n | (⟨pk, a, xs⟩ | ⟨R, pk, r, m⟩) | ⟨W, ctr⟩) | (⟨⟩ | M)
@@ -432,10 +434,8 @@ theorem invH_initH (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) : InvH (in
 /-- **Hop B, good event.** -/
 theorem seedless_eq_hidden (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L)
     (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) :
-    Pr[fun z => WinsB z ∧ ¬ z.2.2.bad = true |
-        (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] =
-      Pr[fun z => WinsH z ∧ ¬ z.2.bad = true |
-        (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)] := by
+    Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB z ∧ ¬ z.2.2.bad = true] =
+      Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[WinsH z ∧ ¬ z.2.bad = true] := by
   have h := probEvent_simulateQ_kernel_untilBad (KS core) (KH core) Res InvH
     (fun s => s.2.bad = true) (fun d => d.bad = true) hbad_Res
     (fun t s hs z hz => KS_bad_mono core t s hs z hz)
@@ -451,18 +451,16 @@ theorem seedless_eq_hidden (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params
 /-- **Hop B, good event**, with the bad flag spelled as `= false`. -/
 theorem seedless_eq_hidden' (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L)
     (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) :
-    Pr[fun z => WinsB z ∧ ¬ z.2.2.bad = true |
-        (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] =
-      Pr[fun z => WinsH z ∧ z.2.bad = false |
-        (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)] := by
+    Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB z ∧ ¬ z.2.2.bad = true] =
+      Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[WinsH z ∧ z.2.bad = false] := by
   rw [seedless_eq_hidden]
-  exact probEvent_ext fun z _ => by rw [Bool.not_eq_true]
+  exact prEvent_congr _ _ _ fun z => by rw [Bool.not_eq_true]
 
 /-- **Hop B, bad event.** -/
 theorem seedless_bad_eq_hidden (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L)
     (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) :
-    Pr[fun z => z.2.2.bad = true | (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] =
-      Pr[fun z => z.2.bad = true | (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)] := by
+    Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[z.2.2.bad = true] =
+      Pr{let z ← (simulateQ (KH core) (ext core adv Prep₀)).run (initH core Prep₀)}[z.2.bad = true] := by
   have h := probEvent_bad_simulateQ_kernel (KS core) (KH core) Res InvH
     (fun s => s.2.bad = true) (fun d => d.bad = true) hbad_Res
     (fun t s hs z hz => KS_bad_mono core t s hs z hz)

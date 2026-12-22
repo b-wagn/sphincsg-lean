@@ -4,7 +4,8 @@ import SphincsG.SW.Statements.RomTerm
 /-!
 # The ITSR-GRCS bound in the random-oracle model
 
-`itsrgrcs_rom_bound` proves `ItsrgrcsRomBound core` (`SW/Statements/RomTerm.lean`): every
+`itsrgrcs_rom_bound` proves the random-oracle bound on ITSR-GRCS (the headline theorem
+`itsrgrcsRomBound` of `SW/Statements/Security.lean`): every
 ITSR-GRCS adversary making at most `q₁` resets, `q₂` starts, `qH` queries to `H_msg` and `qG`
 queries to `H^grind` has advantage at most `itsrgrcsBound`, the first ITSR-GRC bound
 `F · LCov` with `F = qH + 1 + L q₂` candidates plus the seed terms
@@ -130,25 +131,25 @@ theorem extG_withinBudget (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsHmsgQuery core) 1 := by
     intro R M
     have := htail (IsHmsgQuery core) R M
-    rwa [if_pos (by simp [IsHmsgQuery])] at this
+    rwa [ite_eq_left (by simp [IsHmsgQuery])] at this
   have hG0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec gp core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsGrindQuery core) 0 := by
     intro R M
     have := htail (IsGrindQuery core) R M
-    rwa [if_neg (by simp [IsGrindQuery])] at this
+    rwa [ite_eq_right (by simp [IsGrindQuery])] at this
   have hR0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec gp core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsResetQ core) 0 := by
     intro R M
     have := htail (IsResetQ core) R M
-    rwa [if_neg (by simp [IsResetQ])] at this
+    rwa [ite_eq_right (by simp [IsResetQ])] at this
   have hS0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec gp core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec gp core) _) (IsStartQ core) 0 := by
     intro R M
     have := htail (IsStartQ core) R M
-    rwa [if_neg (by simp [IsStartQ])] at this
+    rwa [ite_eq_right (by simp [IsStartQ])] at this
   have hRes : IsQueryBoundP (adv.main Prep₀) (IsResetQ core) q₁ :=
     (isQueryBoundP_congr_pred fun t => by
       rcases t with (_ | _) | (_ | (_ | _)) <;> simp [IsResetQ]).1 (hq Prep₀).1
@@ -172,18 +173,24 @@ theorem extG_withinBudget (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params
 
 /-! ### The theorem -/
 
-/-- **ITSR-GRCS of `(H_msg, H^grind)` in the random-oracle model**: the bound
-`ItsrgrcsRomBound` (the manuscript's conjecture) holds. -/
-theorem itsrgrcs_rom_bound : ItsrgrcsRomBound core := by
-  intro adv q₁ q₂ q₃ qH qG hq hH hG
+/-- **ITSR-GRCS of `(H_msg, H^grind)` in the random-oracle model**: every adversary within the
+budget `(q₁, q₂, q₃, q_H, q_G)` has advantage at most `itsrgrcsBound` (the manuscript's
+conjecture; the bound does not depend on the number `q₃` of `Finish` queries). -/
+theorem itsrgrcs_rom_bound (adv : ITSRGRCS.Adversary (hmsgProblem core) gp.params.B gp.params.L)
+    (q₁ q₂ q₃ qH qG : ℕ) (hq : adv.QueryBound q₁ q₂ q₃) (hH : SW.ITSR.HmsgQueryBound adv qH)
+    (hG : SW.ITSR.GrindQueryBound adv qG) :
+    ITSRGRCS.advantage (runtime core) adv ≤
+      itsrgrcsBound gp.params.toParams gp.params.B gp.params.L q₁ q₂ qH qG (Nat.card core.Y)
+        (Nat.card core.W) := by
   let : Fintype core.Y := Fintype.ofFinite core.Y
   let : Fintype core.W := Fintype.ofFinite core.W
   rw [advantage_eq]
   refine le_trans ?_ (pot_init_expect core q₁ q₂ qH qG)
   unfold ITSR.expect
-  refine ENNReal.tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left ?_ zero_le
+  refine tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left ?_ zero_le
   -- the winning event implies the cached winning event
-  refine (probEvent_mono (q := fun z => WinsAtG z ∧ z.2.cache (hIdx core z.1.1 z.1.2.1) = some z.1.2.2)
+  refine (prEvent_mono_of_support _ _
+    (fun z => WinsAtG z ∧ z.2.cache (hIdx core z.1.1 z.1.2.1) = some z.1.2.2)
     fun z hz hw => ⟨hw, extG_support_cache core adv Prep₀ _ z hz⟩).trans ?_
   -- the potential bound
   refine probEvent_le_potential_budget (P₁ := IsHmsgQuery core) (P₂ := IsGrindQuery core)

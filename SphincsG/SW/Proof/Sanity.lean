@@ -59,8 +59,8 @@ theorem soundAdvantage_recomputeGrind (f : HashFns core)
       simulateQ_fixedImpl_grindLang, pure_bind]
     refine bind_congr fun z => ?_
     simp [Bool.and_not_self]
-  rw [h]
-  simp only [evalDist_apply_singleton, probOutput_bind_eq_tsum, probOutput_pure]
+  rw [h, ← prEvent_eq_evalDist_singleton]
+  simp only [OracleComp.prEvent_bind_eq_tsum, prEvent_pure]
   simp
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
@@ -80,8 +80,8 @@ theorem complete_recomputeGrind (f : HashFns core) :
     rw [roInImpl, QueryImpl.passthrough_add, QueryImpl.simulateQ_add_liftComp_left,
       simulateQ_liftTarget, simulateQ_id', liftM_run_StateT', liftM_self]
     simp [simulateQ_fixedImpl_grindLang, Bool.and_not_self]
-  rw [h]
-  simp only [evalDist_apply_singleton, probOutput_pure]
+  rw [h, ← prEvent_eq_evalDist_singleton]
+  simp only [prEvent_pure]
   simp
 
 end SphincsG.SW.Proof

@@ -70,7 +70,7 @@ theorem isQueryBoundP_simulateQ_run_of_step₂ {p₁ p₂ : ι → Prop} [Decida
             ((if p₁ t then n₁ - 1 else n₁) * k₁ + (if p₂ t then n₂ - 1 else n₂) * k₂) :=
         fun x _ => ih x.1 (h₁.2 x.1) (h₂.2 x.1) x.2
       refine (isQueryBoundP_bind (hstep t s) hrest).mono ?_
-      by_cases hp₁ : p₁ t <;> by_cases hp₂ : p₂ t <;> simp only [hp₁, hp₂, if_true, if_false]
+      by_cases hp₁ : p₁ t <;> by_cases hp₂ : p₂ t <;> simp only [hp₁, hp₂, ite_true, ite_false]
       · have hn₁ := h₁.1.resolve_left (not_not.mpr hp₁)
         have hn₂ := h₂.1.resolve_left (not_not.mpr hp₂)
         have := aux_mul_le (k := k₁) hn₁
@@ -100,7 +100,7 @@ theorem isQueryBoundP_simulateQ_run_of_step_mul {p : ι → Prop} [DecidablePred
           IsQueryBoundP ((simulateQ impl (mx x.1)).run x.2) q ((if p t then n - 1 else n) * k) :=
         fun x _ => ih x.1 (h.2 x.1) x.2
       refine (isQueryBoundP_bind (hstep t s) hrest).mono ?_
-      by_cases hp : p t <;> simp only [hp, if_true, if_false]
+      by_cases hp : p t <;> simp only [hp, ite_true, ite_false]
       · exact aux_mul_le (h.1.resolve_left (not_not.mpr hp))
       · omega
 

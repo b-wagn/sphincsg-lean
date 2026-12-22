@@ -351,7 +351,7 @@ theorem roStep_strip_gIdx {T : Finset core.W} {W : core.W} (hW : W ∉ T) (ctr :
     Prod.map id (stripF T) <$> (roStep core (gIdx core W ctr)).run s =
       (roStep core (gIdx core W ctr)).run (stripF T s) := by
   have hts : strip T s.cache (gIdx core W ctr) = s.cache (gIdx core W ctr) := by
-    rw [strip_gIdx, if_neg hW]
+    rw [strip_gIdx, ite_eq_right hW]
   rw [roStep_run, roStep_run]
   simp only [stripF, hts]
   rcases s.cache (gIdx core W ctr) with _ | u
@@ -448,10 +448,10 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [
 /-- A computation whose outcomes are all bad gives no good outcome. -/
 theorem probOutput_eq_zero_of_all_bad {α : Type} (x : ProbComp (α × BState core))
     (hx : ∀ z ∈ support x, z.2.2.bad = true) (p : α × BState core) (hp : p.2.2.bad = false) :
-    Pr[= p | x] = 0 := by
-  rw [probOutput_eq_zero_iff]
-  intro hp'
-  have := hx p hp'
+    Pr{let y ← x}[y = p] = 0 := by
+  refine (prEvent_eq_zero_iff _ _).2 fun q hq hqp => ?_
+  subst hqp
+  have := hx q hq
   rw [hp] at this
   exact Bool.false_ne_true this
 
@@ -459,28 +459,28 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [
 /-- Two computations whose outcomes are all bad agree on good outcomes. -/
 theorem probOutput_eq_of_all_bad {α : Type} (x y : ProbComp (α × BState core))
     (hx : ∀ z ∈ support x, z.2.2.bad = true) (hy : ∀ z ∈ support y, z.2.2.bad = true)
-    (p : α × BState core) (hp : p.2.2.bad = false) : Pr[= p | x] = Pr[= p | y] := by
+    (p : α × BState core) (hp : p.2.2.bad = false) : Pr{let y ← x}[y = p] = Pr{let x ← y}[x = p] := by
   rw [probOutput_eq_zero_of_all_bad core x hx p hp, probOutput_eq_zero_of_all_bad core y hy p hp]
 
 omit [Fintype core.Y] [Fintype core.W] in
 /-- **Commutation of `KS` on the stripped state with `KB` then stripping, on good outcomes.** -/
 theorem stepA (t : (advSpec core).Domain) (s : BState core) (hs : InvA s) (hb : s.2.bad = false)
     (p : _ × BState core) (hp : p.2.2.bad = false) :
-    Pr[= p | (KS core t).run (stripB s)] = Pr[= p | stripRun ((KB core t).run s)] := by
+    Pr{let x ← (KS core t).run (stripB s)}[x = p] = Pr{let x ← stripRun ((KB core t).run s)}[x = p] := by
   have hb' : (stripB s).2.bad = false := hb
   rw [KS_run_good core t hb']
   rcases t with (n | (⟨pk, a, xs⟩ | ⟨R, pk, r, m⟩) | ⟨W, ctr⟩) | (⟨⟩ | M)
   · congr 1
-  · congr 1
+  · congr 2
     exact (liftL_stripB core _ _ s (roStep_strip core _ (.inl (.thash pk a xs))
       (fun W ctr h => Sum.inl_ne_inr h) _)).symm
-  · congr 1
+  · congr 2
     exact (liftL_stripB core _ _ s (roStep_strip core _ _ (notGrind_hIdx core R (pk, r, m)) _)).symm
   · -- the adversary's grind query
     simp only [KS₀, KB, StateT.run_bind, StateT.run_get, StateT.run_set, pure_bind, stripB, hb,
       Bool.false_or]
     by_cases hW : W ∈ s.2.tseeds
-    · rw [if_pos hW]
+    · rw [ite_eq_left hW]
       refine probOutput_eq_of_all_bad core _ _ (fun z hz => ?_) (fun z hz => ?_) p hp
       · simp only [StateT.run_bind, StateT.run_set, StateT.run_lift, pure_bind, support_bind,
           support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hz
@@ -489,12 +489,12 @@ theorem stepA (t : (advSpec core).Domain) (s : BState core) (hs : InvA s) (hb : 
       · simp only [stripRun, liftL_run, Functor.map_map, support_map, Set.mem_image] at hz
         obtain ⟨_, _, rfl⟩ := hz
         simp [stripB, hW]
-    · rw [if_neg hW]
-      try simp only [hW, decide_false]
-      congr 1
+    · rw [ite_eq_right hW]
+      simp only [hW, decide_false]
+      congr 2
       exact (liftL_stripB core _ _ (s.1, ⟨insert W s.2.gseeds, s.2.tseeds, false⟩)
         (roStep_strip_gIdx core hW ctr s.1)).symm
-  · congr 1
+  · congr 2
     simp only [KS₀, KB]
     refine (liftL_stripB core _ _ s ?_).symm
     simp only [fReset, StateT.run_bind,liftM_run_StateT', StateT.run_modify,
@@ -502,12 +502,12 @@ theorem stepA (t : (advSpec core).Domain) (s : BState core) (hs : InvA s) (hb : 
     rfl
   · -- the target query
     simp only [KS₀, KB, StateT.run_bind,liftM_run_StateT', StateT.run_get,
-      StateT.run_set, bind_assoc, pure_bind, stripRun, map_bind, probOutput_bind_eq_tsum, stripB,
+      StateT.run_set, bind_assoc, pure_bind, stripRun, map_bind, OracleComp.prEvent_bind_eq_tsum_prEvent, stripB,
       hb, Bool.false_or]
     refine tsum_congr fun W => ?_
     congr 1
     by_cases hW : W ∈ s.2.gseeds ∨ W ∈ s.2.tseeds
-    · rw [if_pos hW]
+    · rw [ite_eq_left hW]
       refine probOutput_eq_of_all_bad core _ _ (fun z hz => ?_) (fun z hz => ?_) p hp
       · simp only [StateT.run_bind, StateT.run_set, StateT.run_pure, pure_bind, support_pure,
           Set.mem_singleton_iff] at hz
@@ -516,11 +516,11 @@ theorem stepA (t : (advSpec core).Domain) (s : BState core) (hs : InvA s) (hb : 
       · simp only [liftL_run, Functor.map_map, support_map, Set.mem_image] at hz
         obtain ⟨_, _, rfl⟩ := hz
         simp [hW]
-    · rw [if_neg hW]
-      try simp only [hW, decide_false]
+    · rw [ite_eq_right hW]
+      simp only [hW, decide_false]
       simp only [StateT.run_bind, StateT.run_set, pure_bind]
       push Not at hW
-      congr 1
+      congr 2
       have hnone : ∀ ctr, s.1.cache (gIdx core W ctr) = none := fun ctr => by
         by_contra h
         have : (s.1.cache (gIdx core W ctr)).isSome := by
@@ -562,11 +562,9 @@ omit [Fintype core.Y] [Fintype core.W] in
 /-- **The real game is bounded by the seedless game until bad.** -/
 theorem winsB_le_seedless (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B gp.params.L)
     (Prep₀ : ITSRGRC.Prepared (Inst gp) gp.params.B) :
-    Pr[WinsB | (simulateQ (KB core) (ext core adv Prep₀)).run (initB core Prep₀)] ≤
-      Pr[fun z => WinsB z ∧ ¬ z.2.2.bad = true |
-        (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] +
-      Pr[fun z => z.2.2.bad = true |
-        (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)] := by
+    Pr{let x ← (simulateQ (KB core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB x] ≤
+      Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[WinsB z ∧ ¬ z.2.2.bad = true] +
+      Pr{let z ← (simulateQ (KS core) (ext core adv Prep₀)).run (initB core Prep₀)}[z.2.2.bad = true] := by
   have h := probEvent_le_kernel_untilBad' (KS core) (KB core) (fun s => pure (stripB s)) InvA
     (fun s => s.2.bad = true) (fun s => s.2.bad = true)
     (fun d s hs => by

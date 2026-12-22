@@ -83,9 +83,9 @@ theorem hmsgSet_empty : hmsgSet core (∅ : Cache core) = ∅ := by
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 theorem seeds_empty : seeds core (∅ : Cache core) = 0 := by
   unfold seeds
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro W
-  rw [if_neg]
+  rw [ite_eq_right]
   rintro ⟨ctr, -, h⟩
   simp [QueryCache.empty_apply] at h
 
@@ -251,25 +251,25 @@ theorem ext_withinBudget (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.B
         fun y => pure (R, M, y)) : OracleComp (advSpec core) _) (IsHmsgQuery core) 1 := by
     intro R M
     have := htail (IsHmsgQuery core) R M
-    rwa [if_pos (by simp [IsHmsgQuery])] at this
+    rwa [ite_eq_left (by simp [IsHmsgQuery])] at this
   have hG0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec core) _) (IsGrindQuery core) 0 := by
     intro R M
     have := htail (IsGrindQuery core) R M
-    rwa [if_neg (by simp [IsGrindQuery])] at this
+    rwa [ite_eq_right (by simp [IsGrindQuery])] at this
   have hR0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec core) _) (IsResetQ core) 0 := by
     intro R M
     have := htail (IsResetQ core) R M
-    rwa [if_neg (by simp [IsResetQ])] at this
+    rwa [ite_eq_right (by simp [IsResetQ])] at this
   have hT0 : ∀ (R : core.Y) (M : HmsgInput core),
       IsQueryBoundP ((liftM ((advSpec core).query (.inl (.inr (hIdx core R M)))) >>=
         fun y => pure (R, M, y)) : OracleComp (advSpec core) _) (IsTargetQ core) 0 := by
     intro R M
     have := htail (IsTargetQ core) R M
-    rwa [if_neg (by simp [IsTargetQ])] at this
+    rwa [ite_eq_right (by simp [IsTargetQ])] at this
   have hRes : IsQueryBoundP (adv.main Prep₀) (IsResetQ core) q₁ :=
     (isQueryBoundP_congr_pred fun t => by
       rcases t with (_ | _) | (_ | _) <;> simp [IsResetQ]).1 (hq Prep₀).1
@@ -305,9 +305,10 @@ theorem itsrgrc_rom_bound (adv : ITSRGRC.Adversary (hmsgProblem core) gp.params.
   rw [advantage_eq]
   refine le_trans ?_ (Φ_init_expect core q₁ q₂ qH qG)
   unfold expect
-  refine ENNReal.tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left ?_ zero_le
+  refine tsum_le_tsum fun Prep₀ => mul_le_mul_of_nonneg_left ?_ zero_le
   -- the winning event implies the cached winning event
-  refine (probEvent_mono (q := fun z => WinsAt z ∧ z.2.cache (hIdx core z.1.1 z.1.2.1) = some z.1.2.2)
+  refine (prEvent_mono_of_support _ _
+    (fun z => WinsAt z ∧ z.2.cache (hIdx core z.1.1 z.1.2.1) = some z.1.2.2)
     fun z hz hw => ⟨hw, ext_support_cache core adv Prep₀ _ z hz⟩).trans ?_
   -- the potential bound
   refine probEvent_le_potential_budget (P₁ := IsHmsgQuery core) (P₂ := IsGrindQuery core)
