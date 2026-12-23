@@ -1,4 +1,4 @@
-import SphincsG.HW.Statements.RomTerm
+import SphincsG.HW.Statements.ItsrgrcBound
 
 /-!
 # Binomial expectations in `ℝ≥0∞`

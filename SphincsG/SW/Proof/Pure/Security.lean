@@ -4,7 +4,7 @@ import SphincsG.SW.Proof.Pure.Reductions.ForsHt
 import SphincsG.SW.Proof.Pure.Reductions.Soundness
 import SphincsG.HW.Statements.Terms
 import SphincsG.HW.Statements.Assumptions.PrfMsg
-import SphincsG.SW.Statements.RomTerm
+import SphincsG.SW.Statements.ItsrgrcsBound
 
 /-!
 # The decomposition statement for the pure-gate scheme (internal to the proof)

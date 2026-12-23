@@ -59,7 +59,7 @@ open SphincsG
 
 /-! ### The bound
 
-The closed form `itsrgrcBound` is defined in `SphincsG.Statements.RomTerm`. This is the first
+The closed form `itsrgrcBound` is defined in `SphincsG.HW.Statements.ItsrgrcBound`. This is the first
 proof of a random-oracle bound on ITSR-GRC; the security statement uses the tighter bound
 `itsrgrc_rom_bound_tight` of `SphincsG.Proof.ITSR.Union` instead, and this theorem is kept as an
 independent result. -/

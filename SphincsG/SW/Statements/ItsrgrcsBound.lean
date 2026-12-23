@@ -1,11 +1,11 @@
 import SphincsG.SW.Statements.Assumptions.ItsrGrcsHmsg
-import SphincsG.HW.Statements.RomTerm
+import SphincsG.HW.Statements.ItsrgrcBound
 
 /-!
-# The ITSR-GRCS term of the software-assisted statement
+# The ITSR-GRCS bound in the random-oracle model
 
 The closed form `itsrgrcsBound` of the random-oracle bound on ITSR-GRCS, the software-assisted
-analogue of the hardware `SphincsG.HW.Statements.RomTerm`. The bound is the theorem
+analogue of the hardware `SphincsG.HW.Statements.ItsrgrcBound`. The bound is the theorem
 `itsrgrcsRomBound` of `Statements/Security.lean`, proved in `SW/Proof/ITSR/RomBound.lean`.
 -/
 

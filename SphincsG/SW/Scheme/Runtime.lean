@@ -45,7 +45,7 @@ The decomposition theorem (`Statements/Security.lean`, `Proof/Main.lean`) is sta
 hash functions `f`: its forgery and soundness terms are read under `fixedArgRuntime core aSpec f`,
 its PRF, ITSR-GRCS and FORS-HT terms under `fixedRuntime core f` (the reductions simulate the
 argument's oracle themselves). It is proved from an arbitrary initial cache `c`. The
-random-oracle bound on ITSR-GRCS (`Statements/RomTerm.lean`) is stated under `romRuntime core ∅`.
+random-oracle bound on ITSR-GRCS (`Statements/ItsrgrcsBound.lean`) is stated under `romRuntime core ∅`.
 `Proof/Main.lean` explains why the scheme's hash functions are fixed in the first theorem and
 random in the second, and why the two cannot be combined inside Lean.
 -/

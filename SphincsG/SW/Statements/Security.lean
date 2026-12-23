@@ -29,7 +29,7 @@ nothing.
    is drawn; the nonce-collision term `C(q_S, 2)/|𝒪|` reads that count.
 2. **`itsrgrcsRomBound`**: with the scheme's hash functions modelled as random oracles, every
    ITSR-GRCS adversary within the budget `(q₁, q₂, q₃, q_H, q_G)` has advantage at most the
-   closed form `itsrgrcsBound` (`Statements/RomTerm.lean`); the bound does not depend on the
+   closed form `itsrgrcsBound` (`Statements/ItsrgrcsBound.lean`); the bound does not depend on the
    number `q₃` of `Finish` queries.
 
 ## Reading of the five terms

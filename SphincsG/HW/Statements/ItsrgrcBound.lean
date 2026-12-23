@@ -2,7 +2,7 @@ import SphincsG.HW.Scheme.Params
 import VCVio
 
 /-!
-# The random-oracle term of the security statement
+# The ITSR-GRC bounds in the random-oracle model
 
 The closed-form term that the random-oracle analysis of interleaved target-subset resilience
 with grind, reset and counter (`Proof/ITSR/`) produces. The security statement
