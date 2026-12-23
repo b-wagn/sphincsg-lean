@@ -13,7 +13,7 @@ has no `sorry` and the headline theorems depend on the axioms `propext`, `Classi
   hash-query bounds of an ITSR adversary.
 * `ITSR/RomBound.lean` — **the random-oracle bound on ITSR-GRC** (`itsrgrc_rom_bound`, the
   statement to cite from the manuscript; its closed form `itsrgrcBound` is in
-  `Statements/RomTerm.lean`, the main theorem's `romTerm` in `Statements/Security.lean`; the seed
+  `Statements/ItsrgrcBound.lean`, the main theorem's `romTerm` in `Statements/Security.lean`; the seed
   term divides by the size of the grind-seed space `core.W = 𝒲` of `Scheme/Core.lean`, the
   landing correction by `2^h |Y|`). Its proof is in `ITSR/Rom/`:
   * `Potential.lean` — the supermartingale method with explicit query budgets

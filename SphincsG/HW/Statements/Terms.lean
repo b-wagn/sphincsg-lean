@@ -3,7 +3,7 @@ import SphincsG.HW.Scheme.SphincsG
 import SphincsG.HW.Statements.Assumptions.PrfMsg
 import SphincsG.HW.Statements.Assumptions.ForsHtCoverage
 import SphincsG.HW.Statements.Reductions
-import SphincsG.HW.Statements.RomTerm
+import SphincsG.HW.Statements.ItsrgrcBound
 
 /-!
 # SPHINCS-G: the quantities of the statements
@@ -13,7 +13,7 @@ of the main theorem (`romTerm`) and the closed-form correctness bound (`correctn
 which the headline theorems `security` (`Statements/Security.lean`) and `correctness`
 (`Statements/Correctness.lean`) are stated. The reductions are explicit programs
 (`Statements/Reductions.lean`); the closed forms of the random-oracle analysis are in
-`Statements/RomTerm.lean`.
+`Statements/ItsrgrcBound.lean`.
 
 ## Resource accounting
 
@@ -95,7 +95,7 @@ structure QueryBudget where
   thash : ℕ
 
 /-- **The random-oracle term** of the main theorem: the tight ITSR-GRC bound `itsrgrcBoundTight`
-(`SphincsG.Statements.RomTerm`) at the adversary's budget, with `q₁ := q.boot` resets and
+(`SphincsG.HW.Statements.ItsrgrcBound`) at the adversary's budget, with `q₁ := q.boot` resets and
 `q₂ := q.sigUpd` target queries; `q.thash` plays no role. -/
 noncomputable def romTerm (gp : ValidatedParams) (cardY cardW : ℕ) (q : QueryBudget) : ℝ≥0∞ :=
   itsrgrcBoundTight gp.params.toParams gp.params.B gp.params.L q.boot q.sigUpd q.hmsg q.grind

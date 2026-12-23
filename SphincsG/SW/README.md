@@ -64,7 +64,7 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
   Statements/Reductions/{Itsr,ForsHt,Soundness}.lean   B₂ `itsrsReductionSW` (`itsrsTranslate`,
                              `itsrsFinish`), B₃ `forsHtReductionSW` (`fhsTranslate`, `fhsFinish`),
                              S `soundnessAdvSW` (`sndImpl`, `sndFinish`)
-  Statements/RomTerm.lean    `itsrgrcsBound` (closed form)
+  Statements/ItsrgrcsBound.lean `itsrgrcsBound` (closed form)
   Statements/Terms.lean      `QueryBudgetSW`, `WithinBudgetSW`
   Statements/Security.lean   the headline theorems `security` (the decomposition at `fullCache f`,
                              ∀ f) and `itsrgrcsRomBound`

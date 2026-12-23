@@ -73,7 +73,8 @@ Both variants have the same four layers. `Model/` and `Scheme/` never import `Pr
     (`Correctness.lean`), and what they are stated with: the assumptions (`PRF_msg` is a PRF;
     coverage unforgeability of FORS and the hypertree, the part shared with SPHINCS+), the
     reductions (`Reductions.lean`), the query budget, the random-oracle term and the correctness
-    bound (`Terms.lean`), and the closed forms of the random-oracle analysis (`RomTerm.lean`).
+    bound (`Terms.lean`), and the closed forms of the random-oracle analysis (`ItsrgrcBound.lean`;
+    `ItsrgrcsBound.lean` on the software-assisted side).
   * `Proof/`: ITSR with grind and reset (`ITSR/`, the novel notion, its instantiation and its
     random-oracle bounds), the decomposition `forgery ≤ PRF + seed collision + ITSR-GRC + FORS-HT`
     (`Decomposition.lean`), the query bounds of the reductions, the proofs of the headline

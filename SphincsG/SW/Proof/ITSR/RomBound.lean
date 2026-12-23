@@ -1,5 +1,5 @@
 import SphincsG.SW.Proof.ITSR.Rom.Start
-import SphincsG.SW.Statements.RomTerm
+import SphincsG.SW.Statements.ItsrgrcsBound
 
 /-!
 # The ITSR-GRCS bound in the random-oracle model

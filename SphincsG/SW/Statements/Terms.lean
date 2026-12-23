@@ -3,7 +3,7 @@ import SphincsG.SW.Statements.Reductions.ForsHt
 import SphincsG.SW.Statements.Reductions.Soundness
 import SphincsG.HW.Statements.Terms
 import SphincsG.HW.Statements.Assumptions.PrfMsg
-import SphincsG.SW.Statements.RomTerm
+import SphincsG.SW.Statements.ItsrgrcsBound
 
 /-!
 # SPHINCS-G software-assisted: the quantities of the statements
@@ -11,7 +11,7 @@ import SphincsG.SW.Statements.RomTerm
 The query budget of a software-assisted forgery adversary (`QueryBudgetSW`, `WithinBudgetSW`)
 and the query predicates with which the headline theorems of `Statements/Security.lean` are
 stated. The reductions are explicit programs (`Statements/Reductions*.lean`); the closed form of
-the random-oracle bound on ITSR-GRCS is `itsrgrcsBound` (`Statements/RomTerm.lean`).
+the random-oracle bound on ITSR-GRCS is `itsrgrcsBound` (`Statements/ItsrgrcsBound.lean`).
 -/
 
 open OracleComp OracleSpec SLHDSA ENNReal

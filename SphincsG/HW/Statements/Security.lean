@@ -23,7 +23,7 @@ together with the query bounds of `B₁(A)` and `B₃(A)` (`q_S` function querie
 * `Adv^ForsHt` is the coverage-unforgeability assumption on FORS + hypertree, the part of the
   analysis shared with SPHINCS+ (`Statements/Assumptions/ForsHtCoverage.lean`).
 * `romTerm` is a closed-form function of the parameters `h, a, k, B, L`, of `|Y|`, `|𝒲|` and of the
-  query budget (`Statements/Terms.lean`, `Statements/RomTerm.lean`, `itsrgrcBoundTight`). It is
+  query budget (`Statements/Terms.lean`, `Statements/ItsrgrcBound.lean`, `itsrgrcBoundTight`). It is
   what the random-oracle analysis of the *novel* part (interleaved target-subset resilience with
   grind and reset, `Proof/ITSR/Union/`) produces. It does not depend on `q.thash`: the `T_ℓ`
   queries only matter for the FORS-HT assumption, which is read at B₃'s budget.

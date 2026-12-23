@@ -7,7 +7,7 @@ import SphincsG.HW.Scheme.SphincsG
 import SphincsG.HW.Statements.Assumptions.PrfMsg
 import SphincsG.HW.Statements.Assumptions.ForsHtCoverage
 import SphincsG.HW.Statements.Reductions
-import SphincsG.HW.Statements.RomTerm
+import SphincsG.HW.Statements.ItsrgrcBound
 import SphincsG.HW.Statements.Terms
 import SphincsG.HW.Proof.Infrastructure
 import SphincsG.HW.Proof.ITSR.GrindResetCounter
@@ -81,7 +81,7 @@ import SphincsG.SW.Statements.Reductions
 import SphincsG.SW.Statements.Reductions.ForsHt
 import SphincsG.SW.Statements.Reductions.Itsr
 import SphincsG.SW.Statements.Reductions.Soundness
-import SphincsG.SW.Statements.RomTerm
+import SphincsG.SW.Statements.ItsrgrcsBound
 import SphincsG.SW.Statements.Terms
 import SphincsG.SW.Proof.Rom
 import SphincsG.SW.Proof.Pure.ArgSoundness

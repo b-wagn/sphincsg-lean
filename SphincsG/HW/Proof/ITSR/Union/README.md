@@ -3,7 +3,7 @@
 > **Path note (2026-10-29).** The hardware-only development moved from `SphincsG/{Model,Scheme,Statements,Proof}/` to `SphincsG/HW/{Model,Scheme,Statements,Proof}/` (module names `SphincsG.HW.*`; Lean namespaces unchanged). Relative paths such as `Proof/ITSR/Union/` below are relative to `SphincsG/HW/`. The software-assisted variant lives in `SphincsG/SW/` (see its README).
 
 This directory proves the random-oracle bound on ITSR-GRC used by the main theorem
-(`itsrgrcBoundTight` in `SphincsG/Statements/RomTerm.lean`, read as `romTerm` by the security
+(`itsrgrcBoundTight` in `SphincsG/HW/Statements/ItsrgrcBound.lean`, read as `romTerm` by the security
 statement), in which the covering term is multiplied by
 `(q_H + 1)(1 + L q₂ / (|Y| - (q_H + 1 + q₂)))` instead of by the number of candidates
 `q_H + 1 + L q₂` of the first potential-method proof in `../Rom/` (`../RomBound.lean`), which is
