@@ -17,11 +17,11 @@ beyond what the predicate allows. Everything generic is reused from
 `SphincsG.HW.Proof.QueryBounds.Basic`.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   {Pf : Type}

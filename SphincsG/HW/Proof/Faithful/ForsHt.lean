@@ -12,9 +12,9 @@ experiments are equal as programs.
 
 open OracleComp OracleSpec SLHDSA ENNReal
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -163,4 +163,4 @@ theorem fh_advantage_eq (adv : WSHS.UnforgeableAdversary (romScheme core)) :
   rw [hset, (runtime core).evalDist_map _ Measurable.of_discrete, Measure.map_apply
     Measurable.of_discrete MeasurableSet.of_discrete]
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

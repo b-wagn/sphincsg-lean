@@ -1,13 +1,12 @@
 import SphincsG.SW.Proof.Internalize.Simulation
 import SphincsG.SW.Proof.Pure.PrfHop
-import SphincsG.SW.Statements.Reductions.Itsr
-import SphincsG.SW.Statements.Reductions.ForsHt
+import SphincsG.SW.Reductions
 
 /-!
 # The reductions of the statement are the pure-gate reductions on the internalized forger
 
 The reductions `B₁`, `B₂`, `B₃` of the main theorem are defined directly
-(`Statements/Reductions*.lean`): each simulates the argument's oracle by lazy sampling and runs
+(`Reductions.lean`): each simulates the argument's oracle by lazy sampling and runs
 the verifier on its table. The pure-gate decomposition (`Proof/Pure/`), applied to the verdict
 gate and the internalized forger (`Proof/Internalize/Device.lean`), speaks about the pure-gate
 reductions on `internalize A`. This file shows that the two are **equal as programs**:
@@ -23,11 +22,11 @@ So advantages and query bounds of the direct reductions are those given by the p
 decomposition.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

@@ -1,5 +1,5 @@
 import SphincsG.SW.Proof.Pure.Main
-import SphincsG.SW.Proof.ITSR.RomBound
+import SphincsG.ITSR.ITSRGRCS.Proof.RomBound
 import SphincsG.SW.Proof.Internalize.Reductions
 import SphincsG.SW.Proof.Internalize.Soundness
 import SphincsG.SW.Proof.Internalize.QueryBounds
@@ -7,15 +7,15 @@ import SphincsG.SW.Proof.Internalize.QueryBounds
 /-!
 # The main theorems (software-assisted)
 
-The proofs of the headline theorems `security` and `itsrgrcsRomBound` of
-`Statements/Security.lean`, whose statements are written out there, and the heuristic
-composition of the two.
+The proof of the headline theorem `security` of `Statement.lean`, whose statement is written
+out there, and its heuristic composition with the random-oracle bound `ITSRGRCS.romBound` on
+ITSR-GRCS (`ITSR/ITSRGRCS/Bound.lean`).
 
-The software-assisted scheme `scheme core aSpec arg` (`Scheme/SphincsGSW.lean`) uses an argument
+The software-assisted scheme `scheme core aSpec arg` (`Scheme.lean`) uses an argument
 system whose prover and verifier have access to a random oracle `aSpec` of their own (`NIArg`,
-`Scheme/Argument.lean`). This oracle is used only inside the argument system; it is not one of
-the scheme's hash functions (`T_ℓ`, `H_msg`, `H^grind`). Two theorems, under two different
-treatments of the scheme's hash functions (`Scheme/Runtime.lean`):
+`Scheme.lean`). This oracle is used only inside the argument system; it is not one of
+the scheme's hash functions (`T_ℓ`, `H_msg`, `H^grind`). Two statements, under two different
+treatments of the scheme's hash functions (`Scheme.lean`):
 
 1. **`security`** (the decomposition): for every fixed instantiation `f`
    of the scheme's hash functions, with the argument's oracle a random oracle
@@ -26,7 +26,8 @@ treatments of the scheme's hash functions (`Scheme/Runtime.lean`):
 
    with the reductions' query bounds. It is the instance at the total cache of `f` of
    `decomposition`, which holds from every initial cache of the scheme's hash oracles.
-2. **`itsrgrcsRomBound`** (proved in `Proof/ITSR/RomBound.lean`): with the
+2. **`ITSRGRCS.romBound`** (`ITSR/ITSRGRCS/Bound.lean`, proved in
+   `ITSR/ITSRGRCS/Proof/RomBound.lean`): with the
    scheme's hash functions modelled as random oracles, every ITSR-GRCS adversary within the
    budget `(q₁, q₂, q_H, q_G)` has advantage at most the closed form `itsrgrcsBound`.
 
@@ -48,11 +49,11 @@ have a false statement with an accepting proof hardwired.
 
 By types, the language does not depend on the argument's oracle and the verifier makes no oracle
 query to the scheme's hash functions. The second fact concerns the oracle interface only: under
-a fixed `f` a verifier may evaluate `f` itself (`Scheme/Argument.lean`). That the argument's
+a fixed `f` a verifier may evaluate `f` itself (`Scheme.lean`). That the argument's
 oracle is independent of the scheme's hash functions is a modelling assumption
-(`Scheme/Runtime.lean`); an argument system with a common reference string is not covered.
+(`Scheme.lean`); an argument system with a common reference string is not covered.
 
-## Why the scheme's hash functions are fixed in theorem 1
+## Why the scheme's hash functions are fixed in `security`
 
 A language of first hits defined by *random* `H_msg`/`H^grind` cannot have a sound and complete
 argument whose verifier does not query those oracles: an adversary runs the honest prover under
@@ -62,10 +63,10 @@ the software reports the second hit and proves it under the oracle in which the 
 resampled to a miss, a verifier making `k` queries notices with probability at most `k / ctr₂`,
 `ctr₂` the reported counter.
 (In general, relativized succinct arguments do not exist in the random-oracle model: Barbara,
-Chiesa and Guan, TCC 2025.) So in theorem 1 the language is the fixed language under `f`, and
+Chiesa and Guan, TCC 2025.) So in `security` the language is the fixed language under `f`, and
 the random oracle of the argument system is a different oracle.
 
-## Why the two theorems do not compose in Lean
+## Why the two statements do not compose in Lean
 
 Plugging 2 into 1 needs the ITSR-GRCS term of 1 to be bounded for the *fixed* `f`, while 2
 bounds it for *random* hash functions. The composition is therefore a **heuristic**: ITSR-GRCS
@@ -89,7 +90,7 @@ fixed `f`, a running-time statement (the dead grind adds `q_F · L` evaluations)
 the hybrid's local grind (at most `L` attempts per second move) besides its `q_S` function
 queries.
 
-## How theorem 1 is proved
+## How `security` is proved
 
 The first hop moves the argument's oracle into the forger (`Proof/Internalize/`): `internalize A`
 simulates the argument's oracle by lazy sampling, evaluates the verifier itself and submits the
@@ -104,7 +105,7 @@ proof:
   (`forgeExperiment_internalize`), and likewise for the instrumented games of the soundness
   adversaries;
 * `Proof/Internalize/Reductions.lean`: the reductions `B₁`, `B₂`, `B₃` of the statement
-  (`Statements/Reductions*.lean`) are, as programs, the pure-gate reductions applied to
+  (`Reductions.lean`) are, as programs, the pure-gate reductions applied to
   `internalize A`;
 * `Proof/Internalize/Replay.lean`, `Soundness.lean`: whenever the pure-gate soundness adversary
   has recorded a break, `S(A)` has recorded the same statement with a proof that the verifier
@@ -114,11 +115,11 @@ proof:
   queries as `A`; the query bounds of `S(A)`.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -152,8 +153,8 @@ theorem decomposition [Nonempty Pf]
           (q.arg + q.sig1 * v)) ∧
       (prfReductionSW core aSpec arg adv c).IsQueryBoundP (· matches .inr _) q.sig0 ∧
       (itsrsReductionSW core aSpec arg adv).QueryBound q.boot q.sig0 q.sig1 ∧
-      SW.ITSR.HmsgQueryBound (itsrsReductionSW core aSpec arg adv) q.hmsg ∧
-      SW.ITSR.GrindQueryBound (itsrsReductionSW core aSpec arg adv) q.grind ∧
+      ITSRGRCS.HmsgQueryBound (itsrsReductionSW core aSpec arg adv) q.hmsg ∧
+      ITSRGRCS.GrindQueryBound (itsrsReductionSW core aSpec arg adv) q.grind ∧
       (forsHtReductionSW core aSpec arg adv).QueryBound
         (gp.params.B * (q.boot + 1) + q.sig1) q.sig1 ∧
       ∀ pk, ((forsHtReductionSW core aSpec arg adv).main pk).IsQueryBoundP (IsThashQuery core)

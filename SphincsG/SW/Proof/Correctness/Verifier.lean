@@ -23,11 +23,11 @@ evaluates the pure grind to the same hit (`grindFrom_agrees`), and the statement
 the language of first hits under every such function.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR.ITSRGRCS.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]

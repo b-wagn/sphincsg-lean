@@ -9,10 +9,10 @@ succeeds with exactly the probability of the hardware-only scheme's** on the sam
 (`correctnessExperiment_eq_hw`, from `abortProbability_eq_hw`): under the lazy random oracle of
 the scheme's hash functions started from any cache `c`, with the argument's oracle a random
 oracle, for an argument system complete under `argRuntime core aSpec c`. The headline theorem
-`SphincsG.SW.correctness` (`Statements/Correctness.lean`) is the instance `c = fullCache core f`:
+`SphincsG.SW.correctness` (`Statement.lean`) is the instance `c = fullCache core f`:
 fixed hash functions `f`, an argument complete for the language of first hits under `f`. (The
 instance `c = ∅` would ask for completeness under every instantiation of the hash functions,
-which no argument that is sound for a fixed instantiation satisfies, `Scheme/Argument.lean`.)
+which no argument that is sound for a fixed instantiation satisfies, `Scheme.lean`.)
 
 An honest interaction of the software-assisted scheme consists of the moves of
 `SignAndUpdate` of the hardware-only scheme (the seed, the grind, the FORS signature and the
@@ -39,11 +39,11 @@ holds the public key and the hardware's prepared list and that no session is pen
 the hash cache extends the initial one.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR.ITSRGRCS.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
@@ -64,14 +64,14 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
 without the counter of the hit. -/
 theorem grindFrom_eq_map (pk : PublicKeyCore core) (hst : HwState gp core) (msg : List Byte)
     (W : core.W) :
-    ∀ ctr fuel, (SphincsG.grindFrom core pk hst msg W ctr fuel : m _) =
-      SW.grindFrom core pk (insts hst) msg W ctr fuel >>= fun hit =>
+    ∀ ctr fuel, (SphincsG.HW.grindFrom core pk hst msg W ctr fuel : m _) =
+      SphincsG.grindFrom core pk (insts hst) msg W ctr fuel >>= fun hit =>
         pure (hit.map fun h => (h.2.1, h.2.2.1, h.2.2.2))
-  | _, 0 => by simp [SphincsG.grindFrom, SW.grindFrom]
+  | _, 0 => by simp [SphincsG.HW.grindFrom, SphincsG.grindFrom]
   | ctr, fuel + 1 => by
-      simp only [SphincsG.grindFrom, SW.grindFrom, bind_assoc]
-      rw [show SphincsG.grindStep core pk hst msg W ctr =
-        (SW.grindStep core pk (insts hst) msg W ctr : m _) from rfl]
+      simp only [SphincsG.HW.grindFrom, SphincsG.grindFrom, bind_assoc]
+      rw [show SphincsG.HW.grindStep core pk hst msg W ctr =
+        (SphincsG.grindStep core pk (insts hst) msg W ctr : m _) from rfl]
       refine bind_congr fun z => ?_
       rcases z with ⟨R, d, _ | i⟩
       · exact grindFrom_eq_map pk hst msg W (ctr + 1) fuel
@@ -97,14 +97,14 @@ instances of the list, the tail. -/
 theorem signAndUpdate_eq (sk : SecretKeyCore core) (prep : HwState gp core) (msg : List Byte) :
     (signAndUpdate core sk prep msg : m _) = (do
       let W ← seedPrf core sk msg
-      let hit ← SW.grind core (SecretKeyCore.pk core sk) (insts prep) msg W
+      let hit ← SphincsG.grind core (SecretKeyCore.pk core sk) (insts prep) msg W
       match hit with
       | none => pure none
       | some (_, i, R, d) =>
           let t ← hitTail core sk prep (i, R, d)
           pure (some (t.1, prep.set i t.2))) := by
-  simp only [signAndUpdate, signAndUpdateWith, signFromSeed, SphincsG.grind, grindFrom_eq_map,
-    SW.grind, bind_assoc]
+  simp only [signAndUpdate, signAndUpdateWith, signFromSeed, SphincsG.HW.grind, grindFrom_eq_map,
+    SphincsG.grind, bind_assoc]
   refine bind_congr fun W => ?_
   refine bind_congr fun hit => ?_
   rcases hit with _ | ⟨ctr, i, R, d⟩
@@ -182,7 +182,7 @@ theorem roInImpl_interact_run (sk : SecretKeyCore core) (prep : HwState gp core)
     (simulateQ (roInImpl core aSpec) ((scheme core aSpec arg).interact sk
       ⟨SecretKeyCore.pk core sk, prep⟩ ⟨prep, none⟩ msg)).run a = (do
       let W ← seedPrf core sk msg
-      let hit ← SW.grind core (SecretKeyCore.pk core sk) (insts prep) msg W
+      let hit ← SphincsG.grind core (SecretKeyCore.pk core sk) (insts prep) msg W
       match hit with
       | none => pure (none, a)
       | some (ctr, i, _, _) =>
@@ -204,7 +204,7 @@ theorem roInImpl_interact_run (sk : SecretKeyCore core) (prep : HwState gp core)
             else pure (none, q.2)
           else pure (none, p.2)) := by
   simp only [WSSHS.interact, scheme_hwSign₀, scheme_swSign₀, scheme_hwSign₁, scheme_swSign₁,
-    hwSign₀, hwSign₀With, swSign₀, hwSign₁, hwSign₁With, hwFinish_eq, SW.grind, simulateQ_bind,
+    hwSign₀, hwSign₀With, swSign₀, hwSign₁, hwSign₁With, hwFinish_eq, SphincsG.grind, simulateQ_bind,
     StateT.run_bind, roInImpl_embed_run, bind_map_left, pure_bind, bind_assoc]
   refine bind_congr fun W => ?_
   refine bind_congr fun hit => ?_
@@ -351,12 +351,12 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType core.Y
 call accessed by projections. -/
 theorem signAllHW_cons (sk : SecretKeyCore core) (prep : HwState gp core) (msg : List Byte)
     (msgs : List (List Byte)) :
-    (_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).signAll sk prep (msg :: msgs) =
+    (_root_.SphincsG.HW.scheme (m := OracleComp (romSpec core)) core).signAll sk prep (msg :: msgs) =
       signAndUpdate core sk prep msg >>= fun r =>
         match r with
-        | none => (_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).signAll sk prep
+        | none => (_root_.SphincsG.HW.scheme (m := OracleComp (romSpec core)) core).signAll sk prep
             msgs >>= fun x => pure (none :: x.1, x.2)
-        | some (σ, hst') => (_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).signAll
+        | some (σ, hst') => (_root_.SphincsG.HW.scheme (m := OracleComp (romSpec core)) core).signAll
             sk hst' msgs >>= fun x => pure (some σ :: x.1, x.2) := by
   simp only [WSHS.signAll, scheme_signAndUpdate]
   refine bind_congr fun r => ?_
@@ -380,7 +380,7 @@ theorem signAll_evalDist_eq (c₀ : (hashSpec core).QueryCache) (hc : CompleteFr
         sk ⟨SecretKeyCore.pk core sk, prep⟩ ⟨prep, none⟩ msgs)).run a >>= fun q =>
           (pure (K (q.1.1.all Option.isSome)) : OracleComp (romSpec core) Bool))).run' c] =
       𝒟[(simulateQ (Hrom core)
-          ((_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).signAll sk prep msgs >>=
+          ((_root_.SphincsG.HW.scheme (m := OracleComp (romSpec core)) core).signAll sk prep msgs >>=
             fun q => (pure (K (q.1.all Option.isSome)) : OracleComp (romSpec core) Bool))).run' c]
   | [], prep, K, a, c, _ => by
       simp only [WSSHS.signAll, WSHS.signAll, simulateQ_pure, StateT.run_pure, pure_bind,
@@ -410,13 +410,13 @@ theorem abortFree_evalDist_eq (c : (hashSpec core).QueryCache)
     𝒟[(simulateQ (argWorldImpl core aSpec)
         ((scheme core aSpec arg).abortFreeExperiment msgs)).run' (c, ∅)] =
       𝒟[(simulateQ (Hrom core)
-        ((_root_.SphincsG.scheme (m := OracleComp (romSpec core)) core).abortFreeExperiment
+        ((_root_.SphincsG.HW.scheme (m := OracleComp (romSpec core)) core).abortFreeExperiment
           msgs)).run' c] := by
   have hc' := completeFrom_of_complete core aSpec arg c hc
   rw [StateT.run'_eq, argWorldImpl_run, Functor.map_map]
   simp only [WSSHS.abortFreeExperiment, WSHS.abortFreeExperiment, SphincsG.SW.Proof.scheme_keygen,
-    SphincsG.SW.Proof.scheme_hwBoot, scheme_swBoot, _root_.SphincsG.Proof.scheme_keygen,
-    _root_.SphincsG.Proof.scheme_boot, hwBoot, swBoot, simulateQ_bind, StateT.run_bind,
+    SphincsG.SW.Proof.scheme_hwBoot, scheme_swBoot, _root_.SphincsG.HW.Proof.scheme_keygen,
+    _root_.SphincsG.HW.Proof.scheme_boot, hwBoot, swBoot, simulateQ_bind, StateT.run_bind,
     roInImpl_embed_run, bind_map_left, bind_assoc, pure_bind, simulateQ_pure, StateT.run_pure,
     StateT.run'_eq, map_bind]
   refine evalDist_bind_congr_of_support _ _ _ fun k hk => ?_
@@ -434,8 +434,8 @@ scheme**, under the lazy random oracle from any cache `c`, with an argument syst
 theorem abortProbability_eq_hw (c : (hashSpec core).QueryCache)
     (hc : arg.Complete (grindLang core) (argRuntime core aSpec c)) (msgs : List (List Byte)) :
     SphincsG.SW.Proof.abortProbability core aSpec arg c msgs =
-      _root_.SphincsG.Proof.abortProbability core c msgs := by
-  rw [SphincsG.SW.Proof.abortProbability, _root_.SphincsG.Proof.abortProbability,
+      _root_.SphincsG.HW.Proof.abortProbability core c msgs := by
+  rw [SphincsG.SW.Proof.abortProbability, _root_.SphincsG.HW.Proof.abortProbability,
     argRuntime_evalDist, ProbCompRuntime.rom_evalDist, abortFree_evalDist_eq core aSpec arg c hc]
 
 /-- The abort-free experiment succeeds with probability one minus the abort probability. -/
@@ -458,7 +458,7 @@ theorem correctnessExperiment_eq_hw (c : (hashSpec core).QueryCache)
   rw [SphincsG.SW.Proof.correctnessExperiment_eq_abortFree, abortFree_true_eq,
     abortProbability_eq_hw core aSpec arg c hc]
   show _ = (ProbCompRuntime.rom (hashSpec core) c).evalDist
-    ((_root_.SphincsG.scheme core).correctnessExperiment msgs) {true}
-  rw [_root_.SphincsG.Proof.correctnessExperiment_eq_abortFree, Corr.abortFree_true_eq]
+    ((_root_.SphincsG.HW.scheme core).correctnessExperiment msgs) {true}
+  rw [_root_.SphincsG.HW.Proof.correctnessExperiment_eq_abortFree, Corr.abortFree_true_eq]
 
 end SphincsG.SW.Proof

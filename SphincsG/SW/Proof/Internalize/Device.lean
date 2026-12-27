@@ -1,9 +1,9 @@
-import SphincsG.SW.Scheme.SphincsGSW
-import SphincsG.SW.Statements.Assumptions.ArgSoundness
+import SphincsG.SW.Scheme
+import SphincsG.SW.Assumptions
 import SphincsG.SW.Proof.Pure.Reductions.Itsr
 import SphincsG.SW.Proof.Pure.Reductions.ForsHt
 import SphincsG.SW.Proof.Pure.Reductions.Soundness
-import SphincsG.SW.Statements.Reductions.Soundness
+import SphincsG.SW.Reductions
 
 /-!
 # The verdict gate and the internalized forger (internal to the proof)
@@ -27,15 +27,15 @@ uses to reproduce the behaviour of the hardware of the scheme. The accepting val
 the pure-gate development outputs when it has recorded nothing, is a rejected one.
 
 Nothing here is part of the statement of the main theorem: the reductions of the statement
-(`Statements/Reductions*.lean`) are defined directly, and `Proof/Internalize/Reductions.lean`
+(`Reductions.lean`) are defined directly, and `Proof/Internalize/Reductions.lean`
 shows that they are the pure-gate reductions applied to `internalize A`.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.HW
 
 namespace SphincsG.SW
 
-open SphincsG SphincsG.SW SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

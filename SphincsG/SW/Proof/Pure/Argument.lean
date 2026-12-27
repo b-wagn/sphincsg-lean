@@ -13,7 +13,7 @@ argument oracle. The decomposition is proved for an arbitrary pure gate (`decomp
 and the main theorem applies it to the gate that reads a verdict bit computed by the forger
 (`verdictArg`, `Proof/Internalize/Device.lean`).
 
-A pure gate is not the argument system of the scheme (that is `NIArg`, `Scheme/Argument.lean`),
+A pure gate is not the argument system of the scheme (that is `NIArg`, `Scheme.lean`),
 and the soundness game of a pure gate (`Proof/Pure/ArgSoundness.lean`) is not an assumption of
 the main theorem: it is bounded by the soundness of the argument system in the random-oracle
 model of its own oracle (`Proof/Internalize/Soundness.lean`).

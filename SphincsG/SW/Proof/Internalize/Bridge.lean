@@ -1,10 +1,10 @@
-import SphincsG.SW.Scheme.Runtime
-import SphincsG.HW.Proof.Infrastructure
+import SphincsG.SW.Scheme
+import SphincsG.Core.Proof.Infrastructure
 
 /-!
 # The argument's oracle inside the scheme's world
 
-The runtime of the world with the argument's oracle (`argRuntime`, `Scheme/Runtime.lean`)
+The runtime of the world with the argument's oracle (`argRuntime`, `Scheme.lean`)
 answers the argument's oracle by a lazy random oracle next to the scheme's hash oracles. This
 file moves that lazy sampling *into the program*: `roInImpl` interprets a program of the world
 `romSpec core + aSpec` as a program of the scheme's world `romSpec core` that carries the table
@@ -16,11 +16,11 @@ This is what lets the decomposition for `scheme` be derived from the pure-gate d
 (`Proof/Pure/`), which lives in the scheme's world.
 -/
 
-open OracleComp OracleSpec SLHDSA MeasureTheory
+open OracleComp OracleSpec SLHDSA MeasureTheory SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]

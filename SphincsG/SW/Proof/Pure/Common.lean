@@ -17,11 +17,11 @@ file adds the analogues of `projHt`/`jBootFold_run` for the software-assisted jo
 does, writing only the `HtSign` log.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

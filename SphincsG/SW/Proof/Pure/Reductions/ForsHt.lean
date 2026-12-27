@@ -26,11 +26,11 @@ hardware development are reused):
 * From `A`'s forgery it outputs the FORS-HT part `(I*, md*, σ_F*, σ_HT*)` of the forged signature.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.HW
 
 namespace SphincsG.SW
 
-open SphincsG SphincsG.SW SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

@@ -1,18 +1,18 @@
-import SphincsG.SW.Scheme.SphincsGSW
+import SphincsG.SW.Scheme
 import SphincsG.SW.Proof.Pure.Argument
 
 /-!
 # The pure-gate scheme (internal to the proof)
 
 The intermediate scheme of the security proof (`Proof/PLAN.md` §13): the software-assisted
-protocol of `Scheme/SphincsGSW.lean` in the scheme's world `romSpec core`, without the argument's
+protocol of `Scheme.lean` in the scheme's world `romSpec core`, without the argument's
 oracle, where the second hardware move is gated by a *pure* predicate on the statement and the
 submitted value (`PureArg`, `Proof/Pure/Argument.lean`). The decomposition is proved for this
 scheme for an arbitrary pure gate (`Proof/Pure/`), and applied to the gate that reads a verdict
 bit (`Proof/Internalize/`). Nothing here is part of the statement of the main theorem.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.HW
 
 namespace SphincsG.SW
 

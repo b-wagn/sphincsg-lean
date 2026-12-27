@@ -2,7 +2,7 @@ import SphincsG
 
 /-!
 A check, not an assumption: this file adds no axiom and no declaration. It fails to build if a
-headline theorem (`Statements/`), one of the main intermediate results, or any declaration of any
+headline theorem (`Statement.lean` of each variant, `Bound.lean` of each ITSR notion), one of the main intermediate results, or any declaration of any
 module of the development (every module under `SphincsG`) depends on an axiom other than
 `propext`, `Classical.choice` and `Quot.sound`: for instance the `sorryAx` of `sorry` or the
 `Lean.ofReduceBool` of `native_decide`. Run by `lake build` (library `Checks`, `lakefile.toml`).
@@ -28,9 +28,9 @@ module of the development (every module under `SphincsG`) depends on an axiom ot
 #guard_msgs in
 #print axioms SphincsG.SW.Proof.abortProbability_eq_hw
 
-/-- info: 'SphincsG.SW.itsrgrcsRomBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.ITSR.ITSRGRCS.romBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.SW.itsrgrcsRomBound
+#print axioms SphincsG.ITSR.ITSRGRCS.romBound
 
 /-- info: 'SphincsG.SW.Proof.forgeAdvantage_le_of_itsrgrcs_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -68,33 +68,41 @@ module of the development (every module under `SphincsG`) depends on an axiom ot
 #guard_msgs in
 #print axioms SphincsG.SW.Proof.decompositionPure
 
-/-- info: 'SphincsG.security' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.HW.security' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.security
+#print axioms SphincsG.HW.security
 
-/-- info: 'SphincsG.correctness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.HW.securityRom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.correctness
+#print axioms SphincsG.HW.securityRom
 
-/-- info: 'SphincsG.Proof.Corr.tableAbortProbability_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.ITSR.ITSRGRC.romBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.Proof.Corr.tableAbortProbability_le
+#print axioms SphincsG.ITSR.ITSRGRC.romBound
 
-/-- info: 'SphincsG.Proof.abortProbability_le_table' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.HW.correctness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.Proof.abortProbability_le_table
+#print axioms SphincsG.HW.correctness
 
-/-- info: 'SphincsG.Proof.correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.HW.Proof.Corr.tableAbortProbability_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.Proof.correct
+#print axioms SphincsG.HW.Proof.Corr.tableAbortProbability_le
 
-/-- info: 'SphincsG.Proof.correct_runtime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.HW.Proof.abortProbability_le_table' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.Proof.correct_runtime
+#print axioms SphincsG.HW.Proof.abortProbability_le_table
 
-/-- info: 'SphincsG.Proof.correctnessExperiment_eq_abortFree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SphincsG.HW.Proof.correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms SphincsG.Proof.correctnessExperiment_eq_abortFree
+#print axioms SphincsG.HW.Proof.correct
+
+/-- info: 'SphincsG.HW.Proof.correct_runtime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms SphincsG.HW.Proof.correct_runtime
+
+/-- info: 'SphincsG.HW.Proof.correctnessExperiment_eq_abortFree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms SphincsG.HW.Proof.correctnessExperiment_eq_abortFree
 
 /-- info: 'SphincsG.SW.Proof.correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

@@ -1,6 +1,7 @@
 import SphincsG.SW.Proof.Pure.Common
 import SphincsG.SW.Proof.Pure.Reductions.Itsr
 import SphincsG.SW.Proof.Pure.Faithful.DeadGame
+import SphincsG.ITSR.ITSRGRCS.Proof.Replay
 
 /-!
 # Faithfulness of B₂ (software-assisted): the ITSR-GRCS game with `B₂` is the ITSR marginal of
@@ -33,11 +34,11 @@ the initial hardware state by pre-signing (`fi_boot_run_eq`); its sample is comm
 generation at the distribution level (`itsrs_advantage_eq`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR SphincsG.ITSR.ITSRGRCS.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -94,36 +95,6 @@ theorem fi_insts_ofFn (Is : Vector (ForsInstance gp.params.toParams) gp.params.B
     (σs : Vector (GeneralHypertree.Signature gp.slh core) gp.params.B) :
     insts (Vector.ofFn fun i => (⟨Is[i], σs[i]⟩ : Prepared gp core)) = Is :=
   Vector.ext fun i hi => by simp [insts]
-
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType (Bytes gp.params.toParams.m)] in
-/-- The game's counter loop, run on a projected state, is the scheme's grind over the instance
-list followed by the bookkeeping of a hit. -/
-theorem fi_grindLoop_run_eq (pk : PublicKeyCore core) (Is : Instances gp) (msg : List Byte)
-    (W : core.W) (Qi : ITSRGRC.Transcript core.Y (HmsgInput core) (Bytes gp.params.toParams.m)) :
-    ∀ (ctr fuel : ℕ),
-    (ITSRGRC.grindLoop (hmsgProblem core) gp.params.B (pk.pkSeed, pk.pkRoot, msg) W ctr fuel).run
-        (Is, Qi) =
-      (do
-        let hit ← (grindFrom core pk Is msg W ctr fuel : OracleComp (romSpec core) _)
-        match hit with
-        | none => pure (none, (Is, Qi))
-        | some (_, i, R, digest) => do
-            let I' ← $ᵗ ForsInstance gp.params.toParams
-            pure (some (R, digest, i, I'),
-              (Is.set i I', Qi ++ [(R, (pk.pkSeed, pk.pkRoot, msg), digest)])))
-  | _, 0 => by simp [ITSRGRC.grindLoop, grindFrom]
-  | ctr, fuel + 1 => by
-      simp only [ITSRGRC.grindLoop, grindFrom, grindStep, hmsgProblem_grind, hmsgProblem_hash,
-        hmsgProblem_inst, StateT.run_bind, StateT.run_get, bind_assoc, pure_bind,
-        liftM_run_StateT', monadLift_self]
-      refine bind_congr fun R => ?_
-      refine bind_congr fun digest => ?_
-      rcases h : ITSRGRC.Prepared.findSlot gp.params.B Is
-          (splitDigest gp.params.toParams digest).forsInstance with _ | i
-      · have h' : Is.findSlot (splitDigest gp.params.toParams digest).forsInstance = none := h
-        simp only [h', fi_grindLoop_run_eq pk Is msg W Qi (ctr + 1) fuel]
-      · have h' : Is.findSlot (splitDigest gp.params.toParams digest).forsInstance = some i := h
-        simp [h']
 
 /-! ### The per-query steps -/
 

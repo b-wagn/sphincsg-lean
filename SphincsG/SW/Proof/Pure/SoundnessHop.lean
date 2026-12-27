@@ -1,6 +1,6 @@
 import SphincsG.SW.Proof.Pure.Replay
 import SphincsG.SW.Proof.Pure.Reductions.Soundness
-import SphincsG.HW.Proof.ITSR.Union.Kernel
+import SphincsG.ITSR.ITSRGRC.Proof.Union.Kernel
 
 /-!
 # The soundness hop: real scheme → hybrid scheme
@@ -31,7 +31,7 @@ because a discarded computation is invisible under the lazy random oracle
 The two instrumented games share every query of the dead grind, so they are *identical until
 the flag is set*: when `grindLang x` accepts, the real `locateAt` and the hybrid `locateFirst`
 return the same cached hit (`grindLang_true_locate`), and the rest of the second move is the
-same program. The kernel lemmas of `SphincsG.Proof.ITSR.Union.Kernel` with the identity kernel
+same program. The kernel lemmas of `SphincsG.ITSR.ITSRGRC.Proof.Union.Kernel` with the identity kernel
 give, for the forge bit `P` of the real instrumented game,
 `Pr[P] ≤ Pr[P ∧ ¬flag]_hyb + Pr[flag]_real`.
 
@@ -41,11 +41,11 @@ statement; at the end of its run the statement is still outside the language, by
 (`grindLang_replay`), and its proof is still accepted since the verifier is pure.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal MeasureTheory
+open OracleComp OracleSpec SLHDSA ENNReal MeasureTheory SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR SphincsG.Proof.ITSR.Union
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof.Union
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

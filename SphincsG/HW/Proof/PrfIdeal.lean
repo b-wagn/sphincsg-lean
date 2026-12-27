@@ -13,9 +13,9 @@ the seed table inside its handler state, so the two worlds are related by the pr
 
 open OracleComp OracleSpec SLHDSA ENNReal
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -368,4 +368,4 @@ theorem prfIdeal_eq_jointForge (adv : WSHS.UnforgeableAdversary (romScheme core)
   rw [hset, (ProbCompRuntime.rom (hashSpec core)).evalDist_map _ Measurable.of_discrete,
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete]
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

@@ -1,6 +1,6 @@
-import SphincsG.HW.Statements.Reductions
+import SphincsG.HW.Reductions
 import SphincsG.SW.Proof.Pure.Scheme
-import SphincsG.SW.Model.Unforgeability
+import SphincsG.SW.Model
 
 /-!
 # Reductions (pure-gate development)
@@ -12,7 +12,7 @@ game of the proof of the main theorem (`Proof/Main.lean`), not a statement about
 "the scheme", "the argument" and "the security statement" below refer to that intermediate game.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.HW
 
 namespace SphincsG.SW
 
@@ -70,7 +70,7 @@ def prfWorldGamePure (arg : PureArg (OracleComp (romSpec core)) (GrindStatement 
 
 /-- **Reduction B₁**: the PRF distinguisher. It simulates the scheme's hash oracles lazily from
 the initial cache `c` (the empty cache in the random-oracle model, the total cache of the hash
-functions in the fixed-function model, see `Scheme/Runtime.lean`). -/
+functions in the fixed-function model, see `Scheme.lean`). -/
 def prfReductionPure (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (schemePure core arg)) (c : (hashSpec core).QueryCache) :
     PRFScheme.PRFAdversary (core.Opt × List Byte) core.W :=

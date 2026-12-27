@@ -4,16 +4,16 @@ import SphincsG.SW.Proof.Pure.Replay
 # The grind as a pure function of fixed hash functions
 
 Under a fixed instantiation `f` of the scheme's hash functions (`fixedRuntime core f`,
-`Scheme/Runtime.lean`) the language program `grindLang` is a pure predicate
+`Scheme.lean`) the language program `grindLang` is a pure predicate
 `grindLangPure core f` (`simulateQ_fixedImpl_grindLang`): the grind evaluated with the functions
 `f`. Used by `Proof/Sanity.lean`.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR.ITSRGRCS.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]

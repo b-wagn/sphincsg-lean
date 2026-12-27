@@ -11,11 +11,11 @@ probability `C(B,2)/2^h` (`sum_boot_le`), and the signatures are then charged by
 signature), which is within `correctnessBound` (`reserve_zero_le`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof
 
-namespace SphincsG.Proof.Corr
+namespace SphincsG.HW.Proof.Corr
 
-open SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -177,4 +177,4 @@ theorem abortFree_true_eq (c : Cache core) (msgs : List (List Byte)) :
     ← prEvent_eq_evalDist_singleton, ← prEvent_not_eq_one_sub]
   exact prEvent_congr _ _ _ fun b => by cases b <;> simp
 
-end SphincsG.Proof.Corr
+end SphincsG.HW.Proof.Corr

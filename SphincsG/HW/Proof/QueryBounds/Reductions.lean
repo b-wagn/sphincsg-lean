@@ -1,6 +1,6 @@
 import SphincsG.HW.Proof.QueryBounds.Basic
 import SphincsG.HW.Proof.PrfIdeal
-import SphincsG.HW.Proof.Reductions.Itsr
+import SphincsG.HW.Reductions
 
 /-!
 # Query budgets of the reductions
@@ -17,11 +17,11 @@ determined by the adversary's budget.
   queries, and forwards `T_ℓ` queries one-to-one: it never runs an SLH-DSA subroutine itself.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -395,7 +395,7 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes
 /-- **B₂ forwards `H_msg` queries one-to-one.** -/
 theorem itsrReduction_hmsgQueryBound (adv : WSHS.UnforgeableAdversary (romScheme core))
     (q : QueryBudget) (hq : adv.WithinBudget q) :
-    HmsgQueryBound (itsrReduction core adv) q.hmsg :=
+    ITSRGRC.HmsgQueryBound (itsrReduction core adv) q.hmsg :=
   itsrReduction_hashBound core (fun κ => IsHmsgQuery core (κ := κ))
     (fun κ κ' t => isHmsgQuery_inl_iff core (κ := κ) (κ' := κ') t)
     (fun _ t => not_isHmsgQuery_inr core t) (fun _ n => not_isHmsgQuery_unif core n)
@@ -405,7 +405,7 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes
 /-- **B₂ forwards `H^grind` queries one-to-one.** -/
 theorem itsrReduction_grindQueryBound (adv : WSHS.UnforgeableAdversary (romScheme core))
     (q : QueryBudget) (hq : adv.WithinBudget q) :
-    GrindQueryBound (itsrReduction core adv) q.grind :=
+    ITSRGRC.GrindQueryBound (itsrReduction core adv) q.grind :=
   itsrReduction_hashBound core (fun κ => IsGrindQuery core (κ := κ))
     (fun κ κ' t => isGrindQuery_inl_iff core (κ := κ) (κ' := κ') t)
     (fun _ t => not_isGrindQuery_inr core t) (fun _ n => not_isGrindQuery_unif core n)
@@ -595,4 +595,4 @@ theorem forsHtReduction_thashQueryBound (adv : WSHS.UnforgeableAdversary (romSch
         (.inl u)) σ.randomness pk.pkSeed pk.pkRoot msg)
     rwa [ite_eq_right (not_isThashQuery_hmsg core _ _ _ _)] at this
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

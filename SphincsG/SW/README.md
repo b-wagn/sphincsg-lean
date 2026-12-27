@@ -1,16 +1,17 @@
 # Software-assisted SPHINCS-G (`SphincsG/SW/`)
 
 Started 2026-10-29. Everything for the software-assisted variant lives under `SphincsG/SW/`
-(namespace `SphincsG.SW`). The hardware-only development (`SphincsG/HW/{Model,Scheme,Statements,Proof}/`,
-module names `SphincsG.HW.*`) is a finished result and is **not modified**; this tree only *imports*
-its building blocks (`Prepared`, `HwState`, `boot`, `prepare`, `hgrind`, `seedPrf`, `verify`,
-`keygen`, `forsSign`, the oracle specs and the ROM runtime).
+(namespace `SphincsG.SW`). The hardware-only development (`SphincsG/HW/`, namespace
+`SphincsG.HW`) is a finished result and is **not modified**; this tree only *imports* its building
+blocks (`Prepared`, `HwState`, `boot`, `prepare`, `seedPrf`, `verify`, `keygen`, `forsSign`), the
+shared hash layer of `SphincsG/Core/` (oracle specs, runtimes, `hgrind`, the hash-only grind over
+a list of instances) and the ITSR-GRCS notion of `SphincsG/ITSR/ITSRGRCS/`.
 
 There is **one** software-assisted scheme, `scheme core aSpec arg`. Its argument system `arg`
 has a random oracle `aSpec` of its own, used only inside the argument system (`NIArg`).
 
-**Main theorems** (`Statements/Security.lean`, stated in full there and proved in one line from
-`Proof/Main.lean` and `Proof/ITSR/RomBound.lean`):
+**Main theorem** (`Statement.lean`, stated in full there and proved in one line from
+`Proof/Main.lean`):
 
 * `security`: for every *fixed* instantiation `f` of the
   scheme's hash functions (`T_ℓ`, `H_msg`, `H^grind`), with the argument's oracle a random oracle
@@ -20,11 +21,11 @@ has a random oracle `aSpec` of its own, used only inside the argument system (`N
                      + Adv^ForsHt(B₃ A)
 
   with the reductions' query bounds. The soundness term is ordinary soundness in the
-  random-oracle model of the argument's oracle, for the language of first hits under `f`;
-* `itsrgrcsRomBound`: the closed-form bound on ITSR-GRCS in the
-  random-oracle model of the scheme's hash functions.
+  random-oracle model of the argument's oracle, for the language of first hits under `f`.
 
-They are composed only heuristically (`forgeAdvantage_le_of_itsrgrcs_le`, hypothesis =
+The ITSR-GRCS term is bounded in the random-oracle model of the scheme's hash functions by
+`ITSRGRCS.romBound` (`SphincsG/ITSR/ITSRGRCS/Bound.lean`, closed form `itsrgrcsBound`). The two
+theorems are composed only heuristically (`forgeAdvantage_le_of_itsrgrcs_le`, hypothesis =
 "ITSR-GRCS with the concrete hash is no easier than with a random one"). The module docstring of
 `Proof/Main.lean` explains why Lean cannot combine them (the scheme's hash functions must be
 fixed for the language of first hits to have a succinct argument) and how the query budgets are
@@ -34,43 +35,35 @@ satisfiable.
 ## What to read
 
 ```
-SW/                          (same layout as HW/: Model, Scheme, Statements, Proof)
-  Model/Syntax.lean          WSSHS: 4-move signing protocol, honest interaction, correctness
-  Model/Unforgeability.lean  FORGE game: oracles Boot / Sig₀ / Sig₁, pair freshness on predicted
+SW/                          (same layout as HW/: five files and Proof/)
+  Model.lean                 WSSHS: 4-move signing protocol, honest interaction, correctness;
+                             FORGE game: oracles Boot / Sig₀ / Sig₁, pair freshness on predicted
                              pairs, QueryBound qB qS qF
-  Scheme/Argument.lean       NIArg spec aSpec X Pf: prover over the ambient world and the
-                             argument's oracle, verifier over the argument's oracle alone
-  Scheme/Runtime.lean        `romRuntime core c` (lazy ROM from an initial cache), `HashFns`,
-                             `fullCache`, `fixedRuntime core f`; `argRuntime core aSpec c` (scheme
-                             hashes: lazy ROM from `c`; argument's oracle: lazy ROM from the empty
-                             cache), `fixedArgRuntime core aSpec f`
-  Scheme/SphincsGSW.lean     the scheme: grinding (`grindStep`, `grind`), `GrindStatement`,
-                             `grindLang`, states (`HwStateSW` = prepared list + pending session,
-                             `SwState`, `Session`), `Msg₃`; the algorithms in protocol order:
-                             `hwBoot`, `swBoot`, `hwSign₀`, `swSign₀` (prover), `Hit`,
-                             `locateAt` / `locateFirst`, `hwFinish` (second move after the gate),
-                             `hwSign₁With locate` (verifier, then `hwFinish`), `hwSign₁`,
+  Scheme.lean                NIArg spec aSpec X Pf: prover over the ambient world and the
+                             argument's oracle, verifier over the argument's oracle alone;
+                             the runtimes: `romRuntime core c` (lazy ROM from an initial cache),
+                             `HashFns`, `fullCache`, `fixedRuntime core f`, `argRuntime core aSpec c`
+                             (scheme hashes: lazy ROM from `c`; argument's oracle: lazy ROM from
+                             the empty cache), `fixedArgRuntime core aSpec f`;
+                             the scheme: `insts`, `GrindStatement`, `grindLang` (over the hash-only
+                             grind of `Core/Grind.lean`), states (`HwStateSW` = prepared list +
+                             pending session, `SwState`, `Session`), `Msg₃`; the algorithms in
+                             protocol order: `hwBoot`, `swBoot`, `hwSign₀`, `swSign₀` (prover),
+                             `Hit`, `locateAt` / `locateFirst`, `hwFinish` (second move after the
+                             gate), `hwSign₁With locate` (verifier, then `hwFinish`), `hwSign₁`,
                              `hwSign₁Hybrid`, `swSign₁`; `scheme`, `hwSpecSW`
-  Statements/Assumptions/ArgSoundness.lean   soundness / completeness of an NIArg (the language
-                             is a program over the ambient world only)
-  Statements/Assumptions/ItsrGrcs.lean       ITSR-GRCS game (namespace `SphincsG.ITSRGRCS`):
-                             oracles Reset / Start / Finish, `Adversary`, `QueryBound`,
-                             `experiment`, `advantage`
-  Statements/Assumptions/ItsrGrcsHmsg.lean   the game on `hmsgProblem` + `HmsgQueryBound`,
-                             `GrindQueryBound`; `itsrsOracleSpec`, `itsrsWorldSpec`
-  Statements/Reductions.lean `ambientArgImpl`, `lazyVerify` (a reduction simulates the argument's
+  Assumptions.lean           soundness / completeness of an NIArg (the language is a program over
+                             the ambient world only)
+  Reductions.lean            `ambientArgImpl`, `lazyVerify` (a reduction simulates the argument's
                              oracle by lazy sampling); B₁ `prfReductionSW` (+ `schemeOracleSeedSW`,
-                             `prfWorldGameSW`, `prfArgImpl`, `withBootSW`)
-  Statements/Reductions/{Itsr,ForsHt,Soundness}.lean   B₂ `itsrsReductionSW` (`itsrsTranslate`,
-                             `itsrsFinish`), B₃ `forsHtReductionSW` (`fhsTranslate`, `fhsFinish`),
-                             S `soundnessAdvSW` (`sndImpl`, `sndFinish`)
-  Statements/ItsrgrcsBound.lean `itsrgrcsBound` (closed form)
-  Statements/Terms.lean      `QueryBudgetSW`, `WithinBudgetSW`
-  Statements/Security.lean   the headline theorems `security` (the decomposition at `fullCache f`,
-                             ∀ f) and `itsrgrcsRomBound`
-  Statements/Correctness.lean the headline theorem `correctness` (for fixed hash functions `f` and
-                             an argument complete under `f`, the correctness experiment succeeds
-                             with exactly the hardware-only scheme's probability)
+                             `prfWorldGameSW`, `prfArgImpl`, `withBootSW`); B₂ `itsrsReductionSW`
+                             (`itsrsTranslate`, `itsrsFinish`), B₃ `forsHtReductionSW`
+                             (`fhsTranslate`, `fhsFinish`), S `soundnessAdvSW` (`sndImpl`,
+                             `sndFinish`); `QueryBudgetSW`, `WithinBudgetSW`
+  Statement.lean             the headline theorems `security` (the decomposition at `fullCache f`,
+                             ∀ f) and `correctness` (for fixed hash functions `f` and an argument
+                             complete under `f`, the correctness experiment succeeds with exactly
+                             the hardware-only scheme's probability)
   Proof/Main.lean            `decomposition` (from any initial cache `c`),
                              `forgeAdvantage_le_of_itsrgrcs_le`
   Proof/Sanity.lean          `recomputeGrind`: the soundness notion is satisfiable
@@ -86,9 +79,14 @@ SW/                          (same layout as HW/: Model, Scheme, Statements, Pro
                              (`abortProbability_eq_hw`, `correctnessExperiment_eq_hw`)
 ```
 
-`Model/` and `Scheme/` never import `Proof/`; in `Statements/`, only the theorem files
-`Security.lean` and `Correctness.lean` do. They
-contain no other scheme, no other argument notion and no other statement.
+The ITSR-GRCS game (oracles Reset / Start / Finish, `Adversary`, `QueryBound`, `experiment`,
+`advantage`), its instantiation on `hmsgProblem` with the hash-query budgets, the closed form
+`itsrgrcsBound` and the random-oracle bound are in `SphincsG/ITSR/` (`ITSRGRCS/Definition.lean`,
+`Instantiation.lean`, `ITSRGRCS/ClosedForm.lean`, `ITSRGRCS/Bound.lean`).
+
+`Model.lean`, `Scheme.lean`, `Assumptions.lean` and `Reductions.lean` never import `Proof/`; only
+`Statement.lean` does. They contain no other scheme, no other argument notion and no other
+statement.
 
 ## How the proof is organised (`Proof/`, see `Proof/PLAN.md` §12–§13)
 
@@ -108,8 +106,9 @@ contain no other scheme, no other argument notion and no other statement.
                              Argument, Scheme, ArgSoundness, Reductions*, Security, Games,
                              SoundnessHop, PrfHop, PrfIdeal, SeedSwitch, UnionBound, Faithful/,
                              QueryBounds/, Decomposition, Main (`decompositionPure`)
-  Proof/ITSR/                the ITSR-GRCS random-oracle bound (`ITSR/Rom/`, `ITSR/RomBound.lean`)
-  Proof/Rom.lean, Proof/GrindPure.lean   lazy-ROM facts; the grind as a pure function of `f`
+  Proof/GrindPure.lean       the grind as a pure function of `f` (generic lazy-ROM facts are in
+                             `Core/Proof/Rom.lean`; the grind replay lemmas in
+                             `ITSR/ITSRGRCS/Proof/Replay.lean`)
 ```
 
 The pure-gate scheme is an intermediate game of the proof, like the hybrid scheme or the joint
@@ -164,22 +163,27 @@ world has no argument oracle. It is not part of any statement.
 5. (2026-11-25) The argument system gets its own random oracle; single scheme, direct
    reductions, pure-gate development moved to `Proof/Pure/` (`Proof/PLAN.md` §12–§13); third
    adversarial review, no blocker (`Proof/PLAN.md` §14). Open: the
-   correctness experiment (`Model/Syntax.lean` `signAll`) rolls back the pending session on a
+   correctness experiment (`Model.lean` `signAll`) rolls back the pending session on a
    failed honest session (review §9 should-fix 2).
 6. (2026-12-18) Toolchain v4.36.0 (for `lake check --paranoid`). Correctness
    (`Proof/Correctness.lean`): the correctness experiment succeeds exactly when no interaction
    aborts, for every argument system; with a complete argument system an interaction aborts only
    if the grind fails (support level).
-7. (2026-12-21) `Statements/Correctness.lean` `correctness`: for fixed hash functions `f` and an
+7. (2026-12-21) `Statement.lean` `correctness`: for fixed hash functions `f` and an
    argument system complete under `f` (`NIArg.Complete`, completeness error `0`), the correctness
    experiment succeeds with exactly the probability of the hardware-only scheme's on the same
    messages (`Proof/Correctness/Hardware.lean`, `correctnessExperiment_eq_hw`, proved from any
    initial cache: per message, the verifier accepts almost surely, the hardware's recomputation
    replays the software's grind from the grind's cache, and the prover's and the verifier's
    queries are a dead prefix for the rest of the experiment). The numeric hardware-only bound
-   (`SphincsG.correctness`, random-oracle model) is read for `f` heuristically, as for security.
+   (`SphincsG.HW.correctness`, random-oracle model) is read for `f` heuristically, as for security.
    A first version stated the equality in the random-oracle model, under completeness under
    `argRuntime core aSpec ∅`; an adversarial review (2026-12-21) pointed out that this is
    completeness under every instantiation of the hash functions, which no argument sound for a
    fixed instantiation satisfies (the verifier cannot query them), so that version was dropped.
    A positive completeness error is not covered.
+8. (2026-12-27) Restructuring of the repository: `Core/` (shared hash layer), `ITSR/` (the two
+   notions with `Definition`, `ClosedForm`, `Bound`, `Proof`), five files per variant; the
+   ITSR-GRCS random-oracle bound moved from this tree to `ITSR/ITSRGRCS/Bound.lean`
+   (`ITSRGRCS.romBound`), the hash-only grind to `Core/Grind.lean`, the ITSR-GRCS proof no longer
+   imports `Proof/Pure/`.

@@ -26,35 +26,12 @@ distribution-level kernel lemma with a deterministic (projection) kernel and an 
 richer game's states.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal MeasureTheory
+open OracleComp OracleSpec SLHDSA ENNReal MeasureTheory SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR SphincsG.ITSR.ITSRGRCS.Proof
 
-/-! ### A deterministic kernel with an invariant, at the distribution level -/
-
-/-- If two handlers agree per query, as programs, after projecting the second handler's state on
-states satisfying an invariant preserved by the second handler, then so do their simulations
-followed by any continuation. -/
-theorem evalDist_simulateQ_run_eq_of_step_inv {κ : Type} {spec : OracleSpec κ} {σ₁ σ₂ : Type}
-    (K₁ : QueryImpl spec (StateT σ₁ ProbComp)) (K₂ : QueryImpl spec (StateT σ₂ ProbComp))
-    (proj : σ₂ → σ₁) (Inv : σ₂ → Prop)
-    (hstep : ∀ (t : spec.Domain) (d : σ₂), Inv d →
-      (K₁ t).run (proj d) = (fun z => (z.1, proj z.2)) <$> (K₂ t).run d)
-    (hinv : ∀ (t : spec.Domain) (d : σ₂), Inv d → ∀ z ∈ support ((K₂ t).run d), Inv z.2)
-    {α β : Type} [MeasurableSpace β] (oa : OracleComp spec α) (k : α → σ₁ → ProbComp β) :
-    ∀ (d : σ₂), Inv d →
-      𝒟[(simulateQ K₁ oa).run (proj d) >>= fun p => k p.1 p.2] =
-        𝒟[(simulateQ K₂ oa).run d >>= fun p => k p.1 (proj p.2)] := by
-  induction oa using OracleComp.inductionOn with
-  | pure x => intro d _; simp
-  | query_bind t oa ih =>
-      intro d hd
-      simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-        id_map, StateT.run_bind, bind_assoc]
-      rw [hstep t d hd, bind_map_left]
-      exact evalDist_bind_congr_of_support _ _ _ fun z hz => ih z.1 z.2 (hinv t d hd z hz)
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

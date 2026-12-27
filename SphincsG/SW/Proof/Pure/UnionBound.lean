@@ -30,11 +30,11 @@ in place of the hardware state: it is established by the first `Boot`, preserved
 what mentions the joint state, the handler or the software grind is re-proved here.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -121,18 +121,18 @@ theorem ubGrindFrom_support (pk : PublicKeyCore core) (Is : Instances gp) (msg :
     ∀ (ctr fuel : ℕ) (c : (hashSpec core).QueryCache)
       (z : Option (ℕ × Fin gp.params.B × core.Y × Bytes gp.params.toParams.m) ×
         (hashSpec core).QueryCache),
-      z ∈ support ((simulateQ (Hrom core) (SW.grindFrom core pk Is msg W ctr fuel)).run c) →
+      z ∈ support ((simulateQ (Hrom core) (SphincsG.grindFrom core pk Is msg W ctr fuel)).run c) →
       ∀ ctr' i R d, z.1 = some (ctr', i, R, d) →
         z.2 (hmsgIdx core R (hmsgInputOf core pk msg)) = some d ∧
           Is[i] = (splitDigest gp.params.toParams d).forsInstance
   | _, 0, c, z, hz => by
-      simp only [SW.grindFrom, simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at hz
+      simp only [SphincsG.grindFrom, simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at hz
       subst hz
       intro ctr' i R d h
       simp at h
   | ctr, fuel + 1, c, z, hz => by
       intro ctr' i R d hiRd
-      simp only [SW.grindFrom, SW.grindStep, bind_assoc, pure_bind, simulateQ_bind,
+      simp only [SphincsG.grindFrom, SphincsG.grindStep, bind_assoc, pure_bind, simulateQ_bind,
         StateT.run_bind] at hz
       obtain ⟨⟨R', c₁⟩, -, hz⟩ := (mem_support_bind_iff _ _ _).1 hz
       obtain ⟨⟨d', c₂⟩, hd, hz⟩ := (mem_support_bind_iff _ _ _).1 hz

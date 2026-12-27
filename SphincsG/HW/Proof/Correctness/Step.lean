@@ -12,11 +12,11 @@ program making no `H_msg` and no `H^grind` query (key generation, `HTSign`, `FOR
 unchanged (`Unchanged`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof
 
-namespace SphincsG.Proof.Corr
+namespace SphincsG.HW.Proof.Corr
 
-open SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -209,4 +209,4 @@ theorem unchanged_keygen (c : Cache core) {z : _ × Cache core}
 
 end handler
 
-end SphincsG.Proof.Corr
+end SphincsG.HW.Proof.Corr

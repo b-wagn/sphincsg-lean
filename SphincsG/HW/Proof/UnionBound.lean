@@ -1,3 +1,4 @@
+import SphincsG.Core.Proof.Rom
 import SphincsG.HW.Proof.PrfHop
 
 /-!
@@ -19,11 +20,11 @@ first `Boot` and preserved by every query; the cache clause is what ties the tra
 random oracle.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -32,16 +33,6 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
   [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
 
 /-! ### Query normal forms and the slot lookup -/
-
-/-- The cache index of the query `H_msg(R, pk.seed, pk.root, m)`. -/
-abbrev hmsgIdx (R : core.Y) (M : HmsgInput core) : (hashSpec core).Domain :=
-  .inl (.hmsg R M.1 M.2.1 M.2.2)
-
-omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
-/-- `H_msg` as a primitive query of the scheme's world. -/
-theorem hmsg_eq (R : core.Y) (s : core.PkSeed) (t : core.Y) (msg : List Byte) :
-    (PublicHash.hmsg core R s t msg : OracleComp (romSpec core) _) =
-      liftM ((romSpec core).query (.inr (hmsgIdx core R (s, t, msg)))) := rfl
 
 omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y] [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] [SampleableType core.Y] [SampleableType (Bytes gp.params.m)] in
 /-- A hit of the slot lookup is a slot holding the requested instance. -/
@@ -119,13 +110,6 @@ theorem mem_support_randomOracle_run {t : (hashSpec core).Domain} {c : (hashSpec
     rw [mem_support_pure_iff] at hz
     subst hz
     exact ⟨QueryCache.cacheQuery_self _ _ _, QueryCache.le_cacheQuery _ hnone⟩
-
-omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
-/-- Any program only extends the cache. -/
-theorem cache_le_of_mem {α : Type} {oa : OracleComp (romSpec core) α}
-    {c : (hashSpec core).QueryCache} {z : α × (hashSpec core).QueryCache}
-    (hz : z ∈ support ((simulateQ (Hrom core) oa).run c)) : c ≤ z.2 :=
-  OracleComp.le_snd_of_mem_support_run_unifFwdImpl_add_withCaching uniformSampleImpl oa hz
 
 omit [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed] in
 /-- An `H_msg` query returns the value cached afterwards. -/
@@ -445,4 +429,4 @@ theorem jointForge_le (adv : WSHS.UnforgeableAdversary (romScheme core)) :
   intro b hb h
   exact forge_imp core adv b hb h
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

@@ -28,11 +28,11 @@ The fallback statement, used only when no break occurred (and then weighing noth
 bound), is built from the real public key, so no extra inhabitation of the core types is needed.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.HW
 
 namespace SphincsG.SW
 
-open SphincsG SphincsG.SW
+open SphincsG.HW SphincsG.SW
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

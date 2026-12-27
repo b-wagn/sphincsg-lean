@@ -1,6 +1,6 @@
-import SphincsG.HW.Statements.Terms
-import SphincsG.HW.Proof.ITSR.Instantiation
-import SphincsG.HW.Proof.Infrastructure
+import SphincsG.HW.Reductions
+import SphincsG.ITSR.Instantiation
+import SphincsG.Core.Proof.Infrastructure
 
 /-!
 # The joint instrumented game
@@ -25,11 +25,11 @@ The output of `jointExperiment` is the triple of win bits `(forge, itsr, forsHt)
 computed from one final `H_msg` query on the forgery.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -194,4 +194,4 @@ noncomputable abbrev jointExperimentW (adv : WSHS.UnforgeableAdversary (romSchem
     OracleComp (romSpec core) (Bool × Bool × Bool) :=
   jointExperimentWith core (jImplW core) adv
 
-end SphincsG.Proof
+end SphincsG.HW.Proof
