@@ -27,11 +27,11 @@ second move of `scheme` evaluates the verifier's verdict on the argument's table
 (`roInImpl_hwSign₁_run`), which is what `internalize A` submits.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

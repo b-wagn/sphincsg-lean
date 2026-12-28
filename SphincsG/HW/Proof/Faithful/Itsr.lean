@@ -1,5 +1,5 @@
 import SphincsG.HW.Proof.Common
-import SphincsG.HW.Proof.Reductions.Itsr
+import SphincsG.HW.Reductions
 
 /-!
 # Faithfulness of B₂: the ITSR-GRC game with `B₂` is the joint game's ITSR marginal
@@ -14,11 +14,11 @@ The game's initial prepared list becomes the initial hardware state by pre-signi
 (`itsr_boot_run_eq`); its sample is commuted past key generation at the distribution level.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -358,4 +358,4 @@ theorem itsr_advantage_eq (adv : WSHS.UnforgeableAdversary (romScheme core)) :
   refine evalDist_bind_congr _ _ _ fun Is => ?_
   simpa only [StateT.run'_eq] using body_evalDist_eq core adv Is pc.1 pc.2
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

@@ -1,4 +1,4 @@
-import SphincsG.HW.Proof.ITSR.RomBound
+import SphincsG.ITSR.ITSRGRC.Proof.RomBound
 import SphincsG.HW.Proof.Correctness.Table
 
 /-!
@@ -23,11 +23,11 @@ toolkit: `hmCount` (`H_msg` entries of the hash cache) and `tblCount` (entries o
 table). `Nodup hst` says that the prepared instances of a hardware state are pairwise distinct.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof
 
-namespace SphincsG.Proof.Corr
+namespace SphincsG.HW.Proof.Corr
 
-open SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -342,4 +342,4 @@ theorem sum_boot_le :
   rw [hcard]
   rfl
 
-end SphincsG.Proof.Corr
+end SphincsG.HW.Proof.Corr

@@ -1,4 +1,4 @@
-import SphincsG.HW.Statements.Terms
+import SphincsG.HW.Reductions
 
 /-!
 # The SLH-DSA subroutines only query the tweakable hash
@@ -16,7 +16,7 @@ world along the evident inclusion; the image of the inclusion only contains `tha
 
 open OracleComp OracleSpec SLHDSA
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -141,4 +141,4 @@ theorem signM_eq (msg : core.Y) (sk : core.SkSeed) (pk : core.PkSeed)
     (thashHom_tTl core pk) (thashHom_tH core pk)]
   rfl
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

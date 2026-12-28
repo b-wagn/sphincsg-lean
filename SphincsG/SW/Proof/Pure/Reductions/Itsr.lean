@@ -1,5 +1,5 @@
 import SphincsG.SW.Proof.Pure.Reductions
-import SphincsG.SW.Statements.Assumptions.ItsrGrcsHmsg
+import SphincsG.ITSR.Instantiation
 
 /-!
 # Reduction B₂: from the software-assisted forgery game to ITSR-GRCS
@@ -35,11 +35,11 @@ retry the joint game re-grinds the same cached seed (deterministically a miss) w
 finds no open session, and both return `⊥` keeping the session pending.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW
 
-open SphincsG SphincsG.SW SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

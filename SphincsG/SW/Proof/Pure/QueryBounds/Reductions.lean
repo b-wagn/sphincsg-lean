@@ -23,11 +23,11 @@ determined by the adversary's budget.
   queries, and forwards `T_ℓ` queries one-to-one: its grind queries only `H_msg`/`H^grind`.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -435,7 +435,7 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes
 theorem itsrsReductionPure_hmsgQueryBound (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (schemePure core arg))
     (q : QueryBudgetPure) (hq : adv.WithinBudgetPure arg q) :
-    SW.ITSR.HmsgQueryBound (itsrsReductionPure core arg adv) q.hmsg :=
+    ITSRGRCS.HmsgQueryBound (itsrsReductionPure core arg adv) q.hmsg :=
   fun Prep₀ => itsrsReductionPure_hashBound core arg (fun κ => IsHmsgQuery core (κ := κ))
     (fun κ κ' t => isHmsgQuery_inl_iff core (κ := κ) (κ' := κ') t)
     (fun _ t => not_isHmsgQuery_inr core t) (fun _ n => not_isHmsgQuery_unif core n)
@@ -447,7 +447,7 @@ omit [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [SampleableType (Bytes
 theorem itsrsReductionPure_grindQueryBound (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (schemePure core arg))
     (q : QueryBudgetPure) (hq : adv.WithinBudgetPure arg q) :
-    SW.ITSR.GrindQueryBound (itsrsReductionPure core arg adv) q.grind :=
+    ITSRGRCS.GrindQueryBound (itsrsReductionPure core arg adv) q.grind :=
   fun Prep₀ => itsrsReductionPure_hashBound core arg (fun κ => IsGrindQuery core (κ := κ))
     (fun κ κ' t => isGrindQuery_inl_iff core (κ := κ) (κ' := κ') t)
     (fun _ t => not_isGrindQuery_inr core t) (fun _ n => not_isGrindQuery_unif core n)

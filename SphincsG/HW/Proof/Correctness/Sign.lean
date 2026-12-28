@@ -13,11 +13,11 @@ payoff `stepPayoff n` of the result is the budget `reserve n` of the next `n` si
 at `1`), and `expect_signAndUpdate_le` is the step of the induction over the messages.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof
 
-namespace SphincsG.Proof.Corr
+namespace SphincsG.HW.Proof.Corr
 
-open SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -247,4 +247,4 @@ theorem expect_signAndUpdate_le [Fintype core.Y] [Fintype core.W] [Fintype core.
 
 end step
 
-end SphincsG.Proof.Corr
+end SphincsG.HW.Proof.Corr

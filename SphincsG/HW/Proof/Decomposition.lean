@@ -19,7 +19,7 @@ The statistical term is the seed switch (`Proof/SeedSwitch.lean`): after the PRF
 target oracle, unless a pair `(Opt, m)` repeats.
 
 The main theorem (`Proof/Main.lean`) follows by bounding the ITSR-GRC summand with the
-random-oracle bound `itsrgrc_rom_bound` (`Proof/ITSR/RomBound.lean`) at B₂'s query budget,
+random-oracle bound `itsrgrc_rom_bound` (`ITSR/ITSRGRC/Proof/RomBound.lean`) at B₂'s query budget,
 which is the statement's `romTerm`.
 
 ## Proof structure
@@ -58,11 +58,11 @@ Let `(m*, σ* = (R*, σ_F*, σ_HT*))` be a valid forgery not returned by the sig
 
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -88,4 +88,4 @@ theorem forgeAdvantage_le_sum (adv : WSHS.UnforgeableAdversary (romScheme core))
   refine (add_le_add h2 le_rfl).trans ?_
   exact le_of_eq (by ac_rfl)
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

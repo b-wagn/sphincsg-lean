@@ -1,15 +1,15 @@
-import SphincsG.SW.Scheme.SphincsGSW
+import SphincsG.SW.Scheme
 import SphincsG.SW.Proof.GrindPure
 import SphincsG.SW.Proof.Internalize.Bridge
-import SphincsG.SW.Statements.Assumptions.ArgSoundness
+import SphincsG.SW.Assumptions
 import SphincsG.HW.Proof.Correctness
 
 /-!
 # Correctness of the software-assisted scheme
 
 The counterpart of `SphincsG.HW.Proof.Correctness` for the software-assisted scheme
-`scheme core aSpec arg` (`Scheme/SphincsGSW.lean`), under the runtime `argRuntime core aSpec c`
-of the world with the argument's oracle (`Scheme/Runtime.lean`): the scheme's hash oracles are
+`scheme core aSpec arg` (`Scheme.lean`), under the runtime `argRuntime core aSpec c`
+of the world with the argument's oracle (`Scheme.lean`): the scheme's hash oracles are
 the lazy random oracle started from any cache `c` (`c = ∅` is the random-oracle model,
 `c = fullCache core f` the standard model with fixed hash functions `f`), the argument's oracle
 is a random oracle.
@@ -33,13 +33,13 @@ is a random oracle.
   `SignAndUpdate` of the hardware-only scheme can abort there too
   (`signAndUpdate_abort_of_interact_abort`). This is a statement about supports, not about the
   nonce of a particular run. `completeOn_of_complete` derives `CompleteOn` from the
-  distributional completeness notion `NIArg.Complete` of `Statements/Assumptions/`.
+  distributional completeness notion `NIArg.Complete` of `Assumptions.lean`.
 
 The distributional statement, that for a complete argument system the correctness experiment of
 the software-assisted scheme succeeds with exactly the probability of the hardware-only scheme's
 (from any initial cache of the hash oracles, in particular for fixed hash functions), is
 `Correctness/Hardware.lean` (`abortProbability_eq_hw`, `correctnessExperiment_eq_hw`), stated as
-the headline theorem `SphincsG.SW.correctness` in `Statements/Correctness.lean`; `interact_abort`
+the headline theorem `SphincsG.SW.correctness` in `Statement.lean`; `interact_abort`
 is its support-level content.
 
 ## Method
@@ -50,14 +50,14 @@ handler every algorithm of the scheme is a pure function of its random choices
 (`simulateQ_*` lemmas, reusing the hardware-only lemmas through `embed`), and an honest
 interaction has three possible outcomes (`mem_support_interact`): the grind fails, the verifier
 rejects the prover's proof, or the hardware signs the hit it recomputed and the software outputs
-exactly the predicted pair, which verifies by `SphincsG.Proof.verifyInternal_sigOf`. The states of
+exactly the predicted pair, which verifies by `SphincsG.HW.Proof.verifyInternal_sigOf`. The states of
 both parties stay in sync and honest (`Inv`). The two-oracle version of VCVio's characterization
 of probability-one events under the lazy random oracle
 (`evalDist_argWorldImpl_run'_eq_one_iff`, via `Internalize/Bridge.lean`) lifts the support-level
 facts to `argRuntime core aSpec c`.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.HW
 
 namespace SphincsG.SW
 
@@ -98,7 +98,7 @@ end WSSHS
 
 namespace Proof
 
-open SphincsG SphincsG.Proof
+open SphincsG.HW SphincsG.HW.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
@@ -598,7 +598,7 @@ variable (f : HashFns core) (g : QueryImpl aSpec Id)
 
 /-- The invariant of the honest execution under `f`: the software holds the public key and the
 same prepared list as the hardware, no session is pending, and the prepared list is honest
-(`SphincsG.Proof.HonestState`). -/
+(`SphincsG.HW.Proof.HonestState`). -/
 structure Inv (pk : PublicKeyCore core) (sk : SecretKeyCore core) (sst : SwState gp core)
     (hst : HwStateSW gp core) : Prop where
   /-- The software holds the public key. -/

@@ -4,11 +4,11 @@ import SphincsG.HW.Proof.Games
 # Small facts shared by the simulation proofs
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -76,4 +76,4 @@ theorem jBootFold_run (sk : SecretKeyCore core)
 
 end jointHelpers
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

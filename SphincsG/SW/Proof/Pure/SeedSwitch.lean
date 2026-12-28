@@ -28,12 +28,12 @@ generic facts (`flag`, `evalDistEq_of_eq`,
 file; everything mentioning the joint state is re-proved for `JStateSW`.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.HW
 open OracleComp.ProgramLogic.Relational
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

@@ -5,7 +5,7 @@ import SphincsG.SW.Proof.GrindPure
 # Sanity: soundness in the random-oracle model of the argument's oracle is satisfiable
 
 The security statement reads soundness of the argument system under
-`fixedArgRuntime core aSpec f` (`Scheme/Runtime.lean`): the scheme's hash functions are the
+`fixedArgRuntime core aSpec f` (`Scheme.lean`): the scheme's hash functions are the
 fixed functions `f`, the argument's oracle is a random oracle. This file checks that the notion
 is satisfiable there, together with completeness: the non-succinct argument
 `recomputeGrind core aSpec f`, whose verifier recomputes the grind with `f` and ignores both
@@ -16,11 +16,11 @@ A succinct argument for the same language, sound in the random-oracle model of i
 is what the scheme deploys.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

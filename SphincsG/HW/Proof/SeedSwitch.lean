@@ -19,9 +19,9 @@ and a state-dependent per-step slack `|table| / |Y|`, folded by
 open OracleComp OracleSpec SLHDSA ENNReal
 open OracleComp.ProgramLogic.Relational
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -371,4 +371,4 @@ theorem seedSwitch (adv : WSHS.UnforgeableAdversary (romScheme core)) (q : Query
   refine (measureETVDist_bind_right_le _ _ _).trans ?_
   exact tvDist_run_le core adv pk sk q hq c
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

@@ -1,17 +1,20 @@
 import SphincsG.HW.Proof.Decomposition
-import SphincsG.HW.Proof.ITSR.Union.Bound
+import SphincsG.ITSR.ITSRGRC.Bound
 import SphincsG.HW.Proof.Correctness.Bound
 
 /-!
 # The main theorem
 
-The proofs of the headline theorems `security` (`Statements/Security.lean`) and `correctness`
-(`Statements/Correctness.lean`), whose statements are written out there. Theorem A assembled: the decomposition `forgeAdvantage_le_sum` (PRF hop, seed switch, union
-bound) with the ITSR-GRC summand bounded by the tight random-oracle bound
-`itsrgrc_rom_bound_tight` (`SphincsG.Proof.ITSR.Union`), applied to the reduction B₂ at the
-adversary's budget (`itsrReduction_queryBound`, `itsrReduction_hmsgQueryBound`,
-`itsrReduction_grindQueryBound`). The first, non-tight random-oracle bound `itsrgrc_rom_bound`
-(`SphincsG.Proof.ITSR.RomBound`) is kept as an independent result and is not used here.
+The proofs of the headline theorems `security`, `securityRom` and `correctness` of
+`Statement.lean`, whose statements are written out there. Theorem A is the decomposition
+`forgeAdvantage_le_sum` (`Proof/Decomposition.lean`: PRF hop, seed switch, union bound) with
+the query bounds of the reductions; the corollary `forgeAdvantage_le` bounds its ITSR-GRC
+summand by the random-oracle bound `ITSRGRC.romBound` (`ITSR/ITSRGRC/Bound.lean`, the tight
+bound `itsrgrc_rom_bound_tight` of `SphincsG.ITSR.ITSRGRC.Proof.Union`), applied to the
+reduction B₂ at the adversary's budget (`itsrReduction_queryBound`,
+`itsrReduction_hmsgQueryBound`, `itsrReduction_grindQueryBound`). The first, non-tight
+random-oracle bound `itsrgrc_rom_bound` (`SphincsG.ITSR.ITSRGRC.Proof.RomBound`) is kept as an
+independent result and is not used here.
 
 The correctness bound (`correctnessExperiment_ge`): the correctness experiment succeeds exactly
 when no signing aborts (`correctnessExperiment_eq_abortFree`), the abort probability is at most
@@ -20,11 +23,11 @@ the PRF advantage of `prfCorrReduction` plus the abort probability of the table 
 (`tableAbortProbability_le`, `Proof/Correctness/`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -43,7 +46,7 @@ theorem forgeAdvantage_le (adv : WSHS.UnforgeableAdversary (romScheme core))
   let : Fintype core.Y := Fintype.ofFinite core.Y
   let : Fintype core.W := Fintype.ofFinite core.W
   exact (forgeAdvantage_le_sum core adv q hq).trans
-    (add_le_add (add_le_add le_rfl (Union.itsrgrc_rom_bound_tight core (itsrReduction core adv)
+    (add_le_add (add_le_add le_rfl (ITSRGRC.romBound core (itsrReduction core adv)
       q.boot q.sigUpd q.hmsg q.grind (itsrReduction_queryBound core adv q hq)
       (itsrReduction_hmsgQueryBound core adv q hq) (itsrReduction_grindQueryBound core adv q hq)))
       le_rfl)
@@ -68,4 +71,4 @@ theorem correctnessExperiment_ge (msgs : List (List Byte)) :
   exact tsub_le_tsub_left ((abortProbability_le_table core msgs).trans
     (add_le_add le_rfl (Corr.tableAbortProbability_le core msgs))) 1
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

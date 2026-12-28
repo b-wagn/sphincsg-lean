@@ -10,7 +10,7 @@ oracle, the second hardware move gated by a pure predicate (`PureArg`). It is an
 game of the proof of the main theorem (`Proof/Main.lean`), not a statement about the scheme;
 "the scheme", "the argument" and "the security statement" below refer to that intermediate game.
 
-The software-assisted counterpart of `SphincsG.Proof.jointExperiment`. One game `J` is run in the
+The software-assisted counterpart of `SphincsG.HW.Proof.jointExperiment`. One game `J` is run in the
 scheme's own oracle world and the three experiments (forgery after the PRF hop, ITSR-GRC with
 `B₂`, FORS-HT with `B₃`) are read off it as projections.
 
@@ -32,11 +32,11 @@ The output of `jointExperimentSW` is the triple of win bits `(forge, itsr, forsH
 from one final `H_msg` query on the forgery.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 

@@ -1,10 +1,10 @@
-import SphincsG.SW.Proof.Rom
+import SphincsG.Core.Proof.Rom
 
 /-!
 # Replay of the verifier on the argument's table
 
 The verifier of an argument system in the random-oracle model is a computation over the
-argument's oracle alone (`NIArg.verify`, `Scheme/Argument.lean`), so under the lazy random
+argument's oracle alone (`NIArg.verify`, `Scheme.lean`), so under the lazy random
 oracle it is deterministic once its queries are in the table:
 
 * `answers_of_mem_support`: after a run that returned `r` with final table `a'`, the computation

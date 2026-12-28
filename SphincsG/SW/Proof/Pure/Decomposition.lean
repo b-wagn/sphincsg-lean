@@ -20,7 +20,7 @@ game of the proof of the main theorem (`Proof/Main.lean`), not a statement about
 
 under the lazy random-oracle runtime from an arbitrary initial cache `c` (`romRuntime core c`),
 hence in particular under every fixed instantiation of the hash functions
-(`fixedRuntime core f = romRuntime core (fullCache core f)`, `Scheme/Runtime.lean`). No hop
+(`fixedRuntime core f = romRuntime core (fullCache core f)`, `Scheme.lean`). No hop
 needs the cache to be empty: dead queries are invisible and replay holds from every cache, the
 seed switch counts only the PRF seed table, and the union bound only uses that the cache grows.
 
@@ -40,11 +40,11 @@ seed switch counts only the PRF seed table, and the union bound only uses that t
 * `Proof/Pure/Faithful/ForsHt.lean`: the FORS-HT experiment with B₃ is the FORS-HT marginal.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -55,7 +55,7 @@ variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.
 open MeasureTheory in
 /-- **Decomposition**, under the lazy random-oracle runtime started from an arbitrary initial
 cache `c` (`romRuntime core c`): this covers the random-oracle model (`c = ∅`) and every fixed
-instantiation of the hash functions (`c = fullCache core f`, see `Scheme/Runtime.lean`). -/
+instantiation of the hash functions (`c = fullCache core f`, see `Scheme.lean`). -/
 theorem forgeAdvantagePure_le_sum [Nonempty Pf]
     (arg : PureArg (OracleComp (romSpec core)) (GrindStatement gp core) Pf)
     (adv : WSSHS.UnforgeableAdversary (schemePure core arg)) (c : (hashSpec core).QueryCache)

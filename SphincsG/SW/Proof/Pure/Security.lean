@@ -2,16 +2,16 @@ import SphincsG.SW.Proof.Pure.ArgSoundness
 import SphincsG.SW.Proof.Pure.Reductions.Itsr
 import SphincsG.SW.Proof.Pure.Reductions.ForsHt
 import SphincsG.SW.Proof.Pure.Reductions.Soundness
-import SphincsG.HW.Statements.Terms
-import SphincsG.HW.Statements.Assumptions.PrfMsg
-import SphincsG.SW.Statements.ItsrgrcsBound
+import SphincsG.HW.Reductions
+import SphincsG.HW.Assumptions
+import SphincsG.ITSR.ITSRGRCS.ClosedForm
 
 /-!
 # The decomposition statement for the pure-gate scheme (internal to the proof)
 
 **Internal to the proof.** This file belongs to the pure-gate development (`Proof/Pure/`,
 `Proof/PLAN.md` §13), an intermediate game of the proof of the main theorem (`Proof/Main.lean`).
-The security theorems of the development are in `Statements/Security.lean`.
+The security theorems of the development are in `Statement.lean`.
 
 `DecompositionPure core arg c`: for the pure-gate scheme `schemePure core arg` with an arbitrary
 pure gate `arg`, under the lazy random-oracle runtime for the scheme's hash functions started
@@ -33,11 +33,11 @@ so it never contributes a query to any reduction's budget. Proved in
 `SphincsG.SW.Proof.Pure.Decomposition` and `SphincsG.SW.Proof.Pure.Main` (`decompositionPure`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW
 
-open SphincsG SphincsG.SW.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW.Proof SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -100,8 +100,8 @@ def DecompositionPure [Nonempty Pf]
       (q.grind + q.sig1 * (gp.params.L + 1)) ∧
     (prfReductionPure core arg adv c).IsQueryBoundP (· matches .inr _) q.sig0 ∧
     (itsrsReductionPure core arg adv).QueryBound q.boot q.sig0 q.sig1 ∧
-    SW.ITSR.HmsgQueryBound (itsrsReductionPure core arg adv) q.hmsg ∧
-    SW.ITSR.GrindQueryBound (itsrsReductionPure core arg adv) q.grind ∧
+    ITSRGRCS.HmsgQueryBound (itsrsReductionPure core arg adv) q.hmsg ∧
+    ITSRGRCS.GrindQueryBound (itsrsReductionPure core arg adv) q.grind ∧
     (forsHtReductionPure core arg adv).QueryBound
       (gp.params.B * (q.boot + 1) + q.sig1) q.sig1 ∧
     ∀ pk, ((forsHtReductionPure core arg adv).main pk).IsQueryBoundP (IsThashQuery core) q.thash

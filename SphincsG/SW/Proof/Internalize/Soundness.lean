@@ -28,11 +28,11 @@ current table with verdict "accept"
 on every outcome of the game the second check accepts whenever the first does.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof
 
 /-! ### Invariants along a simulation in an oracle world -/
 

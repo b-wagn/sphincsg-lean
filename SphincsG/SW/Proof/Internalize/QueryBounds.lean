@@ -1,6 +1,6 @@
 import SphincsG.SW.Proof.Internalize.Device
 import SphincsG.SW.Proof.Pure.QueryBounds.Reductions
-import SphincsG.SW.Statements.Terms
+import SphincsG.SW.Reductions
 
 /-!
 # Query bounds for the reductions of `scheme`
@@ -17,11 +17,11 @@ import SphincsG.SW.Statements.Terms
   move).
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR SphincsG.HW
 
 namespace SphincsG.SW.Proof
 
-open SphincsG SphincsG.SW SphincsG.Proof SphincsG.Proof.ITSR
+open SphincsG.HW SphincsG.SW SphincsG.HW.Proof SphincsG.ITSR
 
 /-! ### A generic transfer lemma -/
 

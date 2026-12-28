@@ -1,6 +1,6 @@
-import SphincsG.HW.Scheme.SphincsG
-import SphincsG.HW.Statements.Reductions
-import SphincsG.HW.Proof.Infrastructure
+import SphincsG.HW.Scheme
+import SphincsG.HW.Reductions
+import SphincsG.Core.Proof.Infrastructure
 import SphincsG.HW.Proof.UnionBound
 
 /-!
@@ -14,7 +14,7 @@ that statement for `scheme core` under the lazy random oracle started from any c
 of the security analysis, `c` the total cache of fixed hash functions is the standard model
 (`SphincsG.SW.fixedRuntime`).
 
-* `WSHS.abortFreeExperiment` (`Statements/Reductions.lean`): key generation, boot and signing of
+* `WSHS.abortFreeExperiment` (`Reductions.lean`): key generation, boot and signing of
   the message list as in the correctness experiment, outputting whether every call of
   `SignAndUpdate` succeeded (no `⊥`).
 * `correctnessExperiment_eq_abortFree` (**main statement**): the correctness experiment
@@ -42,9 +42,9 @@ random oracle (`evalDist_apply_setOf_simulateQ_romImpl_run'_eq_one_iff`) lifts t
 random-oracle runtime.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR
 
-namespace SphincsG
+namespace SphincsG.HW
 
 /-! ### The abort-free experiment -/
 
@@ -71,7 +71,7 @@ end WSHS
 
 namespace Proof
 
-open SphincsG
+
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
   [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
@@ -782,4 +782,4 @@ end rom
 
 end Proof
 
-end SphincsG
+end SphincsG.HW

@@ -1,5 +1,5 @@
 import SphincsG.HW.Proof.Correctness.Resources
-import SphincsG.HW.Statements.Terms
+import SphincsG.HW.Reductions
 
 /-!
 # Correctness bound, step 3: the recursive bound and its closed form
@@ -12,11 +12,11 @@ signature costs `t/|𝒪| + s/|𝒲| + loss h` and leaves `t + 1`, `s + 1`, `h +
 with the `Boot` collision `C(B,2)/2^h`, is at most `correctnessBound` (`reserve_zero_le`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof
 
-namespace SphincsG.Proof.Corr
+namespace SphincsG.HW.Proof.Corr
 
-open SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -132,4 +132,4 @@ theorem reserve_zero_le (ℓ : ℕ) :
     _ = A + ((gp.params.B + ℓ : ℕ) : ℝ≥0∞) * ((gp.params.B - 1 : ℕ) : ℝ≥0∞) /
         2 ^ gp.params.toParams.h + ℓ * P := by ring
 
-end SphincsG.Proof.Corr
+end SphincsG.HW.Proof.Corr

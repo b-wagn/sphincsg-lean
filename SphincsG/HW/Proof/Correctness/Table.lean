@@ -23,9 +23,9 @@ security proof's PRF hop (`PrfHop.lean`, `PrfIdeal.lean`) does for the forgery g
 function query per message (`prfCorrReduction_queryBound`).
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -255,4 +255,4 @@ theorem prfCorrReduction_queryBound (msgs : List (List Byte)) :
   simpa using isQueryBoundP_simulateQ_run_of_step_mul (k := 1) (abortFree_fnBound core msgs)
     (prfSimImpl_fnStep core) ∅
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

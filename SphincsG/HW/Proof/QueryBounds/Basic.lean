@@ -1,5 +1,5 @@
 import SphincsG.HW.Proof.QueryBounds.ThashOnly
-import SphincsG.HW.Statements.Reductions
+import SphincsG.HW.Reductions
 
 /-!
 # Query-counting toolkit and the query budgets of the scheme's subroutines
@@ -10,9 +10,9 @@ scheme's subroutines: key generation, `HTSign`, `FORSSign`, `prepare`, `Boot` ma
 and no `H^grind` queries (`Proof/QueryBounds/ThashOnly.lean`); `Grind` makes no `T_ℓ` queries.
 -/
 
-open OracleComp OracleSpec SLHDSA
+open OracleComp OracleSpec SLHDSA SphincsG.ITSR
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
 universe u
 
@@ -356,4 +356,4 @@ theorem grind_zero (pk : PublicKeyCore core) (hst : HwState gp core) (msg : List
 
 end subroutines
 
-end SphincsG.Proof
+end SphincsG.HW.Proof

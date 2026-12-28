@@ -12,11 +12,11 @@ each attempt loses `hmCount / |Y|` to an `H_msg` collision of the fresh randomiz
 misses the prepared instances with probability `1 - B/2^h`.
 -/
 
-open OracleComp OracleSpec SLHDSA ENNReal
+open OracleComp OracleSpec SLHDSA ENNReal SphincsG.ITSR SphincsG.ITSR.ITSRGRC.Proof
 
-namespace SphincsG.Proof.Corr
+namespace SphincsG.HW.Proof.Corr
 
-open SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
@@ -96,7 +96,7 @@ theorem grindStep_run (pk : PublicKeyCore core) (hst : HwState gp core) (msg : L
   simp only [grindStep, hgrind_eq', simulateQ_bind, simulateQ_spec_query, StateT.run_bind, Hrom,
     OracleSpec.romImpl_apply_inr]
   refine bind_congr fun p => ?_
-  rw [ITSR.hmsg_eq' core p.1 (hmIn core pk msg)]
+  rw [ITSRGRC.Proof.hmsg_eq' core p.1 (hmIn core pk msg)]
   simp only [simulateQ_spec_query, OracleSpec.romImpl_apply_inr, simulateQ_pure, StateT.run_pure]
   rfl
 
@@ -227,4 +227,4 @@ theorem expect_grindFrom_le [Fintype core.Y] (pk : PublicKeyCore core) {hst : Hw
 
 end grind
 
-end SphincsG.Proof.Corr
+end SphincsG.HW.Proof.Corr

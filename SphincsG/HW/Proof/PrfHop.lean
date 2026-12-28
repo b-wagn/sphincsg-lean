@@ -19,20 +19,15 @@ Together with `Measure.apply_true_le_add_boolDist` this gives the PRF hop
 
 open OracleComp OracleSpec SLHDSA ENNReal
 
-namespace SphincsG.Proof
+namespace SphincsG.HW.Proof
 
-open SphincsG SphincsG.Proof.ITSR
+open SphincsG.ITSR
 
 variable {gp : ValidatedParams} (core : CorePrimitives gp.params.toParams) [GrindSeed core]
 
 variable [DecidableEq core.PkSeed] [DecidableEq core.AdrsKey] [DecidableEq core.Y]
   [SampleableType core.SkSeed] [SampleableType core.SkPrf] [SampleableType core.PkSeed]
   [SampleableType core.Y] [SampleableType (Bytes gp.params.toParams.m)]
-
-/-- The random-oracle handler of the scheme's world. -/
-noncomputable abbrev Hrom :
-    QueryImpl (romSpec core) (StateT (hashSpec core).QueryCache ProbComp) :=
-  (hashSpec core).romImpl
 
 /-- Answer function-oracle queries by the real PRF under key `k`, pass everything else through. -/
 def collapse (k : core.SkPrf) :
@@ -235,4 +230,4 @@ theorem prfReal_eq_forgeAdvantage (adv : WSHS.UnforgeableAdversary (romScheme co
   simp only [prfMsg]
   rw [h]
 
-end SphincsG.Proof
+end SphincsG.HW.Proof
