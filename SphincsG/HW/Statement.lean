@@ -39,8 +39,8 @@ queries; `q_B` resets, `q_S` target queries and `q_H`, `q_G` hash queries; `B(q_
   query budget (`Reductions.lean`, `ITSR/ITSRGRC/ClosedForm.lean`, `itsrgrcBoundTight`). It is
   what the random-oracle analysis of ITSR-GRC (`ITSR/ITSRGRC/Proof/Union/`) produces. It does not depend on `q.thash`: the `T_ℓ`
   queries only matter for the FORS-HT assumption, which is read at B₃'s budget.
-* The term `C(q_S, 2) / |𝒪|` is the probability that two signing queries sample the same nonce
-  `Opt ∈ 𝒪 = core.Opt` (after which the grind seeds are no longer independent); the nonce never
+* The term `C(q_S, 2) / |𝒪|` is a union bound on the probability that two signing queries sample
+  the same nonce `Opt ∈ 𝒪 = core.Opt` (after which the grind seeds are no longer independent); the nonce never
   leaves the signer, so `𝒪` can be larger than `Y`.
 
 The standard SPHINCS+ bound has the same shape with the ITSR term in place of `romTerm` and the

@@ -8,21 +8,25 @@ import SphincsG.ITSR.Instantiation
 # The reductions named by the main theorem
 
 The main theorem (`SphincsG.HW.Statement`) bounds the forgery advantage of an adversary
-`A` by the advantages of two explicit algorithms built from `A`:
+`A` by the advantages of three explicit algorithms built from `A`:
 
 * `prfReduction A`, a distinguisher against `PRF_msg`. It runs the forgery game, answering all
   hash oracles (`T_ℓ`, `H_msg`, `H^grind`) by lazy sampling, and derives every grind seed
   `W = PRF_msg(·, Opt, m)` through its function oracle instead of the secret `SK.prf`.
+* `itsrReduction A` (B₂, defined at the end of this file), an adversary against ITSR-GRC. It
+  generates the key pair itself, mirrors the game's prepared list as the hardware state (`Reset`
+  on boot, `Target` on signing, pre-signing every instance), forwards the `H_msg` and `H^grind`
+  queries one-to-one, and outputs the randomizer and the message of `A`'s forgery.
 * `forsHtReduction A`, an adversary against FORS-HT coverage. It has no secret key: it obtains
   hypertree pre-signatures through `HtSign` and FORS signatures through `ForsSign`, derives grind
   seeds from a random function it samples itself (the world after the PRF hop), forwards all hash
   queries unchanged, and outputs the FORS-HT part of `A`'s forgery together with the instance and
   digest selected by `H_msg`.
 
-Both are standalone programs; their query counts in terms of `A`'s budget are stated next to the
-main theorem.
+All three are standalone programs; their query counts in terms of `A`'s budget are stated next
+to the main theorem.
 
-The correctness theorem (`SphincsG.HW.Statement`) names a third algorithm,
+The correctness theorem (`SphincsG.HW.Statement`) names a fourth algorithm,
 `prfCorrReduction msgs` (B₄): a distinguisher against `PRF_msg` that signs `msgs` with grind seeds
 from its function oracle and outputs whether some signing aborted. The experiment it runs,
 `WSHS.abortFreeExperiment`, is defined here as well.
@@ -290,8 +294,8 @@ def WSHS.UnforgeableAdversary.WithinBudget (adv : WSHS.UnforgeableAdversary (rom
 
 /-! ### Resource accounting of the reductions
 
-The reductions `prfReduction` (B₁) and `forsHtReduction` (B₃) are defined in
-`SphincsG.HW.Reductions`, B₂ in `SphincsG.HW.Proof.Reductions.Itsr`. Adversary types carry
+The reductions `prfReduction` (B₁), `itsrReduction` (B₂) and `forsHtReduction` (B₃) are all
+defined in this file (`SphincsG.HW.Reductions`). Adversary types carry
 no resource bound, so the inequality alone would be vacuous if the reductions could be
 arbitrary; the companion theorems in `SphincsG.HW.Proof.QueryBounds.Reductions` pin their query
 counts to the budget of `A`:

@@ -5,7 +5,7 @@ import SphincsG.ITSR.ITSRGRC.Definition
 
 The hash-function property the software-assisted SPHINCS-G scheme reduces to (manuscript,
 Definition "Interleaved Target-Subset Resilience with Grind, Reset, Counter, and Sessions"). It
-is ITSR-GRC (`SphincsG.HW.Proof.ITSR.GrindResetCounter`) with the target query split into two
+is ITSR-GRC (`SphincsG.ITSR.ITSRGRC.Definition`) with the target query split into two
 oracles, so that the adversary learns the grind seed *before* the grinding happens and may
 discard the session instead of completing it.
 
